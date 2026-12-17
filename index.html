@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>바다요정 웹앱 미리보기</title>
+<meta name="claude:search" content="바다낚시 통합 앱 바다요정의 웹앱 화면을 휴대폰 모양으로 보여주는 클릭 가능한 목업입니다. 딥 네이비 톤의 두 디자인 시안(금색 포인트, 주황 찌)을 나란히 비교하고, 아래에서 홈, 물때, 지도, 가이드, 더보기 다섯 탭과 해양달력, 장비 추천, 밤바다 모드를 둘러볼 수 있습니다. 옆 설명판에는 화면마다 쓰일 데이터 출처가 적혀 있고 모든 수치는 예시입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pg:#062437;--pgInk:#e3eef5;--pgMute:#9fbccd;--pgLine:#17435e;--bg:light-dark(#f2f6f9,#0b1924);--card:light-dark(#fff,#13283a);--ink:light-dark(#0f2230,#e4edf3);--mute:light-dark(#566a77,#9db1bd);--line:light-dark(#dde7ee,#23394b);--tint:light-dark(#e3f1f9,#163650);--sea:#0b5a8c;--sea2:#1592c6;--coral:#ff6b4a;--ok:#1d9a68;--no:#e0413a;--warn:#d9940c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--pg);color:var(--pgInk);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(16px,4vw) 56px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px 44px;align-items:start}
+.top{grid-column:1/-1}
+h1{font:800 clamp(32px,5vw,48px)/1.05 'Noto Sans KR',sans-serif;margin:0 0 10px}
+.top p{margin:0;color:var(--pgMute);max-width:64ch}
+.phone{position:sticky;top:16px;width:100%;max-width:400px;height:820px;max-height:calc(100dvh - 32px);min-height:620px;margin-inline:auto;background:var(--bg);color:var(--ink);border:10px solid #0d1216;border-radius:38px;box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{position:relative;top:0}}
+@media(max-width:480px){.phone{border-width:4px;border-radius:22px}}
+.phone{color-scheme:light;--bg:light-dark(#fff,#081428);--card:light-dark(#f4f7fb,#11264a);--ink:light-dark(#0d2340,#eef4ff);--mute:light-dark(#5d6f86,#a6b8d4);--line:light-dark(#e3ecf6,#1d3760);--tint:light-dark(#e7eef8,#17305a);--sea:light-dark(#0B3D91,#a9c6f5);--sea2:light-dark(#1E5AA8,#7fa8e6);--gold:light-dark(#b8861b,#f7e3a8);--goldl:light-dark(#d4a32a,#f0cf6e);--coral:var(--sea)}
+.phone.night{color-scheme:dark}
+.phone.night .btn:not(.ghost),.phone.night .chip[aria-pressed=true],.phone.night .cal button[aria-pressed=true],.phone.night .cal button[aria-pressed=true] span{color:#081428}
+.phone .card{box-shadow:none;border-radius:20px}
+.abar{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;background:var(--bg);color:var(--sea);border-bottom:1px solid var(--line)}
+.abar .brand small{display:none}
+.abar select{max-width:46%}
+.abar img{width:40px;height:40px;border-radius:50%;flex:none}
+.pn{border:0;background:var(--tint);color:var(--sea);border-radius:12px;min-width:44px;min-height:44px;font-weight:700;font-size:13px;padding:0 8px}
+.brand{font:800 21px/1.1 'Noto Sans KR',sans-serif;flex:none}
+.brand small{display:block;font:500 12.5px/1.3 'Noto Sans KR',sans-serif;opacity:.8;margin-top:3px}
+.abar select{margin-left:auto;background:var(--tint);border:0;border-radius:12px;padding:8px 10px;font-size:16px;color:var(--sea);font-weight:700;min-height:44px}
+.abar option{color:#0f2230}
+.scr{flex:1;overflow-y:auto;padding:14px 14px 24px;scroll-behavior:smooth}
+.view[hidden]{display:none}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--card)}
+.tabs button{border:0;background:none;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--mute);min-height:56px}
+.tabs button[aria-current=page]{color:var(--sea2);font-weight:700}
+.tabs svg{width:23px;height:23px}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h3{margin:0 0 8px;font-size:16px}
+.mute{color:var(--mute)}
+.sm{font-size:13.5px}
+.note{font-size:13px;color:var(--mute);margin:0 0 10px}
+.hero{background:linear-gradient(160deg,#0B3D91,#1E5AA8);color:#fff;border-radius:20px;padding:16px 14px 10px;margin-bottom:12px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mul{font:800 46px/1 'Noto Sans KR',sans-serif}
+.hero .sub{font-size:14px;opacity:.9}
+.ring{position:relative;width:86px;height:86px;flex:none}
+.ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 26px/1 'Noto Sans KR',sans-serif}
+.ring b span{font:500 12.5px/1.3 'Noto Sans KR',sans-serif;margin-top:3px}
+.tide{display:block;width:100%;height:auto;margin-top:6px}
+.tide text{font:600 12px 'Noto Sans KR',sans-serif;fill:#fff}
+.exts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.exts span{background:rgba(255,255,255,.17);border-radius:20px;padding:3px 10px;font-size:13px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.g2 .card{margin:0}
+.k{font-size:13px;color:var(--mute)}
+.v{font-size:22px;font-weight:700;line-height:1.2;display:flex;align-items:center;gap:6px}
+.v svg{width:22px;height:22px;color:var(--sea2)}
+.hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));text-align:center;font-size:13px}
+.hours svg{width:24px;height:24px;color:var(--sea2);margin:4px auto}
+.bars div{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.bars i{display:block;height:10px;border-radius:6px;background:var(--tint);overflow:hidden}
+.bars i b{display:block;height:100%;background:var(--sea2);border-radius:6px}
+.ad{border:2px dashed light-dark(#b8c7d1,#3b5568);border-radius:12px;color:var(--mute);text-align:center;font-size:13px;padding:14px 8px;margin:4px 0 12px;background:light-dark(#f9fbfc,#0f2131)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B3D91;color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:6px}
+.sum b{display:block;font-size:17px}
+.sum span{font-size:14px;opacity:.92}
+.sumR{text-align:right;flex:none}
+.sumR em{display:block;font:800 24px/1 'Noto Sans KR',sans-serif;font-style:normal}
+.sumR small{font-size:12.5px;opacity:.85}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.sh h3{margin:0;font-size:17px}
+.sh span{font-size:12.5px;color:var(--mute)}
+.mrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mul2{font:800 34px/1 'Noto Sans KR',sans-serif;color:var(--sea2)}
+.ext4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.ext4 div{background:var(--tint);border-radius:10px;padding:6px 4px;text-align:center;display:grid;font-size:12.5px;color:var(--mute)}
+.ext4 div b{font-size:16px;color:var(--ink)}
+.ext4 .hi{background:light-dark(#d4ecf8,#174565)}
+.tbox{padding:6px 10px 8px;margin:0 0 10px}
+.mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.mini3 div,.g3 div{display:grid;font-size:12.5px;color:var(--mute)}
+.mini3 b,.g3 b{font-size:17px;color:var(--ink)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;text-align:center}
+.g3 small{font-size:12.5px}
+.g3 .ico svg{width:24px;height:24px;color:var(--sea2);margin:auto}
+.wx{width:100%;border-collapse:collapse;font-size:14.5px;text-align:center}
+.wx th{font-size:12.5px;color:var(--mute);font-weight:500;padding:4px 0}
+.wx td{padding:7px 0;border-top:1px solid var(--line)}
+.wx tr.now td{font-weight:700;background:var(--tint)}
+.wx .wd{display:inline-flex;align-items:center;gap:3px}
+.wx .wd svg{width:16px;height:16px;color:var(--sea2)}
+.warn{border:1.5px solid var(--line)}
+.wl{margin-top:10px}
+.warn .sizes{grid-template-columns:minmax(0,1fr)}
+.wl>b{display:block;font-size:14px;margin-bottom:6px}
+.nz{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:6px}
+.nz .btn{padding:6px 12px;min-height:40px}
+.more{display:block;width:100%;margin-top:10px;border:0;background:var(--tint);color:var(--sea2);font-weight:700;border-radius:12px;min-height:44px}
+.back{border:0;background:none;color:var(--sea2);font-weight:700;padding:0 4px;min-height:40px}
+.dnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:center;gap:6px;margin-bottom:8px}
+.dnav button{border:0;background:var(--tint);color:var(--sea2);font-weight:700;border-radius:10px;padding:0 10px;min-height:44px;font-size:14px;white-space:nowrap}
+.dnav b{font-size:16px;white-space:nowrap}
+.dnav div>span{display:block;font-size:13px}
+.stage1{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:4px 10px;margin-bottom:4px}
+.stage1 b{font:800 28px/1 'Noto Sans KR',sans-serif}
+.stage1 span{font-weight:700;color:var(--sea2);font-size:18px}
+.stage1 i{grid-column:1/-1;width:200px;height:8px;border-radius:5px;background:var(--tint);overflow:hidden;justify-self:center}
+.stage1 u{display:block;height:100%;background:var(--sea2)}
+.tdet{display:block;width:100%;height:auto}
+.tdet .night{fill:light-dark(#e9eef3,#0d2030)}
+.tdet .area{fill:light-dark(#dbe6f5,#17305a)}
+.tdet .ln{fill:none;stroke:var(--sea2);stroke-width:2.2}
+.tdet .dl{stroke:var(--mute);stroke-dasharray:3 3;stroke-width:1}
+.tdet .nowl{stroke:var(--goldl);stroke-width:1.5}
+.tdet text{font:600 12px 'Noto Sans KR',sans-serif;fill:var(--ink)}
+.tdet .t1{font-size:13px;font-weight:700}
+.tdet .t2{font-size:11.5px;fill:var(--mute)}
+.tdet .tk{fill:var(--mute)}
+.tdet .dl.sr{stroke:#d99a00}.tdet .dl.ss{stroke:#6b7a88}.tdet .dl.mr{stroke:#7a5a3a}
+.suns{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+.suns span{border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700}
+.suns .sr{background:#fde7b5;color:#7a4f00}.suns .ss{background:#dde3ea;color:#33414d}.suns .mr{background:#5b4630;color:#fff}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:inherit}
+.ht{border-collapse:collapse;font-size:14px;text-align:center;min-width:100%}
+.ht th,.ht td{padding:8px 9px;border-top:1px solid var(--line);white-space:nowrap}
+.ht thead th{border-top:0;font-size:13px}
+.ht tbody th{position:sticky;left:0;background:var(--card);text-align:left;font-size:13px;color:var(--mute);font-weight:500}
+.ht .cur{background:light-dark(#fff6d6,#3a3214);font-weight:700}
+.ht .ico svg{width:20px;height:20px;display:block;margin:0 auto 2px;color:var(--sea2)}
+.ht .wd svg{width:14px;height:14px;color:var(--sea2);vertical-align:-2px;margin-right:2px}
+.ndw{grid-column:1/-1;margin-bottom:28px}
+.ndh{font:700 clamp(24px,3.4vw,32px)/1.15 'Noto Sans KR',sans-serif;margin:8px 0 8px}
+.ndp{color:var(--pgMute);max-width:70ch;margin:0 0 14px}
+.ndc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.ndseg{display:flex;background:#0f3b5a;border-radius:14px;padding:4px}
+.ndseg button{border:0;background:none;color:#cfe3f1;border-radius:10px;padding:0 16px;min-height:44px;font-weight:700}
+.ndseg button[aria-pressed=true]{background:#fff;color:#0a3d7a}
+.ndnight,#ndr{border:1px solid #2a5878;background:#0f3b5a;color:#fff;border-radius:14px;padding:0 14px;min-height:52px;font-weight:700;font-size:16px}
+.ndnight[aria-pressed=true]{background:#fff;color:#0a1f3f}
+#ndr option{color:#0f2230}
+.ndg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,380px));gap:28px;justify-content:start}
+.ndg figure{margin:0}
+.ndg figcaption{font-weight:700;margin-bottom:10px}
+.nd{--bg:#fff;--card:#f3f8fe;--ink:#0d2340;--mute:#5d6f86;--line:#e3ecf6;--deep:#0a3d7a;--ocean:#1673d1;--sky:#e6f1fd;--fl:#1673d1;--acc:#c9952b;--accbg:#fff6df;--gold:var(--ink);
+ background:var(--bg);color:var(--ink);border:9px solid #0d1216;border-radius:36px;height:780px;overflow-y:auto;font-size:17px;line-height:1.5;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.nd.orange{--fl:#ff6a1f;--acc:#ff6a1f;--accbg:#fff0e6}
+.nd.night{--bg:#081428;--card:#11264a;--ink:#eef4ff;--mute:#a6b8d4;--line:#1d3760;--sky:#183564;--deep:#9cc8ff;--ocean:#6fb2ff;--accbg:#2a2616}
+.nd.orange.night{--accbg:#3a2212}
+.nd.gold{--deep:#0B3D91;--ocean:#1E5AA8;--sky:#e7eef8;--card:#f4f7fb;--fl:#0B3D91;--flt:#d4a32a;--now:#d4a32a;--gold:#b8861b;--acc:#0B3D91;--accbg:#e7eef8}
+.nd.gold.night{--deep:#a9c6f5;--ocean:#7fa8e6;--sky:#17305a;--card:#11264a;--fl:#a9c6f5;--acc:#a9c6f5;--accbg:#17305a;--gold:#f7e3a8;--now:#f0cf6e;--nt:#030a17}
+.nd .gd{color:var(--gold)}
+.nd .top{display:flex;align-items:center;gap:10px;padding:18px 18px 6px;position:sticky;top:0;background:var(--bg);z-index:1}
+.nd .top img{width:52px;height:52px;border-radius:50%;box-shadow:0 2px 8px rgba(10,61,122,.25)}
+.h1l{display:flex;align-items:center;gap:14px}.h1l img{width:64px;height:64px;border-radius:50%;flex:none}
+.nd .top b{font-size:21px;color:var(--deep)}
+.nd .top span{margin-left:auto;background:var(--sky);color:var(--deep);border-radius:20px;padding:6px 12px;font-size:15px;font-weight:700}
+.nd .in{padding:6px 18px 24px}
+.nd .date{color:var(--mute);font-size:15px;margin:4px 0 14px}
+.nd .lbl{font-size:16px;color:var(--mute);font-weight:500}
+.nd .big{font:800 56px/1.05 'Noto Sans KR',sans-serif;color:var(--deep);letter-spacing:-1px;margin:2px 0 6px}
+.nd .big small{font-size:24px;font-weight:700;margin:0 6px 0 2px}
+.nd .sent{font-size:18px;margin:0 0 6px}
+.nd .sent b{color:var(--ocean)}
+.nd .crv{display:block;width:100%;height:auto;margin:6px 0 4px}
+.nd .crv text{font:600 12px 'Noto Sans KR',sans-serif;fill:var(--mute)}
+.nd .crv .tt{font-size:13px;font-weight:700;fill:var(--ink)}
+.nd .crv .ar{fill:var(--sky)}
+.nd .crv .ln{fill:none;stroke:var(--ocean);stroke-width:2.6}
+.nd .crv .nt{fill:var(--nt,#dde5f1)}
+.nd.night .crv .nt{fill:var(--nt,#030a17)}
+.nd .crv .nl{font-size:11.5px;fill:var(--mute)}
+.nd .card{background:var(--card);border-radius:22px;padding:16px 18px;margin-top:14px}
+.nd .g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.nd .g4 div{background:var(--card);border-radius:20px;padding:14px 16px}
+.nd .g4 span{display:block;font-size:15px;color:var(--mute)}
+.nd .g4 b{display:block;font-size:28px;line-height:1.2;color:var(--ink)}
+.nd .g4 small{font-size:15px;color:var(--mute)}
+.nd .g4 svg{width:18px;height:18px;vertical-align:-2px;color:var(--ocean)}
+.nd .verdict{display:flex;align-items:center;gap:14px}
+.nd .verdict i{flex:none;width:54px;height:54px;border-radius:50%;background:var(--accbg);color:var(--acc);display:grid;place-content:center;font:800 18px 'Noto Sans KR',sans-serif;font-style:normal}
+.nd .verdict b{font-size:19px;display:block}
+.nd .verdict p{margin:2px 0 0;font-size:16px;color:var(--mute)}
+.nd h4{margin:0 0 8px;font-size:17px}
+.nd .pill{display:inline-block;background:var(--accbg);color:var(--acc);font-weight:700;border-radius:12px;padding:4px 12px;font-size:15px;margin:0 6px 6px 0}
+.nd .row{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:6px 0;border-top:1px solid var(--line)}
+.nd .row:first-of-type{border-top:0}
+.nd .go{display:block;width:100%;margin-top:14px;border:0;border-radius:16px;background:var(--deep);color:var(--bg);font-weight:700;font-size:17px;min-height:52px}
+.nd.night .go{color:#081428}
+.nd .dn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;text-align:center;margin:4px 0 12px}
+.nd .dn button{border:0;background:var(--sky);color:var(--deep);border-radius:14px;min-height:46px;padding:0 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.nd .dn b{font-size:17px;white-space:nowrap}
+.nd .flow{display:flex;align-items:baseline;gap:10px;justify-content:center}
+.nd .flow b{font:800 30px/1 'Noto Sans KR',sans-serif;color:var(--deep)}
+.nd .flow span{font-size:18px;font-weight:700;color:var(--ocean)}
+.nd .bar{height:8px;border-radius:5px;background:var(--sky);overflow:hidden;margin:10px auto 2px;max-width:240px}
+.nd .bar u{display:block;height:100%;background:var(--ocean)}
+.nd .sun3{display:flex;justify-content:center;gap:14px;font-size:15px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.nd .sun3 b{color:var(--ink)}
+.nd .tbl{overflow-x:auto;margin-top:14px;background:var(--card);border-radius:22px}
+.nd table{border-collapse:collapse;font-size:16px;text-align:center}
+.nd th,.nd td{padding:10px 10px;white-space:nowrap;border-top:1px solid var(--line)}
+.nd thead th{border-top:0;font-size:15px;color:var(--mute);font-weight:500}
+.nd tbody th{position:sticky;left:0;background:var(--card);text-align:left;font-size:15px;color:var(--mute);font-weight:500}
+.nd td.c,.nd th.c{background:var(--accbg);color:var(--ink);font-weight:700}
+.nd td svg{width:20px;height:20px;display:block;margin:0 auto;color:var(--ocean)}
+.nd .wd svg{display:inline;width:15px;height:15px;vertical-align:-2px}
+.nd .back{border:0;background:none;color:var(--ocean);font-weight:700;font-size:16px;padding:0;min-height:40px}
+.nd .ad2{border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--mute);font-size:14px;padding:14px;margin-top:14px}
+#gframe{display:block;width:100%;height:680px;border:0;border-radius:12px;background:var(--bg)}
+.gh{margin:4px 2px 12px}.gh b{display:block;font-size:21px;color:var(--sea)}.gh span{font-size:14px;color:var(--mute)}
+.gcat{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.gcat .gt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gcat .gt b{font-size:17px}
+.gcat .gt em{font-style:normal;font-size:13px;font-weight:700;color:var(--sea2);background:var(--tint);border-radius:10px;padding:3px 9px}
+.gcat>span{font-size:14px;color:var(--mute)}
+.gcat .fish{margin:8px 0 0}
+.prep{text-align:center;padding:36px 16px}
+.prep svg{width:56px;height:56px;color:var(--sea2)}
+.prep b{display:block;font-size:20px;margin:10px 0 6px;color:var(--sea)}
+.prep p{color:var(--mute);margin:0 0 14px}
+.prep ul{text-align:left;display:inline-grid;gap:8px;margin:0;padding:14px 18px 14px 34px;background:var(--card);border-radius:18px}
+.mlist{display:grid;gap:8px;margin-bottom:14px}
+.mlist button,.mlist .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;border:0;background:var(--card);border-radius:18px;padding:14px 16px;min-height:64px;color:var(--ink)}
+.mlist b{font-size:17px}
+.mlist span{grid-column:1;font-size:14px;color:var(--mute)}
+.mlist i,.mlist em{grid-column:2;grid-row:1/3;font-style:normal;color:var(--sea2);font-weight:700}
+.mlist i{font-size:22px}
+.mlist em{font-size:13px;background:var(--tint);border-radius:10px;padding:3px 9px}
+.mh{font-size:15px;color:var(--mute);margin:18px 4px 8px}
+#subbar{margin-bottom:6px}
+.nd .tides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.nd .tides div{display:grid;text-align:center;background:var(--card);border-radius:14px;padding:8px 2px}
+.nd .tides span{font-size:14px;color:var(--mute)}
+.nd .tides b{font-size:19px;color:var(--ink)}
+.nd .tides small{font-size:13px;color:var(--mute)}
+.nd .tides .hi span{color:var(--deep);font-weight:700}
+.nd .tides .nx{outline:2px solid var(--deep);outline-offset:-2px}
+.nd .sunline{text-align:center;font-size:15px;color:var(--mute);margin-top:8px}
+.nd .sunline b{color:var(--ink)}
+.nd .sunrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.nd .sunrow div{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:16px;padding:10px 12px}
+.nd .sunrow svg{width:26px;height:26px;color:var(--ocean);flex:none}
+.nd .sunrow span{font-size:15px;color:var(--mute);white-space:nowrap}
+.nd .sunrow b{font-size:21px;white-space:nowrap;margin-left:auto;color:var(--ink)}
+.g3 .sunc{background:var(--tint);border-radius:12px;padding:6px 0}
+.g3 .sunc b{font-size:20px;color:var(--sea)}
+.rl{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rl svg{width:18px;height:18px;flex:none;color:var(--sea2)}
+.rl small{font-size:11px;opacity:.8}
+.ht tbody th,.nd tbody th{box-shadow:4px 0 6px -4px rgba(10,40,90,.35);z-index:1}
+.ht tbody th{background:var(--tint)}
+.nd tbody th{background:var(--sky)}
+.ht thead th:first-child,.nd thead th:first-child{position:sticky;left:0;z-index:2;background:inherit}
+.ht thead th:first-child{background:var(--tint)}.nd thead th:first-child{background:var(--sky)}
+.sunny svg{color:#f0a030!important}
+.nd .rl svg{color:var(--ocean)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 13px;font-size:14px;min-height:38px}
+.chip[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.mapbox{border-radius:18px;overflow:hidden;margin-bottom:10px;position:relative}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox text{font:700 12.5px 'Noto Sans KR',sans-serif}
+.pin{cursor:pointer}
+.pin:focus-visible circle{stroke:var(--coral);stroke-width:4}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
+.tag.ok{background:light-dark(#dcf3e9,#123b2c);color:var(--ok)}
+.tag.no{background:light-dark(#fde3e1,#43201e);color:var(--no)}
+.fish{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fish span{background:var(--tint);border-radius:20px;padding:3px 10px;font-size:13.5px}
+.btn{border:0;border-radius:12px;background:var(--sea);color:#fff;padding:10px 14px;min-height:44px;font-weight:700}
+.btn.ghost{background:var(--tint);color:var(--ink)}
+.brow{display:flex;gap:8px;flex-wrap:wrap}
+.srch{display:flex;gap:8px;margin-bottom:10px}
+.srch input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:44px}
+.grp{font-size:13px;color:var(--mute);margin:2px 0 4px}
+.res{display:block;text-decoration:none;color:inherit}
+.res .src{font-size:13px;color:var(--ok);font-weight:700}
+.res .src.cafe{color:#2e7fd6}
+.res h4{margin:2px 0 4px;font-size:15.5px;line-height:1.4}
+.res p{margin:0;font-size:13.5px;color:var(--mute)}
+.res .go{font-size:13px;color:var(--sea2);margin-top:6px;display:block}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--tint);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 0;font-size:14px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.post{padding:0;overflow:hidden}
+.post .ph{aspect-ratio:4/3;display:block;width:100%;object-fit:cover}
+.post .bd{padding:12px 14px}
+.post .who{display:flex;align-items:center;gap:8px;font-size:14px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-content:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.post p{margin:6px 0;font-size:14.5px}
+.meta{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.fab{position:sticky;bottom:6px;margin-left:auto;display:block;border:0;border-radius:28px;background:#0B3D91;color:#fff;font-weight:700;padding:12px 18px;box-shadow:0 6px 16px rgba(11,61,145,.35);min-height:48px}
+.sheet{position:absolute;inset:0;background:rgba(3,20,32,.55);display:flex;align-items:flex-end;z-index:5}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:16px;display:grid;gap:10px;max-height:90%;overflow-y:auto}
+.sheet label{font-size:13.5px;color:var(--mute);display:grid;gap:4px}
+.sheet input,.sheet select,.sheet textarea{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cal .wd{font-size:13px;color:var(--mute);padding:4px 0}
+.cal button{border:1px solid transparent;background:var(--card);border-radius:9px;padding:5px 0 4px;display:grid;line-height:1.25;min-height:46px}
+.cal button b{font-size:14.5px}
+.cal button span{font-size:12px;color:var(--mute)}
+.cal button.sari{background:var(--tint)}
+.cal button.sari span{color:var(--sea2);font-weight:700}
+.cal button.today{border-color:var(--goldl);border-width:2px}
+.cal button.today b{color:var(--gold)}
+.cal button[aria-pressed=true]{background:var(--sea);color:#fff}
+.cal button[aria-pressed=true] span{color:#fff}
+.cal .sun{color:var(--no)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mhead button{border:0;background:var(--tint);border-radius:10px;width:44px;height:44px;font-size:18px}
+.mhead b{font-size:18px}
+.tl{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:6px 8px;align-items:center;font-size:13.5px}
+.tl .trk{position:relative;height:18px;background:var(--tint);border-radius:5px}
+.tl .trk i{position:absolute;top:0;bottom:0;background:var(--sea2);border-radius:4px}
+.tl .trk.now i{background:var(--sea)}
+.tl .trk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tl .per{grid-column:2;font-size:13px;color:var(--mute);margin-top:-4px}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:12px;color:var(--mute);text-align:center}
+.sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px}
+.sizes div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}
+.now-list{display:flex;flex-wrap:wrap;gap:6px}
+.now-list span{background:var(--tint);color:var(--sea);font-weight:700;border-radius:8px;padding:3px 10px;font-size:14px}
+.gear dl{margin:0;display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:8px 10px;font-size:14.5px}
+.gear dt{color:var(--mute);font-size:13.5px}
+.gear dd{margin:0}
+.tip{background:var(--tint);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.panel h2{font:800 30px/1.1 'Noto Sans KR',sans-serif;margin:0 0 8px}
+.panel .stage{display:inline-block;background:var(--coral);color:#fff;font-weight:700;font-size:13.5px;border-radius:8px;padding:3px 10px;margin-bottom:10px}
+.panel p{margin:0 0 14px;max-width:62ch}
+.panel h3{font-size:17px;margin:26px 0 10px}
+.srcl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.panel .srcl li{border-left:3px solid var(--sea2);padding:4px 0 4px 12px}
+.panel .srcl b{display:block;font-size:15.5px}
+.panel .srcl span{color:var(--pgMute);font-size:14px}
+.all{display:grid;gap:6px}
+.all button{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:none;border:1px solid var(--pgLine);border-radius:12px;padding:10px 12px;color:var(--pgInk);min-height:48px}
+.all button[aria-current=true]{background:#0b5a8c;border-color:#0b5a8c}
+.all b{font-size:15px}
+.all span{font-size:13.5px;color:var(--pgMute)}
+.all button[aria-current=true] span{color:#d5e9f5}
+.all em{font-style:normal;font-size:13px;color:#ffb39f;white-space:nowrap}
+.ask{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--pgInk)}
+@media(max-width:520px){.all button{grid-template-columns:minmax(0,1fr) auto}.all button span{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.scr{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="h1l"><img id="emb" src="data:image/webp;base64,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MgAAAAAYYzJzaDa86xBdg4uHsLiNuAFLvrUAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYINSW9tzwiCRp1A0K+RdNxL1m+NepkZ+Ag861cxXW/dVnpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2hJ97JJf4pW/5tx42lnojRRAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTAAAAAAAAAAAAAAAAGRoYXNoWCBaenVUNLx9sYxVQLwK9Rrfe2ZtImwV0A79v0DHjaKxKWRuYW1lbmp1bWJmIG1hbmlmZXN0amV4Y2x1c2lvbnOBomVzdGFydBkXBmZsZW5ndGgZFocAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTplNDA5YjE5YS1mZjBkLTRjM2EtODAwOC05ZDk2MjViODRlNzYvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDo1MjQ2OWEyZi1iM2FmLTQwNjgtOGIwMC0wYmU3YmJiMzRkY2RyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg1Jb23PCIJGnUDQr5F03EvWb416mRn4CDzrVzFdb91WeiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIFvCLkVQIbiA1P0NJODpeafFmoow1cwFKbxOInkVusfIomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIMXfyrPcAHzeDjKMheY6+DEY+pyLlWaqjhPECm7BfANidGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2WEByNdQPU4sWVDI/NOtMzfTU6EUostH5cV3i95aDcEOgOYyj1A0sQCHHzFS1r2on3RVjC66RXxZm7ILc5E09FbY9AA==" alt="바다요정 로고" width="64" height="64">바다요정 웹앱 미리보기</h1>
+    <p>맨 위는 새 디자인 시안(홈, 상세 물때)이고, 그 아래는 같은 딥 네이비 톤으로 맞춘 전체 구조 미리보기예요. 앱 위쪽 "밤" 버튼으로 밤바다 모드도 볼 수 있어요. 전체 구조 미리보기는 휴대폰 화면 아래 다섯 탭을 눌러 둘러보세요. 오른쪽(휴대폰에서는 아래) 설명판에 화면마다 어떤 데이터를 어디서 가져오는지 적었습니다. 모든 수치와 글은 구조를 보여주기 위한 예시입니다.</p>
+  </header>
+
+    <section class="ndw">
+    <h2 class="ndh">새 디자인 시안 · 포인트 색 비교</h2>
+    <p class="ndp">흰 바탕, 큰 숫자 하나와 문장 요약, 딥블루·오션블루 중심으로 다시 짠 홈과 상세 물때예요. 왼쪽은 딥 네이비 중심에 금색을 오늘 날짜, 지금 시각 선, 찌톱 세 곳에만 쓴 시안이고, 오른쪽은 찌만 주황이고 나머지는 블루예요. 별가루는 데이터 화면에서 뜻이 헷갈릴 수 있어 뺐어요. 위 버튼으로 두 휴대폰을 같이 바꿔 볼 수 있어요. 숫자는 예시예요.</p>
+    <div class="ndc">
+      <div class="ndseg" id="ndv"><button type="button" data-v="home" aria-pressed="true">홈</button><button type="button" data-v="tide" aria-pressed="false">상세 물때</button></div>
+      <button type="button" class="ndnight" id="ndn" aria-pressed="false">밤바다 모드</button>
+      <select id="ndr" aria-label="지역"></select>
+    </div>
+    <div class="ndg">
+      <figure><figcaption>시안 1 · 딥 네이비 + 금색 포인트 3곳</figcaption><div class="nd gold" id="ndA"></div></figure>
+      <figure><figcaption>시안 2 · 찌만 주황, 나머지 블루</figcaption><div class="nd orange" id="ndB"></div></figure>
+    </div>
+  </section>
+  <h2 class="ndh" style="grid-column:1/-1;margin-top:12px">전체 구조 미리보기 (홈·물때·지도·가이드·더보기, 딥 네이비 톤)</h2>
+  <div class="phone" id="phone">
+    <div class="abar">
+      <img id="alogo" alt="바다요정 로고"><div class="brand">바다요정<small>낚시를 도와주는 바다요정</small></div>
+      <select id="rg" aria-label="지역 선택">
+        <optgroup label="서해"><option value="yh">인천 영흥도</option><option value="tn">태안 신진도</option><option value="br">보령 오천항</option><option value="gs">군산 비응항</option></optgroup>
+        <optgroup label="남해"><option value="ys">여수 금오도</option><option value="ty">통영 욕지도</option><option value="gj">거제 지세포</option><option value="wd">완도 청산도</option></optgroup>
+        <optgroup label="동해"><option value="sc">속초 동명항</option><option value="gn">강릉 주문진</option><option value="uj">울진 후포</option><option value="ph">포항 구룡포</option></optgroup>
+        <optgroup label="제주"><option value="jj">제주 서귀포</option><option value="cj">제주 추자도</option></optgroup>
+      </select>
+      <button type="button" class="pn" id="pnight" aria-pressed="false" aria-label="밤바다 모드">밤</button>
+    </div>
+    <div class="scr" id="scr">
+      <div id="subbar" hidden><button type="button" class="back" id="toMore">‹ 더보기</button></div>
+      <section class="view" id="v-guide" hidden>
+        <iframe id="gframe" src="guide.html" title="초보자 가이드" loading="lazy"></iframe>
+      </section>
+      <section class="view" id="v-more" hidden>
+        <div class="mlist">
+          <button type="button" data-go="calendar"><b>해양달력 · 금어기</b><span>날짜별 물때, 지금 금어기, 금지체장</span><i>›</i></button>
+          <button type="button" data-go="gear"><b>장비 추천</b><span>어종·낚시 방법별 낚싯대·릴·줄·채비</span><i>›</i></button>
+          <button type="button" data-go="community"><b>커뮤니티</b><span>조과 사진, 추천 낚시터</span><em>다음 버전</em></button>
+          <button type="button" data-go="report"><b>조황 모아보기</b><span>블로그·카페 조황 링크</span><em>다음 버전</em></button>
+        </div>
+        <h3 class="mh">설정</h3>
+        <div class="mlist">
+          <button type="button" id="mnight"><b>밤바다 모드</b><span>어두운 남색 화면, 밤낚시할 때 눈부심 줄이기</span><em id="mnv">끔</em></button>
+          <div class="mrow"><b>기본 지역</b><span>화면 위쪽 지역 선택에서 바꿔요</span></div>
+          <div class="mrow"><b>글자 크기</b><span>보통 · 크게 (예정)</span></div>
+        </div>
+        <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
+      </section>
+      <section class="view" id="v-home"></section>
+      <section class="view" id="v-tide" hidden></section>
+      <section class="view" id="v-map" hidden></section>
+      <section class="view" id="v-report" hidden>
+        <p class="note">예시 결과입니다. 실제 앱은 검색 API가 준 제목·요약·링크만 보여주고, 누르면 원문으로 이동합니다.</p>
+        <div class="srch"><input id="q" type="search" placeholder="예: 영흥도 우럭 선상" aria-label="조황 검색어"></div>
+        <div id="kw"></div>
+        <div id="res"></div>
+      </section>
+      <section class="view" id="v-community" hidden>
+        <div class="seg" id="seg">
+          <button type="button" data-s="new" aria-pressed="true">최신</button>
+          <button type="button" data-s="hot" aria-pressed="false">인기</button>
+          <button type="button" data-s="spot" aria-pressed="false">추천 낚시터</button>
+        </div>
+        <div id="feed"></div>
+        <button class="fab" id="write" type="button">+ 조과 올리기</button>
+      </section>
+      <section class="view" id="v-calendar" hidden></section>
+      <section class="view" id="v-gear" hidden>
+        <p class="note">판매가 아닌 추천입니다. 장비 구성은 참고용 예시예요.</p>
+        <div class="chips" id="gchips"></div>
+        <div id="gcard"></div>
+        <div class="ad">추천 상품 자리 · 제휴 링크 또는 낚시방 입점 광고</div>
+      </section>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="앱 메뉴">
+      <button type="button" data-t="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
+      <button type="button" data-t="tide"><svg class="i" viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3M2 19c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3M12 3v5M9.5 5.5L12 8l2.5-2.5"/></svg>물때</button>
+      <button type="button" data-t="map"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지도</button>
+      <button type="button" data-t="guide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5"/></svg>가이드</button>
+      <button type="button" data-t="more"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>더보기</button>
+    </nav>
+    <div class="sheet" id="sheet" hidden>
+      <form id="wform">
+        <b>조과 올리기</b>
+        <label>사진<input id="wph" type="file" accept="image/*"></label>
+        <label>어종<select id="wfish"><option>우럭</option><option>광어</option><option>감성돔</option><option>주꾸미</option><option>볼락</option><option>기타</option></select></label>
+        <label>장소<input id="wplace" placeholder="예: 영흥도 선상"></label>
+        <label>크기<input id="wsize" placeholder="예: 35cm"></label>
+        <label>내용<textarea id="wtext" rows="3" placeholder="오늘 조과를 남겨보세요"></textarea></label>
+        <div class="brow"><button class="btn" type="submit">올리기</button><button class="btn ghost" type="button" id="wclose">닫기</button></div>
+        <span class="note">미리보기라 이 화면에서만 잠깐 보여요.</span>
+      </form>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h2 id="p-t"></h2>
+    <span class="stage" id="p-s"></span>
+    <p id="p-d"></p>
+    <h3>데이터 출처</h3>
+    <ul class="srcl" id="p-src"></ul>
+    <h3>전체 화면 구성</h3>
+    <div class="all" id="p-all"></div>
+    <h3>함께 정하면 좋을 것</h3>
+    <ol class="ask">
+      <li>하단 탭을 홈 / 물때 / 지도 / 가이드 / 더보기 5개로 정리했어요. 커뮤니티와 조황은 첫 버전에서 빼고 더보기에 다음 버전으로 두었어요.</li>
+      <li>첫 화면 지역을 현재 위치로 잡을지, 즐겨찾기한 지역으로 잡을지.</li>
+      <li>출조지수는 지금 바람 40%, 파고 40%, 물때 20%로 계산한 예시예요. 기준을 같이 정해요.</li>
+      <li>커뮤니티 로그인을 카카오 로그인 하나로 시작할지.</li>
+    </ol>
+  </aside>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date();
+const MUL=['7물','8물','9물','10물','11물','12물','13물','조금','무시','1물','2물','3물','4물','5물','6물'];
+const REF=new Date(2026,11,9);
+const lunar=d=>{const n=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-REF)/864e5);const k=((n%29.53)+29.53)%29.53;return Math.min(30,Math.floor(k)+1)};
+const mulIdx=d=>(lunar(d)-1)%15;
+const isSari=i=>i===14||i<=2;
+const isJo=i=>i===7||i===8;
+const tScore=i=>isSari(i)?60:isJo(i)?70:80;
+const tm=s=>{const p=s.split(':');return +p[0]*60+ +p[1]};
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const IC={
+ sun:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+ cloud:'<svg class="i" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.3 1.6A3.3 3.3 0 0 0 7 18z"/></svg>',
+ wave:'<svg class="i" viewBox="0 0 24 24"><path d="M2 9c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2M2 15c3 0 3-2 5-2s2 2 5 2 3-2 5-2 2 2 5 2"/></svg>',
+ temp:'<svg class="i" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/></svg>',
+ flow:'<svg class="i" viewBox="0 0 24 24"><path d="M3 8h14l-3-3M21 16H7l3 3"/></svg>'
+};
+IC.rain='<svg class="i" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.3 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/></svg>';
+IC.drop='<svg class="i" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>';
+IC.wind='<svg class="i" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg>';
+const RL={날씨:'sun',기온:'temp',바람:'wind',파고:'wave',수온:'temp',강수:'drop'};
+const rlab=(k,u='')=>`<th><span class="rl">${IC[RL[k]]}${k}${u?`<small>${u}</small>`:''}</span></th>`;
+const heat=(v,thr)=>v>=thr?` style="background-image:linear-gradient(rgba(214,69,65,.16),rgba(214,69,65,.16));color:light-dark(#a3271f,#ffb4ae);font-weight:700"`:'';
+const wic=x=>x.sky==='비'?IC.rain:IC[x.ic];
+const arrow=d=>`<svg class="i" viewBox="0 0 24 24" style="transform:rotate(${d+180}deg)"><path d="M12 3v18M6 9l6-6 6 6"/></svg>`;
+
+const R={
+ yh:{name:'인천 영흥도',sea:'서해',tide:[['03:12','간조',85],['09:24','만조',812],['15:41','간조',132],['21:50','만조',768]],cur:['2.4노트','06:10','12:30'],wind:['북서',315,7],wave:1.0,water:9.8,air:3,sky:'구름 많음',sun:['07:41','17:17'],hours:[[6,'cloud',1,6],[9,'cloud',2,7],[12,'sun',4,8],[15,'sun',4,8],[18,'cloud',2,6],[21,'cloud',1,5]],
+  pts:[['북쪽 방파제','방파제',1,['우럭','놀래미','망둥어'],'주차 가능, 야간 조명 있음'],['등대 갯바위','갯바위',1,['우럭','놀래미','광어'],'물 빠지면 진입, 만조 2시간 전 철수'],['선착장','선착장',0,['-'],'선박 통행 구역이라 낚시 금지 (예시)'],['앞바다 선상 포인트','선상',1,['우럭','광어','주꾸미','갑오징어'],'선사 출항 시간 확인']]},
+ tn:{name:'태안 신진도',sea:'서해',tide:[['02:40','간조',110],['08:52','만조',640],['15:05','간조',150],['21:12','만조',610]],cur:['2.0노트','05:40','11:55'],wind:['북서',320,8],wave:1.5,water:10.5,air:4,sky:'흐림',sun:['07:39','17:20'],hours:[[6,'cloud',2,7],[9,'cloud',3,8],[12,'cloud',5,9],[15,'cloud',5,9],[18,'cloud',3,8],[21,'cloud',2,7]],
+  pts:[['신진항 방파제','방파제',1,['우럭','놀래미','학공치'],'화장실 있음'],['곶 끝 갯바위','갯바위',1,['우럭','광어','놀래미'],'너울 있을 때 위험'],['어선 계류장','선착장',0,['-'],'어업 활동 구역이라 낚시 금지 (예시)'],['격렬비열도 방향 선상','선상',1,['우럭','광어','참돔','갑오징어'],'장거리 출항, 기상 확인 필수']]},
+ ys:{name:'여수 금오도',sea:'남해',tide:[['04:10','만조',312],['10:22','간조',48],['16:30','만조',298],['22:41','간조',70]],cur:['1.6노트','03:50','10:05'],wind:['북',0,4],wave:0.5,water:15.2,air:8,sky:'맑음',sun:['07:25','17:23'],hours:[[6,'sun',5,3],[9,'sun',7,4],[12,'sun',10,4],[15,'sun',10,4],[18,'sun',8,3],[21,'cloud',6,3]],
+  pts:[['마을 앞 방파제','방파제',1,['볼락','전갱이','학공치'],'민박 근처, 야간 볼락 포인트'],['남쪽 직벽 갯바위','갯바위',1,['감성돔','참돔','벵에돔'],'갯바위 배 이용'],['여객선 선착장','선착장',0,['-'],'여객선 접안 구역이라 낚시 금지 (예시)'],['섬 사이 선상 포인트','선상',1,['참돔','갈치','무늬오징어'],'조류 빠름, 물때 확인']]},
+ jj:{name:'제주 서귀포',sea:'제주',tide:[['05:02','만조',246],['11:15','간조',40],['17:20','만조',232],['23:30','간조',62]],cur:['1.8노트','04:40','10:50'],wind:['서',270,9],wave:2.0,water:17.6,air:12,sky:'구름 조금',sun:['07:30','17:35'],hours:[[6,'cloud',10,8],[9,'sun',12,9],[12,'sun',14,10],[15,'sun',14,10],[18,'cloud',12,9],[21,'cloud',11,8]],
+  pts:[['서귀포항 방파제','방파제',1,['벵에돔','무늬오징어','고등어'],'관광객 많음'],['해안 갯바위','갯바위',1,['벵에돔','돌돔','참돔'],'너울 주의 구역'],['항내 계류장','선착장',0,['-'],'항만 내 낚시 금지 (예시)'],['섶섬 방향 선상','선상',1,['참돔','한치','방어'],'겨울 방어 시즌']]},
+ uj:{name:'울진 후포',sea:'동해',tide:[['01:30','만조',32],['08:10','간조',8],['14:20','만조',28],['20:40','간조',12]],cur:['0.6노트','00:50','07:20'],wind:['북서',315,6],wave:1.5,water:13.4,air:5,sky:'맑음',sun:['07:30','17:10'],hours:[[6,'sun',1,5],[9,'sun',4,6],[12,'sun',7,7],[15,'sun',7,7],[18,'sun',4,6],[21,'cloud',2,5]],
+  pts:[['후포항 방파제','방파제',1,['가자미','학공치','고등어'],'원투 명소'],['북쪽 갯바위','갯바위',1,['볼락','우럭','놀래미'],'파도 높을 때 진입 금지'],['어판장 앞 부두','선착장',0,['-'],'위판장 구역이라 낚시 금지 (예시)'],['연안 선상 포인트','선상',1,['가자미','대구','우럭'],'동해는 물때 영향이 적어요']]}
+};
+const GP=(f)=>[['항구 방파제','방파제',1,f.slice(0,3),'주차 가능 (예시)'],['갯바위 포인트','갯바위',1,f.slice(1,4),'물때 확인 후 진입 (예시)'],['여객선 선착장','선착장',0,['-'],'선박 통행 구역이라 낚시 금지 (예시)'],['앞바다 선상 포인트','선상',1,f,'선사 출항 시간 확인 (예시)']];
+const mk=(b,name,sh,dw,dh,dt)=>{const r=R[b],f=[...new Set(r.pts.flatMap(p=>p[3]))].filter(x=>x!=='-');return{...r,name,tide:r.tide.map(x=>[hm(tm(x[0])+sh),x[1],Math.round(x[2]*dh)]).sort((p,q)=>tm(p[0])-tm(q[0])),cur:[r.cur[0],hm(tm(r.cur[1])+sh),hm(tm(r.cur[2])+sh)],wind:[r.wind[0],r.wind[1],Math.max(2,r.wind[2]+dw)],water:+(r.water+dt).toFixed(1),pts:GP(f)}};
+Object.assign(R,{br:mk('tn','보령 오천항',20,0,1,.5),gs:mk('tn','군산 비응항',40,-1,.95,.8),ty:mk('ys','통영 욕지도',-30,1,.9,.3),gj:mk('ys','거제 지세포',-40,2,.7,.6),wd:mk('ys','완도 청산도',20,1,1.1,.2),sc:mk('uj','속초 동명항',-30,2,1,-1.8),gn:mk('uj','강릉 주문진',-20,1,1,-1.2),ph:mk('uj','포항 구룡포',10,0,1,.8),cj:mk('jj','제주 추자도',-50,1,1.1,-1)});
+const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
+
+const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
+
+function score(r){const w=Math.max(0,100-r.wind[2]*8),v=Math.max(0,100-r.wave*35),t=tScore(mulIdx(now));return{w:Math.round(w),v:Math.round(v),t,all:Math.round(.4*w+.4*v+.2*t)}}
+const grade=s=>s>=75?['좋음','#7dffb6']:s>=55?['보통','#fff']:s>=40?['주의','#ffd36b']:['나쁨','#ffb0a0'];
+
+function tideCurve(t){
+ const e=t.map(x=>[tm(x[0]),x[1],x[2]]);
+ const ext=[[e[0][0]-372,e[1][1],e[1][2]],...e,[e[e.length-1][0]+372,e[e.length-2][1],e[e.length-2][2]]];
+ const hs=ext.map(x=>x[2]),lo=Math.min(...hs),hi=Math.max(...hs);
+ const X=m=>10+m/1440*320,Y=h=>116-(h-lo)/((hi-lo)||1)*76;
+ const at=m=>{for(let i=0;i<ext.length-1;i++){const a=ext[i],b=ext[i+1];if(m>=a[0]&&m<=b[0]){const f=(m-a[0])/(b[0]-a[0]);return a[2]+(b[2]-a[2])*(1-Math.cos(Math.PI*f))/2}}return ext[0][2]};
+ return{e,X,Y,at};
+}
+function tideSvg(r){
+ const c=tideCurve(r.tide);let p='';
+ for(let m=0;m<=1440;m+=10)p+=(m?'L':'M')+c.X(m).toFixed(1)+' '+c.Y(c.at(m)).toFixed(1);
+ const nm=now.getHours()*60+now.getMinutes(),nx=c.X(nm),ny=c.Y(c.at(nm));
+ const lab=c.e.map(([m,k])=>{const y=c.Y(c.at(m));return `<circle cx="${c.X(m)}" cy="${y}" r="3" fill="#fff"/><text x="${c.X(m)}" y="${k==='만조'?y-9:y+18}" text-anchor="middle">${hm(m)}</text>`}).join('');
+ const ticks=[0,6,12,18,24].map(h=>`<text x="${c.X(h*60)}" y="146" text-anchor="middle" opacity=".75">${h}시</text>`).join('');
+ return `<svg class="tide" viewBox="0 0 340 150" role="img" aria-label="오늘 조위 곡선"><path d="${p}L330 130L10 130Z" fill="rgba(255,255,255,.18)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>${lab}<line x1="${nx}" x2="${nx}" y1="24" y2="130" stroke="#ffd2c6" stroke-dasharray="3 3"/><circle cx="${nx}" cy="${ny}" r="6" fill="#d4a32a" stroke="#fff" stroke-width="2"/>${ticks}</svg><div class="sub">지금 약 ${Math.round(c.at(nm))}cm · 빨간 점이 현재 시각</div>`;
+}
+
+function renderHome(){
+ const r=R[S.r],sc=score(r),[g,gc]=grade(sc.all),mi=mulIdx(now),age=lunar(now)-1;
+ const state=isSari(mi)?'사리 무렵, 물살 셈':isJo(mi)?'조금 무렵, 물살 약함':'물살 중간';
+ const moon=age<=1?'삭(그믐)':age<=6?'초승달':age<=8?'상현달':age<=13?'차오르는 달':age<=15?'보름달':age<=21?'기우는 달':age<=23?'하현달':'그믐달';
+ const dw=[-.3,-.2,0,.2,.1,0],nh=now.getHours();
+ const near=r.hours.reduce((a,h,i)=>Math.abs(h[0]-nh)<Math.abs(r.hours[a][0]-nh)?i:a,0);
+ const rain=r.sky==='흐림'?30:r.sky==='구름 많음'?20:5;
+ const tmin=Math.min(...r.hours.map(h=>h[2]))-2,tmax=Math.max(...r.hours.map(h=>h[2]));
+ const fish=[...new Set(r.pts.flatMap(p=>p[3]))].filter(f=>f!=='-');
+ const sz=SIZE.filter(z=>fish.some(f=>z[0].includes(f)||(f==='놀래미'&&z[0]==='쥐노래미')));
+ const tdo=doy(now.getMonth()+1,now.getDate());
+ const ban=BAN.filter(b=>b[1].some(([a,b2,c,d])=>tdo>=doy(a,b2)&&tdo<=doy(c,d)));
+ const no=r.pts.map((p,i)=>[p,i]).filter(x=>!x[0][2]);
+ $('#v-home').innerHTML=`
+ <div class="sum">
+  <div><b>${esc(r.name)}</b><span>${MUL[mi]} · ${r.wind[0]}풍 ${r.wind[2]}m/s · 파고 ${r.wave.toFixed(1)}m</span></div>
+  <div class="sumR"><em style="color:${gc}">${g}</em><small>출조지수 ${sc.all}</small></div>
+ </div>
+ <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · 예시 데이터</p>
+
+ <div class="card">
+  <div class="sh"><h3>물때</h3><span>국립해양조사원</span></div>
+  <div class="mrow"><span class="mul2">${MUL[mi]}</span><span class="sm mute">음력 ${lunar(now)}일 · ${state}</span></div>
+  <div class="ext4">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':''}"><span>${x[1]}</span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join('')}</div>
+  <div class="hero tbox">${tideSvg(r)}</div>
+  <div class="mini3"><div><span>최강 유속</span><b>${r.cur[0]}</b></div><div><span>창조(들물)</span><b>${r.cur[1]}</b></div><div><span>낙조(날물)</span><b>${r.cur[2]}</b></div></div>
+  <button type="button" class="more" id="tmore">상세 물때 보기 ›</button>
+ </div>
+
+ <div class="card">
+  <div class="sh"><h3>바다 날씨</h3><span>기상청 · 해양조사원</span></div>
+  <table class="wx"><thead><tr><th>시각</th><th>바람</th><th>파고</th><th>수온</th></tr></thead><tbody>
+  ${r.hours.map((h,i)=>`<tr class="${i===near?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(r.wind[1])}${h[3]}m/s</span></td><td>${Math.max(.3,r.wave*h[3]/r.wind[2]).toFixed(1)}m</td><td>${(r.water+dw[i]).toFixed(1)}°</td></tr>`).join('')}
+  </tbody></table>
+  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각</p>
+ </div>
+
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
+
+ <div class="card">
+  <div class="sh"><h3>기본 날씨</h3><span>기상청 · 천문연구원</span></div>
+  <div class="g3">
+   <div><span>기온</span><b>${r.air}°</b><small>${tmin}° / ${tmax}°</small></div>
+   <div><span>하늘</span><b class="ico">${IC[r.sky.includes('맑')||r.sky.includes('조금')?'sun':'cloud']}</b><small>${r.sky}</small></div>
+   <div><span>비</span><b>${rain}%</b><small>강수확률</small></div>
+   <div class="sunc"><span>일출</span><b>${r.sun[0]}</b></div>
+   <div class="sunc"><span>일몰</span><b>${r.sun[1]}</b></div>
+   <div><span>월령</span><b>${age}일</b><small>${moon}</small></div>
+  </div>
+ </div>
+
+ <div class="card warn">
+  <div class="sh"><h3>오늘의 주의</h3><span>해양수산부 · 시군 고시</span></div>
+  <div class="wl"><b>지금 금어기</b><div class="now-list">${ban.length?ban.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
+  <div class="wl"><b>이 지역 어종 금지체장</b><div class="sizes">${sz.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하는 방류</b></div>`).join('')||'<div><span>해당 없음</span></div>'}</div></div>
+  <div class="wl"><b>근처 낚시 금지구역</b>${no.map(([p,i])=>`<div class="nz"><span class="tag no">금지</span><div><b>${esc(p[0])}</b><div class="sm mute">${esc(p[4])}</div></div><button type="button" class="btn ghost" data-np="${i}">지도</button></div>`).join('')}</div>
+  <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
+ </div>`;
+}
+$('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
+
+function renderMap(){
+ const r=R[S.r],p=r.pts[S.pt];
+ const pins=r.pts.map((q,i)=>{const [x,y,a]=PXY[i],c=q[2]?'#1d9a68':'#e0413a',tx=a==='start'?x+12:x-12;
+  return `<g class="pin" tabindex="0" role="button" data-p="${i}" aria-label="${esc(q[0])}">${i===S.pt?`<circle cx="${x}" cy="${y}" r="15" fill="#0B3D91" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#fff" stroke-width="2.5"/><text x="${tx}" y="${y+4}" text-anchor="${a}" fill="#082b40" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(q[0])}</text></g>`}).join('');
+ $('#v-map').innerHTML=`
+ <div class="chips">${['전체','서해','남해','동해','제주','섬'].map((c,i)=>`<button type="button" class="chip" aria-pressed="${i===0}">${c}</button>`).join('')}</div>
+ <div class="mapbox"><svg viewBox="0 0 360 290" role="img" aria-label="${esc(r.name)} 낚시 포인트 예시 그림">
+  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9cbe6"/><stop offset="1" stop-color="#5f86bf"/></linearGradient>
+  <pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(224,65,58,.18)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#e0413a" stroke-width="2.5"/></pattern></defs>
+  <rect width="360" height="290" fill="url(#sea)"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"><path d="M200 160q10-6 20 0t20 0"/><path d="M40 60q10-6 20 0t20 0"/><path d="M290 270q10-6 20 0t20 0"/><path d="M120 120q10-6 20 0t20 0"/></g>
+  <path d="M0 165C30 150 70 190 110 184C150 178 160 240 200 258C230 272 236 290 236 290H0Z" fill="#cfe3a8"/>
+  <path d="M0 165C30 150 70 190 110 184C150 178 160 240 200 258C230 272 236 290 236 290" fill="none" stroke="#f2e6c4" stroke-width="5"/>
+  <path d="M0 205C40 195 80 230 120 235C150 240 165 270 175 290H0Z" fill="#b6d68e"/>
+  <path d="M205 82C232 54 292 58 305 92C316 124 266 142 234 134C204 126 186 104 205 82Z" fill="#cfe3a8" stroke="#f2e6c4" stroke-width="4"/>
+  <path d="M222 100C240 84 278 86 286 104C270 120 240 122 222 100Z" fill="#b6d68e"/>
+  <path d="M306 168c15-10 40-5 42 12c2 15-25 22-40 15c-12-6-12-20-2-27Z" fill="#cfe3a8" stroke="#f2e6c4" stroke-width="3"/>
+  <circle cx="152" cy="206" r="30" fill="url(#hat)"/>
+  <text x="152" y="252" text-anchor="middle" fill="#a11d17" stroke="#fff" stroke-width="3" paint-order="stroke">낚시 금지 구역</text>
+  <text x="20" y="28" fill="#063049" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(r.name)} 일대 · 예시 그림</text>
+  ${pins}
+ </svg></div>
+ <p class="note">실제 앱에서는 카카오맵이나 네이버 지도 위에 표시돼요. 점을 눌러 보세요.</p>
+ <div class="card">
+  <div class="hrow"><h3 style="margin:0">${esc(p[0])}</h3><span class="tag ${p[2]?'ok':'no'}">${p[2]?'낚시 가능':'낚시 금지'}</span></div>
+  <div class="sm mute">${esc(p[1])} · ${esc(r.sea)}</div>
+  ${p[2]?`<div class="fish">${p[3].map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
+  <p class="sm" style="margin:6px 0 10px">${esc(p[4])}</p>
+  <div class="brow"><button class="btn ghost" type="button" id="toHome">물때·날씨 보기</button></div>
+ </div>
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+}
+$('#v-map').addEventListener('click',e=>{
+ const g=e.target.closest('.pin');if(g){S.pt=+g.dataset.p;renderMap();return}
+ const c=e.target.closest('.chip');if(c){c.parentNode.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b===c));return}
+ if(e.target.id==='toHome')go('home');
+ if(e.target.id==='toRep'){const r=R[S.r],p=r.pts[S.pt];$('#q').value=r.name.split(' ')[1]+' '+p[3][0];renderRes();go('report')}
+});
+$('#v-map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.pt=+g.dataset.p;renderMap();const n=document.querySelector(`.pin[data-p="${S.pt}"]`);if(n)n.focus()}});
+
+const POSTS=[
+ ['블로그','영흥도 선상 우럭 마릿수 조과, 편대채비 60호로 바닥 공략','12.12','영흥도 인천 우럭 선상','오전 물때에 30cm 중반 우럭이 꾸준히 올라왔다는 후기'],
+ ['카페','12월 영흥도 우럭·놀래미 선상 후기','12.10','영흥도 인천 우럭 놀래미 선상','바람이 강해 오후에는 조기 철수'],
+ ['블로그','신진도 출항 광어 다운샷, 바람 터지기 전에 철수','12.11','태안 신진도 광어 선상 다운샷','3~5인치 웜에 광어 세 마리'],
+ ['블로그','태안 갑오징어 막바지 시즌 선상 에깅','12.06','태안 신진도 갑오징어 선상','수온이 내려가며 씨알은 굵어진 편'],
+ ['카페','금오도 갯바위 감성돔 첫 출조, 40 한 수','12.12','여수 금오도 감성돔 갯바위','들물 때 0.8호 찌에 입질'],
+ ['블로그','여수 방파제 볼락 루어 야간 조행','12.09','여수 금오도 볼락 방파제 루어','1g 지그헤드로 상층 공략'],
+ ['블로그','서귀포 갯바위 벵에돔 찌낚시, 너울 주의','12.08','제주 서귀포 벵에돔 갯바위','오후 너울로 포인트 이동'],
+ ['카페','제주 무늬오징어 에깅 끝물 조황','12.05','제주 서귀포 무늬오징어 루어 에깅 갯바위','3.5호 에기로 두 마리'],
+ ['블로그','후포 방파제 가자미 원투 조과','12.11','울진 후포 가자미 방파제 원투','청갯지렁이로 마릿수'],
+ ['블로그','영흥도 갯바위 놀래미 루어 손맛','12.07','영흥도 인천 놀래미 갯바위 루어','간조 전후 두 시간 집중']
+];
+const KW=[['어종',['우럭','광어','감성돔','주꾸미','갑오징어','볼락','벵에돔','가자미']],['낚시 종류',['선상','갯바위','방파제','루어','원투']],['지역',['영흥도','신진도','금오도','서귀포','후포']]];
+const nv=q=>'https://search.naver.com/search.naver?query='+encodeURIComponent(q);
+function renderKw(){
+ const terms=$('#q').value.trim().split(/\s+/);
+ $('#kw').innerHTML=KW.map(([g,a])=>`<div class="grp">${g}</div><div class="chips">${a.map(w=>`<button type="button" class="chip" data-w="${w}" aria-pressed="${terms.includes(w)}">${w}</button>`).join('')}</div>`).join('');
+}
+function renderRes(){
+ renderKw();
+ const q=$('#q').value.trim(),terms=q?q.split(/\s+/):[];
+ const hit=POSTS.filter(p=>terms.every(t=>(p[1]+' '+p[3]).includes(t)));
+ const item=p=>`<a class="card res" href="${nv(p[1])}" target="_blank" rel="noopener"><span class="src ${p[0]==='카페'?'cafe':''}">네이버 ${p[0]} · 2026.${p[2]}</span><h4>${esc(p[1])}</h4><p>${esc(p[4])}</p><span class="go">원문 보러 가기 ↗</span></a>`;
+ let h=`<p class="sm mute">검색어 “${esc(q||'전체')}” · ${hit.length}건</p>`;
+ if(!hit.length)h+=`<div class="card sm">맞는 예시 글이 없어요. 키워드를 하나 빼 보세요.</div>`;
+ h+=hit.slice(0,3).map(item).join('')+(hit.length?'<div class="ad">광고 배너 자리 · 애드몹 320×50</div>':'')+hit.slice(3).map(item).join('');
+ h+=`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${nv((q||'바다낚시')+' 조황')}" target="_blank" rel="noopener">네이버에서 더 찾아보기 ↗</a>`;
+ $('#res').innerHTML=h;
+}
+$('#q').addEventListener('input',renderRes);
+$('#kw').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;let t=$('#q').value.trim().split(/\s+/).filter(Boolean);const w=c.dataset.w;t=t.includes(w)?t.filter(x=>x!==w):[...t,w];$('#q').value=t.join(' ');renderRes()});
+
+const fishSvg=(c1,c2,f)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><ellipse cx="200" cy="250" rx="150" ry="20" fill="rgba(0,0,0,.15)"/><path d="M80 150c40-60 170-70 230-10l50-40-10 60 10 60-50-40c-60 60-190 50-230-30z" fill="${f}"/><path d="M80 150c40-60 170-70 230-10c-60 18-160 22-230 10z" fill="rgba(255,255,255,.18)"/><circle cx="120" cy="140" r="9" fill="#fff"/><circle cx="122" cy="140" r="5" fill="#111"/><path d="M170 110c20-30 60-35 90-20" stroke="${f}" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`);
+const FEED=[
+ {u:'서해우럭왕',c:'#0b5a8c',place:'인천 영흥도 선상',fish:'우럭',size:'38cm',text:'편대채비로 바닥 찍자마자 입질. 오전 물때가 좋았어요.',likes:42,cm:7,ago:'2시간 전',img:fishSvg('#9cc8dc','#4d87a6','#5b4e44')},
+ {u:'금오도감시',c:'#d0582f',place:'여수 금오도 갯바위',fish:'감성돔',size:'41cm',text:'들물 시작할 때 0.8호 찌가 쏙 들어갔습니다.',likes:88,cm:15,ago:'5시간 전',img:fishSvg('#a9d6e8','#2f7fa8','#8c9aa5')},
+ {u:'쭈갑러버',c:'#1d9a68',place:'태안 신진도 선상',fish:'갑오징어',size:'25cm',text:'막바지라 마릿수는 적어도 씨알은 굵네요.',likes:19,cm:3,ago:'어제',img:fishSvg('#c7e3ee','#5aa0c2','#a48766')},
+ {u:'제주벵에',c:'#7b4bb5',place:'제주 서귀포 갯바위',fish:'벵에돔',size:'33cm',text:'오후 너울 올라와서 일찍 철수했어요. 다들 안전하게!',likes:53,cm:9,ago:'2일 전',img:fishSvg('#8ec1d6','#245f80','#2c3a44')}
+];
+const SPOTS=[['여수 금오도 남쪽 갯바위','감성돔 · 참돔','겨울 감성돔 명당, 갯바위 배 이용',124],['인천 영흥도 북쪽 방파제','우럭 · 놀래미','가족 낚시 추천, 주차 편함',96],['울진 후포항 방파제','가자미','원투 초보도 마릿수 가능',71]];
+function renderFeed(){
+ if(S.seg==='spot'){$('#feed').innerHTML=`<p class="note">사용자 추천 수가 많은 순 · 예시</p>`+SPOTS.map((s,i)=>`<div class="card"><div class="hrow"><h3 style="margin:0">${i+1}. ${esc(s[0])}</h3><span class="tag ok">추천 ${s[3]}</span></div><div class="fish"><span>${esc(s[1])}</span></div><div class="sm mute">${esc(s[2])}</div></div>`).join('')+'<div class="ad">광고 배너 자리 · 애드몹 320×50</div>';return}
+ const list=S.seg==='hot'?[...FEED].sort((a,b)=>b.likes-a.likes):FEED;
+ const card=p=>`<article class="card post"><img class="ph" src="${p.img}" alt="${esc(p.fish)} 조과 사진"><div class="bd"><div class="who"><span class="av" style="background:${p.c}">${esc(p.u[0])}</span><b>${esc(p.u)}</b><span class="mute sm">· ${esc(p.ago)}</span></div><div class="fish"><span>${esc(p.fish)} ${esc(p.size)}</span><span>${esc(p.place)}</span></div><p>${esc(p.text)}</p><div class="meta"><span>좋아요 ${p.likes}</span><span>댓글 ${p.cm}</span></div></div></article>`;
+ $('#feed').innerHTML='<p class="note">예시 게시글입니다.</p>'+list.slice(0,2).map(card).join('')+'<div class="ad">광고 배너 자리 · 애드몹 320×50</div>'+list.slice(2).map(card).join('');
+}
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.seg=b.dataset.s;$('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed()});
+$('#write').addEventListener('click',()=>{$('#sheet').hidden=false;$('#wplace').focus()});
+$('#wclose').addEventListener('click',()=>{$('#sheet').hidden=true});
+$('#wform').addEventListener('submit',e=>{
+ e.preventDefault();const f=$('#wph').files[0];
+ FEED.unshift({u:'나',c:'#ff6b4a',place:$('#wplace').value||'장소 미입력',fish:$('#wfish').value,size:$('#wsize').value||'',text:$('#wtext').value||'조과 기록',likes:0,cm:0,ago:'방금',img:f?URL.createObjectURL(f):fishSvg('#b9dcea','#3d8bb3','#6d6a60')});
+ $('#wform').reset();$('#sheet').hidden=true;S.seg='new';$('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==='new'));renderFeed();$('#scr').scrollTop=0;
+});
+
+const BAN=[['쥐노래미(놀래미)',[[11,1,12,31]],'11.1~12.31'],['문치가자미',[[12,1,12,31],[1,1,1,31]],'12.1~1.31'],['감성돔',[[5,1,5,31]],'5.1~5.31'],['살오징어',[[4,1,5,31]],'4.1~5.31'],['참조기',[[4,22,8,10]],'4.22~8.10'],['주꾸미',[[5,11,8,31]],'5.11~8.31'],['대게',[[6,1,11,30]],'6.1~11.30'],['꽃게',[[6,21,8,20]],'6.21~8.20']];
+const SIZE=[['넙치(광어)','35cm'],['조피볼락(우럭)','23cm'],['감성돔','25cm'],['참돔','24cm'],['돌돔','24cm'],['농어','30cm'],['쥐노래미','20cm'],['볼락','15cm']];
+const doy=(m,d)=>Math.round((new Date(2026,m-1,d)-new Date(2026,0,1))/864e5);
+function renderCal(){
+ const y=S.cal.getFullYear(),m=S.cal.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+ let cells=['일','월','화','수','목','금','토'].map((w,i)=>`<div class="wd ${i?'':'sun'}">${w}</div>`).join('')+'<div></div>'.repeat(first);
+ for(let d=1;d<=n;d++){const dt=new Date(y,m,d),i=mulIdx(dt),td=dt.toDateString()===now.toDateString(),sl=dt.toDateString()===S.sel.toDateString();
+  cells+=`<button type="button" data-d="${d}" class="${isSari(i)?'sari':''} ${td?'today':''}" aria-pressed="${sl}"><b class="${dt.getDay()?'':'sun'}">${d}</b><span>${MUL[i]}</span></button>`}
+ const s=S.sel,si=mulIdx(s),r=R[S.r],dd=Math.round((new Date(s.getFullYear(),s.getMonth(),s.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+ const ex=r.tide.map(x=>[tm(x[0])+dd*50,x[1]]).map(x=>[((x[0]%1440)+1440)%1440,x[1]]).sort((a,b)=>a[0]-b[0]);
+ const tmo=now.getMonth()+1,tdy=now.getDate(),tdo=doy(tmo,tdy);
+ const inBan=b=>b[1].some(([a,b2,c,d])=>{const s1=doy(a,b2),e1=doy(c,d);return tdo>=s1&&tdo<=e1});
+ const cur=BAN.filter(inBan);
+ $('#v-calendar').innerHTML=`
+ <div class="card">
+  <div class="mhead"><button type="button" id="pm" aria-label="이전 달">‹</button><b>${y}년 ${m+1}월</b><button type="button" id="nm" aria-label="다음 달">›</button></div>
+  <div class="cal" id="calg">${cells}</div>
+  <p class="sm mute" style="margin:8px 0 0">파란 칸은 사리(물살 센 날) · 테두리는 오늘 · 물때는 음력으로 계산한 예시</p>
+ </div>
+ <div class="card"><h3>${s.getMonth()+1}월 ${s.getDate()}일 (${'일월화수목금토'[s.getDay()]}) · ${MUL[si]}</h3>
+  <div class="sm">음력 ${lunar(s)}일 · ${isSari(si)?'사리':isJo(si)?'조금':'중간 물때'}</div>
+  <div class="fish">${ex.map(x=>`<span>${x[1]} ${hm(x[0])}</span>`).join('')}</div>
+  <div class="sm mute">${esc(r.name)} 기준 예시 시각</div></div>
+ <div class="card"><h3>지금 금어기</h3><div class="now-list">${cur.length?cur.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
+ <div class="card"><h3>어종별 금어기</h3>
+  <div class="tl"><div></div><div class="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${x}</span>`).join('')}</div>
+  ${BAN.map(b=>`<div>${b[0]}</div><div class="trk ${inBan(b)?'now':''}">${b[1].map(([a,b2,c,d])=>{const s1=doy(a,b2),e1=doy(c,d);return `<i style="left:${s1/365*100}%;width:${(e1-s1+1)/365*100}%"></i>`}).join('')}<u style="left:${tdo/365*100}%"></u></div><div class="per">${b[2]}</div>`).join('')}</div>
+  <p class="sm mute" style="margin:10px 0 0">빨간 막대가 오늘 해당 · 지역별 예외가 있을 수 있어 출시 전 해양수산부 고시로 다시 확인</p></div>
+ <div class="card"><h3>잡으면 안 되는 크기 (금지체장)</h3><div class="sizes">${SIZE.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하</b></div>`).join('')}</div></div>
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+}
+$('#v-calendar').addEventListener('click',e=>{
+ if(e.target.id==='pm'||e.target.id==='nm'){S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+(e.target.id==='pm'?-1:1),1);renderCal();return}
+ const b=e.target.closest('#calg button');if(b){S.sel=new Date(S.cal.getFullYear(),S.cal.getMonth(),+b.dataset.d);renderCal()}
+});
+
+const G=[
+ ['우럭 · 선상','선상 우럭대 2.1~2.4m, 봉돌 부하 30~80호','중형 베이트릴 또는 소형 전동릴','PE 3~4호','편대채비, 봉돌 60~80호 (서해 기준)','오징어채, 미꾸라지, 웜','바닥을 찍고 한 뼘 띄워 기다리기. 밑걸림이 잦으니 채비 여분을 꼭 챙기세요.'],
+ ['광어 · 다운샷','광어 다운샷 전용대 2.1m 전후','2500~3000번 스피닝릴 또는 소형 베이트릴','PE 1~1.5호 + 카본 리더 4~5호','다운샷, 봉돌 20~40호, 목줄 40~60cm','3~5인치 섀드웜','봉돌로 바닥을 가볍게 툭툭 치며 천천히 끌어주세요.'],
+ ['주꾸미 · 선상','주꾸미 전용대 1.8~2.0m','소형 베이트릴','PE 0.8~1호','에기 1~2개 + 봉돌 8~12호','야광·금색 계열 에기','봉돌을 바닥에 두고 무게감이 느껴지면 챔질. 금어기(5.11~8.31)는 피하세요.'],
+ ['감성돔 · 갯바위','갯바위 1~1.5호대 5.3m','2500번 스피닝릴 (레버 브레이크)','원줄 나일론 2.5~3호, 목줄 카본 1.5~2호','구멍찌 0.8~1호 반유동','크릴, 밑밥','밑밥과 찌가 같은 길로 흐르도록 조류 방향부터 보세요.'],
+ ['볼락 · 루어','볼락 전용 루어대 7.6ft 안팎','1000~2000번 스피닝릴','합사 0.3~0.4호 + 리더','지그헤드 0.5~1.5g','1.5~2인치 웜','해 진 뒤 방파제 상층부부터 천천히 감아 들이세요.'],
+ ['무늬오징어 · 에깅','에깅대 8.3ft 안팎','2500~3000번 스피닝릴','PE 0.6~0.8호 + 리더 2호','에기 3.0~3.5호','에기','저킹한 뒤 충분히 가라앉히는 시간이 핵심이에요.']
+];
+function renderGear(){
+ $('#gchips').innerHTML=G.map((g,i)=>`<button type="button" class="chip" data-g="${i}" aria-pressed="${i===S.g}">${g[0]}</button>`).join('');
+ const g=G[S.g];
+ $('#gcard').innerHTML=`<div class="card gear"><h3>${g[0]} 추천 장비</h3><dl><dt>낚싯대</dt><dd>${g[1]}</dd><dt>릴</dt><dd>${g[2]}</dd><dt>줄</dt><dd>${g[3]}</dd><dt>채비</dt><dd>${g[4]}</dd><dt>미끼</dt><dd>${g[5]}</dd></dl><div class="tip"><b>팁</b> ${g[6]}</div></div>`;
+}
+$('#gchips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){S.g=+c.dataset.g;renderGear()}});
+
+const INFO={
+ home:['홈 · 오늘의 바다','2단계 · 웹앱 첫 버전','낚시 정보가 먼저 오도록 위에서부터 한 줄 요약, 물때(만조·간조·조류), 바다 날씨(바람·파고·수온 시간대별), 기본 날씨, 오늘의 주의(금어기·금지체장·금지구역) 순서로 보여줍니다. 지역은 서해·남해·동해·제주 전국에서 고를 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 조위 곡선'],['국립해양조사원 조류예보','창조·낙조 시각, 최강 유속'],['국립해양조사원 실시간 해양관측','수온'],['기상청 단기예보·해양기상','바람, 파고, 날씨, 기온'],['한국천문연구원','일출·일몰, 음력 날짜 (물때는 음력으로 앱이 계산)'],['앱 자체 계산','출조지수 (바람·파고·물때 점수)'],['해양수산부 고시 · 시군 고시','금어기, 금지체장, 근처 낚시 금지구역']]],
+ tide:['상세 물때','2단계 · 웹앱 첫 버전','홈의 물때 칸에서 들어오는 화면이에요. 하루 물때 곡선 하나에 만조·간조 시각과 높이(직전보다 얼마나 오르내리는지), 일출·일몰·월출, 지금 시각을 함께 그리고, 아래 표에 3시간 간격 날씨·기온·바람·파고·수온·강수를 붙였어요. 이전·다음 날로 넘겨 볼 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 곡선'],['한국천문연구원 출몰시각','일출·일몰·월출, 음력'],['앱 자체 계산','물때 단계와 물흐름 % (사리 100% 기준)'],['기상청 단기예보·해양기상','시간대별 날씨, 기온, 바람, 파고, 강수'],['국립해양조사원 실시간 해양관측','수온']]],
+ guide:['초보자 가이드','첫 버전','위쪽 칸을 바늘 매듭 / 매듭 종류 / 릴 줄 감기 / 낚시 종류 / 어종별 장비로 나눴어요. 매듭과 줄 감기는 단계별 그림을 옆으로 넘겨 보고, 어종을 누르면 낚싯대·릴·줄·바늘 호수와 미끼 순위가 나와요. 추정 표시는 출시 전 확인이 필요한 값이에요.',[['바다타임 채비 페이지 · 다이와','어종별 낚싯대·릴·줄·바늘 호수'],['NetKnots · AFTCO','매듭 순서 (클린치, FG, PR 등)'],['직접 그린 그림','단계별 설명 그림'],['유튜브 요정 채널 (예정)','매듭·채비 영상 연결']]],
+ more:['더보기','첫 버전','해양달력·금어기, 장비 추천, 설정처럼 매일 열지는 않는 화면을 모아 둔 곳이에요. 커뮤니티와 조황 모아보기는 첫 버전에서 빼고 여기에 다음 버전으로 표시해 두었어요.',[['기기 안에 저장','밤바다 모드, 기본 지역 같은 설정']]],
+ map:['낚시터 지도','3단계 · 낚시터 지도','지역·섬별로 낚시 포인트를 보고, 낚시 가능·금지 구역과 주요 어종을 확인합니다. 포인트를 누르면 그 자리의 물때와 조황으로 바로 이어집니다.',[['공공데이터포털 전국낚시터 정보','낚시터 위치와 유형'],['시·군 고시 자료 (직접 수집)','낚시 금지구역. 전국 통합 자료가 없어 주요 지역부터 모아요'],['카카오맵 또는 네이버 지도 API','지도 바탕 (무료 한도 안에서)'],['사용자 제보 + 조황 키워드','포인트별 주요 어종 보강']]],
+ report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
+ community:['커뮤니티','3단계 · 지도와 함께','사용자가 직접 조과 사진과 글을 올리고 추천 낚시터를 공유합니다. 좋아요가 많은 글은 인기 탭에 올라가요. 아래 ‘조과 올리기’를 눌러 사진을 넣어 볼 수 있어요.',[['자체 데이터베이스 (예: Supabase 무료 티어)','글, 사진, 좋아요, 댓글 저장'],['카카오 또는 구글 로그인','글쓴이 확인'],['신고·차단 기능','광고 도배나 금지구역 포인트 공유 관리']]],
+ calendar:['해양달력 · 금어기','2~3단계','날짜별 물때(사리·조금)를 달력으로 보고, 날짜를 누르면 그날 만조·간조가 나옵니다. 지금 금어기인 어종과 잡으면 안 되는 크기도 함께 보여줘요.',[['한국천문연구원 음양력 정보','음력 날짜 → 날짜별 물때'],['국립해양조사원 조석예보','고른 날짜의 만조·간조'],['해양수산부 수산자원관리법 시행령','금어기·금지체장 (직접 정리, 개정되면 갱신)']]],
+ gear:['장비 추천','5단계 · 장비 추천','어종과 낚시 방법을 고르면 낚싯대·릴·줄·채비를 추천합니다. 직접 판매하지 않고 추천만 하며, 아래 자리는 나중에 제휴 링크나 낚시방 입점 광고로 써요.',[['자체 작성 추천 데이터','어종·방법별 기본 장비 구성'],['추후 제휴·입점','낚시방, 개인 제작 장비 광고']]]
+};
+const FLOW=[100,98,90,78,64,50,36,20,9,25,42,58,72,85,95];
+const WD='일월화수목금토';
+const dlab=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);return `${x.getMonth()+1}.${x.getDate()}(${WD[x.getDay()]})`};
+function dayTide(r,dd){
+ const f0=FLOW[mulIdx(now)],d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd),f1=FLOW[mulIdx(d)];
+ const mean=r.tide.reduce((a,x)=>a+x[2],0)/r.tide.length,k=(.6+.4*f1/100)/(.6+.4*f0/100);
+ return{d,ex:r.tide.map(x=>[hm(tm(x[0])+dd*50),x[1],Math.round(mean+(x[2]-mean)*k)]).sort((p,q)=>tm(p[0])-tm(q[0]))};
+}
+function renderTide(){
+ const r=R[S.r],dd=S.td,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1;
+ const c=tideCurve(ex),X=m=>14+m/1440*332,lo=Math.min(...ex.map(x=>x[2])),hi=Math.max(...ex.map(x=>x[2]));
+ const Y=h=>170-(h-lo)/((hi-lo)||1)*100;
+ let p='';for(let m=0;m<=1440;m+=10)p+=(m?'L':'M')+X(m).toFixed(1)+' '+Y(c.at(m)).toFixed(1);
+ const sr=tm(r.sun[0])+dd,ss=tm(r.sun[1])+dd,mr=((tm(r.sun[0])+age*50)%1440+1440)%1440;
+ const isT=dd===0,nm=now.getHours()*60+now.getMinutes();
+ const prev=i=>i?ex[i-1][2]:Math.round(c.at(tm(ex[0][0])-372));
+ const lab=ex.map((x,i)=>{const m=tm(x[0]),y=Y(x[2]),up=x[1]==='만조',df=Math.abs(x[2]-prev(i)),ax=Math.min(326,Math.max(34,X(m)));
+  return `<circle cx="${X(m)}" cy="${y}" r="5" fill="${up?'#e0413a':'#2e6fd6'}" stroke="#fff" stroke-width="2"/><text x="${ax}" y="${up?y-24:y+20}" text-anchor="middle" class="t1">${x[0]}</text><text x="${ax}" y="${up?y-10:y+34}" text-anchor="middle" class="t2"><tspan fill="${up?'#e0413a':'#2e6fd6'}">${up?'▲':'▼'}${df}</tspan> (${x[2]}cm)</text>`}).join('');
+ const tag=(m,cl)=>`<line x1="${X(m)}" x2="${X(m)}" y1="30" y2="212" class="dl ${cl}"/>`;
+ const svg=`<svg class="tdet" viewBox="0 0 360 244" role="img" aria-label="하루 조위 곡선">
+  <rect x="14" y="30" width="${X(sr)-14}" height="182" class="night"/><rect x="${X(ss)}" y="30" width="${346-X(ss)}" height="182" class="night"/>
+  <path d="${p}L346 212L14 212Z" class="area"/><path d="${p}" class="ln"/>
+  ${tag(sr,'sr')}${tag(ss,'ss')}${tag(mr,'mr')}
+  ${isT?`<line x1="${X(nm)}" x2="${X(nm)}" y1="30" y2="212" class="nowl"/><circle cx="${X(nm)}" cy="${Y(c.at(nm))}" r="6" fill="#d4a32a" stroke="#fff" stroke-width="2"/>`:''}
+  ${lab}
+  ${[0,6,12,18,24].map(h=>`<text x="${X(h*60)}" y="236" text-anchor="middle" class="tk">${String(h).padStart(2,'0')}시</text>`).join('')}
+ </svg>`;
+ const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7);
+ const rows=H.map((h,i)=>{const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]);
+  const ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
+  return{h,sky:wet?'비':b[1]==='sun'?'맑음':'구름',ic:wet||b[1]!=='sun'?'cloud':'sun',t:Math.round(b[2]+sd(i)),ms,wave:Math.max(.2,r.wave*ms/r.wind[2]).toFixed(1),wt:(r.water+sd(i+1)*.3).toFixed(1),rn:wet?(sd(i+3)*3).toFixed(1):'0.0'}});
+ const cur=isT?Math.floor(now.getHours()/3):-1;
+ const td=(f,hm2)=>rows.map((x,i)=>`<td class="${i===cur?'cur':''}"${hm2?heat(...hm2(x)):''}>${f(x)}</td>`).join('');
+ $('#v-tide').innerHTML=`
+ 
+ <div class="dnav"><button type="button" id="tprev">‹ ${dlab(d,-1)}</button><div><b>${dd===0?'오늘 ':''}${d.getMonth()+1}.${d.getDate()}(${WD[d.getDay()]})</b> <span class="mute">음 ${lunar(d)}일</span></div><button type="button" id="tnext">${dlab(d,1)} ›</button></div>
+ <div class="stage1"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span><i><u style="width:${FLOW[mi]}%"></u></i></div>
+ <p class="note" style="text-align:center">${esc(r.name)} · 예시 데이터${isT?' · 금색 선이 지금 시각':''}</p>
+ <div class="card" style="padding:10px 4px 4px"><div class="suns"><span class="sr">일출 ${hm(sr)}</span><span class="ss">일몰 ${hm(ss)}</span><span class="mr">월출 ${hm(mr)}</span></div>${svg}</div>
+ <div class="card" style="padding:0"><div class="scroll"><table class="ht"><thead><tr><th></th>${H.map((h,i)=>`<th class="${i===cur?'cur':''}">${String(h).padStart(2,'0')}시</th>`).join('')}</tr></thead><tbody>
+  <tr>${rlab('날씨')}${td(x=>`<span class="ico ${x.sky==='맑음'?'sunny':''}">${wic(x)}</span>${x.sky}`)}</tr>
+  <tr>${rlab('기온','°')}${td(x=>x.t+'°')}</tr>
+  <tr>${rlab('바람','m/s')}${td(x=>`<span class="wd">${arrow(r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr>
+  <tr>${rlab('파고','m')}${td(x=>x.wave,x=>[+x.wave,1.5])}</tr>
+  <tr>${rlab('수온','°')}${td(x=>x.wt)}</tr>
+  <tr>${rlab('강수','mm')}${td(x=>x.rn,x=>[+x.rn,1])}</tr>
+ </tbody></table></div></div>
+ <p class="sm mute">붉은 칸은 낚시하기 힘든 시간(바람 8m/s·파고 1.5m·비 1mm 이상) · 점선은 일출·일몰·월출 시각, 회색 바탕은 밤 · 바람 화살표는 바람이 불어가는 방향 · ${r.wind[0]}풍 기준 예시 · 표는 옆으로 밀어서 보기</p>
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+}
+$('#v-tide').addEventListener('click',e=>{const id=e.target.id;if(id==='tback')go('home');if(id==='tprev'||id==='tnext'){S.td+=id==='tprev'?-1:1;renderTide()}});
+$('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmore'))go('tide')});
+const ORDER=['home','tide','map','guide','more','calendar','gear','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
+function renderPanel(){
+ const f=INFO[S.t];$('#p-t').textContent=f[0];$('#p-s').textContent=f[1];$('#p-d').textContent=f[2];
+ $('#p-src').innerHTML=f[3].map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
+ $('#p-all').innerHTML=ORDER.map(k=>`<button type="button" data-t="${k}" aria-current="${k===S.t}"><b>${INFO[k][0]}</b><span>${INFO[k][2].split('. ')[0].replace(/\.$/,'')}</span><em>${INFO[k][1].split(' · ')[0]}</em></button>`).join('');
+}
+$('#p-all').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
+
+const TABOF={calendar:'more',gear:'more',community:'more',report:'more'};
+function go(t,noHash){
+ if(!INFO[t])t='home';S.t=t;
+ ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
+ $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
+ $('#subbar').hidden=!TABOF[t];if(t==='tide')setTimeout(()=>{const w=document.querySelector('#v-tide .scroll'),c=w&&w.querySelector('.ht th.cur');if(c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2});$('#scr').scrollTop=0;renderPanel();
+ if(!noHash&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
+$('#rg').addEventListener('change',e=>{S.r=e.target.value;S.pt=0;renderHome();renderMap();renderCal();renderTide();if(window.ndSync)window.ndSync()});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+
+$('#q').value='우럭 선상';
+renderHome();renderMap();renderRes();renderFeed();renderCal();renderGear();renderTide();
+const EMB=document.getElementById('emb').src;
+const ND={v:'home',night:false,dd:0};
+const ndR=$('#ndr');
+ndR.innerHTML=[...$('#rg').querySelectorAll('optgroup')].map(g=>`<optgroup label="${g.label}">${[...g.querySelectorAll('option')].map(o=>`<option value="${o.value}">${o.textContent}</option>`).join('')}</optgroup>`).join('');
+ndR.value=S.r;
+const dur=m=>{const h=Math.floor(m/60),mm=m%60;return h?`${h}<small>시간</small>${mm?` ${mm}<small>분</small>`:''}`:`${mm}<small>분</small>`};
+function ndCurve(ex,opt){
+ const c=tideCurve(ex),W=340,H=opt.h,top=opt.top,bot=H-opt.foot,X=m=>12+m/1440*(W-24);
+ const lo=Math.min(...ex.map(x=>x[2])),hi=Math.max(...ex.map(x=>x[2])),Y=h=>bot-(h-lo)/((hi-lo)||1)*(bot-top);
+ let p='';for(let m=0;m<=1440;m+=10)p+=(m?'L':'M')+X(m).toFixed(1)+' '+Y(c.at(m)).toFixed(1);
+ let s=`<svg class="crv" viewBox="0 0 ${W} ${H}" role="img" aria-label="물때 곡선">`;
+ if(opt.sun)s+=`<rect x="12" y="${top-14}" width="${X(opt.sun[0])-12}" height="${bot-top+14}" class="nt" rx="6"/><rect x="${X(opt.sun[1])}" y="${top-14}" width="${W-12-X(opt.sun[1])}" height="${bot-top+14}" class="nt" rx="6"/>${opt.labels?'':`<text x="${(12+X(opt.sun[0]))/2}" y="${top-3}" text-anchor="middle" class="nl">밤</text><text x="${(X(opt.sun[1])+W-12)/2}" y="${top-3}" text-anchor="middle" class="nl">밤</text>`}`;
+ s+=`<path d="${p}L${W-12} ${bot}L12 ${bot}Z" class="ar"/><path d="${p}" class="ln"/>`;
+ if(opt.labels)s+=ex.map(x=>{const m=tm(x[0]),y=Y(x[2]),up=x[1]==='만조',ax=Math.min(W-34,Math.max(34,X(m)));return `<circle cx="${X(m)}" cy="${y}" r="4.5" fill="var(--deep)"/><text x="${ax}" y="${up?y-22:y+20}" text-anchor="middle" class="tt">${x[1]} ${x[0]}</text><text x="${ax}" y="${up?y-8:y+35}" text-anchor="middle">${x[2]}cm</text>`}).join('');
+ if(opt.now!=null){const x=X(opt.now),y=Y(c.at(opt.now));
+  s+=`<line x1="${x}" x2="${x}" y1="${top-10}" y2="${bot}" stroke="var(--now,var(--fl))" stroke-width="1.8" stroke-dasharray="3 3"/>`;
+  s+=`<g transform="translate(${x} ${y})"><rect x="-1.8" y="-19" width="3.6" height="11" rx="1.8" fill="var(--flt,var(--fl))"/><circle r="7.5" fill="var(--fl)"/><path d="M-7.5 0a7.5 7.5 0 0 0 15 0z" fill="#fff" opacity=".9"/></g>`;
+  if(opt.stars)s+=`<g fill="var(--acc)"><path transform="translate(${x+18} ${y-24}) scale(1.6)" d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"/><path transform="translate(${x+31} ${y-6}) scale(1)" d="M0-6L1.5-1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5-1.5Z"/><circle cx="${x+9}" cy="${y-36}" r="2.2"/></g>`;}
+ {const ty=opt.axTop?14:H-4,ly=opt.axTop?20:H-20;s+=`<line x1="12" x2="${W-12}" y1="${ly}" y2="${ly}" stroke="var(--line)"/>`+[0,6,12,18,24].map(h=>`<text x="${Math.min(W-16,Math.max(16,X(h*60)))}" y="${ty}" text-anchor="middle">${h}시</text>`).join('')+'</svg>';}
+ return s;
+}
+function ndHome(el,gold){
+ const r=R[S.r],sc=score(r),[g]=grade(sc.all),mi=mulIdx(now),nm=now.getHours()*60+now.getMinutes();
+ const ex=r.tide.map(x=>[tm(x[0]),x[1],x[2]]);let nx=ex.find(x=>x[0]>nm);if(!nx)nx=[ex[0][0]+1440,ex[0][1],ex[0][2]];
+ const rising=nx[1]==='만조',left=nx[0]-nm;
+ const wd=r.wind[2]>=8?'바람이 강해요. 갯바위는 피하는 게 좋아요.':r.wind[2]>=6?'바람이 조금 있어요. 선상은 괜찮고 갯바위는 조심하세요.':'바람이 약해서 어디든 괜찮아요.';
+ const tdo=doy(now.getMonth()+1,now.getDate()),ban=BAN.filter(b=>b[1].some(([a,b2,c,d])=>tdo>=doy(a,b2)&&tdo<=doy(c,d))),no=r.pts.filter(p=>!p[2]);
+ el.innerHTML=`<div class="top"><img src="${EMB}" alt="바다요정 로고"><b>바다요정</b><span>${esc(r.name)}</span></div><div class="in">
+ <div class="date"><b class="gd">${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일</b> · 음력 ${lunar(now)}일</div>
+ <div class="lbl">${nx[1]}까지</div>
+ <div class="big">${dur(left)}</div>
+ <p class="sent">지금 <b>${rising?'들물':'날물'}</b>이에요. ${hm(nx[0])}에 ${nx[2]}cm까지 ${rising?'차올라요':'빠져요'}.</p>
+ ${ndCurve(r.tide,{h:120,top:22,foot:22,now:nm,sun:[tm(r.sun[0]),tm(r.sun[1])]})}
+ <div class="tides">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':''}${tm(x[0])===nx[0]%1440?' nx':''}"><span>${x[1]}</span><b>${x[0]}</b><small>${x[2]}cm</small></div>`).join('')}</div>
+ <div class="sunline">일출 <b>${r.sun[0]}</b> · 일몰 <b>${r.sun[1]}</b></div>
+ <div class="g4">
+  <div><span>물때</span><b>${MUL[mi]}</b><small>물흐름 ${FLOW[mi]}%</small></div>
+  <div><span>바람</span><b>${r.wind[2]}<small>m/s</small></b><small>${arrow(r.wind[1])} ${r.wind[0]}풍</small></div>
+  <div><span>파고</span><b>${r.wave.toFixed(1)}<small>m</small></b><small>${r.wave>=1.5?'높은 편':'잔잔한 편'}</small></div>
+  <div><span>수온</span><b>${r.water}<small>°</small></b><small>기온 ${r.air}° · ${r.sky}</small></div>
+ </div>
+ <button type="button" class="go" data-nd="tide">상세 물때 보기</button>
+ <div class="card verdict"><i>${g}</i><div><b>오늘 출조 ${g==='좋음'?'추천해요':g==='보통'?'괜찮아요':'다시 생각해 보세요'}</b><p>${wd}</p></div></div>
+ <div class="card"><h4>오늘의 주의</h4>${ban.map(b=>`<span class="pill">${b[0]} 금어기</span>`).join('')}
+  <div class="row"><span>근처 낚시 금지구역</span><b>${no.length}곳</b></div></div>
+ <div class="ad2">광고 배너 자리</div></div>`;
+}
+function ndTide(el,gold){
+ const r=R[S.r],dd=ND.dd,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1,isT=dd===0,nm=now.getHours()*60+now.getMinutes();
+ const sr=tm(r.sun[0])+dd,ss=tm(r.sun[1])+dd,mr=((tm(r.sun[0])+age*50)%1440+1440)%1440;
+ const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7),cur=isT?Math.floor(now.getHours()/3):-1;
+ const rows=H.map((h,i)=>{const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]),ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
+  return{ic:wet||b[1]!=='sun'?'cloud':'sun',sky:wet?'비':b[1]==='sun'?'맑음':'구름',t:Math.round(b[2]+sd(i)),ms,wave:Math.max(.2,r.wave*ms/r.wind[2]).toFixed(1),wt:(r.water+sd(i+1)*.3).toFixed(1),rn:wet?(sd(i+3)*3).toFixed(1):'0'}});
+ const td=(f,hm2)=>rows.map((x,i)=>`<td class="${i===cur?'c':''}"${hm2?heat(...hm2(x)):''}>${f(x)}</td>`).join('');
+ el.innerHTML=`<div class="top"><img src="${EMB}" alt="바다요정 로고"><b>상세 물때</b><span>${esc(r.name)}</span></div><div class="in">
+ <button type="button" class="back" data-nd="home">‹ 홈으로</button>
+ <div class="dn"><button type="button" data-dd="-1">‹ ${dlab(d,-1)}</button><div><b class="${isT?'gd':''}">${isT?'오늘 ':''}${d.getMonth()+1}.${d.getDate()} (${'일월화수목금토'[d.getDay()]})</b><div class="lbl">음력 ${lunar(d)}일</div></div><button type="button" data-dd="1">${dlab(d,1)} ›</button></div>
+ <div class="flow"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span></div><div class="bar"><u style="width:${FLOW[mi]}%"></u></div>
+ <div class="sun3"><span>일출 <b>${hm(sr)}</b></span><span>일몰 <b>${hm(ss)}</b></span><span>월출 <b>${hm(mr)}</b></span></div>
+ ${ndCurve(ex,{h:250,top:72,foot:48,labels:1,axTop:1,sun:[sr,ss],now:isT?nm:null})}
+ <div class="tbl"><table><thead><tr><th></th>${H.map((h,i)=>`<th class="${i===cur?'c':''}">${h}시</th>`).join('')}</tr></thead><tbody>
+ <tr>${rlab('날씨')}${td(x=>`<span class="${x.sky==='맑음'?'sunny':''}">${wic(x)}</span>${x.sky}`)}</tr><tr>${rlab('기온')}${td(x=>x.t+'°')}</tr>
+ <tr>${rlab('바람')}${td(x=>`<span class="wd">${arrow(r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr><tr>${rlab('파고')}${td(x=>x.wave+'m',x=>[+x.wave,1.5])}</tr>
+ <tr>${rlab('수온')}${td(x=>x.wt+'°')}</tr><tr>${rlab('강수')}${td(x=>x.rn+'mm',x=>[+x.rn,1])}</tr></tbody></table></div>
+ <p class="lbl" style="margin:8px 2px 0;font-size:14px">붉은 칸은 낚시하기 힘든 시간이에요 (바람 8m/s·파고 1.5m·비 1mm 이상)</p>
+ <div class="ad2">광고 배너 자리</div></div>`;
+}
+function ndAll(){
+ [['#ndA',1],['#ndB',0]].forEach(([id,gold])=>{const el=$(id),y=el.scrollTop;el.classList.toggle('night',ND.night);(ND.v==='home'?ndHome:ndTide)(el,gold);el.scrollTop=y;const tb=el.querySelector('.tbl'),c=tb&&tb.querySelector('th.c');if(c)tb.scrollLeft=c.offsetLeft-tb.clientWidth/2+c.offsetWidth/2});
+ $('#ndv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ND.v));
+ $('#ndn').setAttribute('aria-pressed',ND.night);$('#ndn').textContent=ND.night?'낮 모드':'밤바다 모드';
+}
+const ndGo=v=>{ND.v=v;ND.dd=0;$('#ndA').scrollTop=$('#ndB').scrollTop=0;ndAll()};
+$('#ndv').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ndGo(b.dataset.v)});
+$('#ndn').addEventListener('click',()=>{ND.night=!ND.night;ndAll()});
+ndR.addEventListener('change',e=>{S.r=e.target.value;$('#rg').value=S.r;S.pt=0;renderHome();renderMap();renderCal();renderTide();ndAll()});
+$('.ndg').addEventListener('click',e=>{const b=e.target.closest('[data-nd],[data-dd]');if(!b)return;if(b.dataset.nd)ndGo(b.dataset.nd);else{ND.dd+=+b.dataset.dd;ndAll()}});
+$('#alogo').src=EMB;
+const gTheme=()=>{try{$('#gframe').contentDocument.documentElement.dataset.theme=$('#phone').classList.contains('night')?'dark':'light'}catch(_){}};
+$('#gframe').addEventListener('load',gTheme);
+const setNight=on=>{$('#phone').classList.toggle('night',on);setTimeout(gTheme);$('#pnight').setAttribute('aria-pressed',on);$('#pnight').textContent=on?'낮':'밤';$('#mnv').textContent=on?'켬':'끔'};
+$('#pnight').addEventListener('click',()=>setNight(!$('#phone').classList.contains('night')));
+$('#mnight').addEventListener('click',()=>setNight(!$('#phone').classList.contains('night')));
+$('#v-more').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('#toMore').addEventListener('click',()=>go('more'));
+window.ndSync=()=>{ndR.value=S.r;ndAll()};
+ndAll();
+go(location.hash.slice(1)||'home',true);
+}
+</script>
+</body>
+</html>
