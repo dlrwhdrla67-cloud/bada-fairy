@@ -27,7 +27,6 @@ jobs:
       - name: 공공 API에서 물때·날씨 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          DEBUG_OBS: '1'
         run: node scripts/fetch-data.mjs
       - name: 바뀐 데이터 저장
         run: |

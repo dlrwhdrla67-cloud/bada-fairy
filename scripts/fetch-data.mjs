@@ -112,9 +112,9 @@ async function tides(code) {
 async function seaObs(code) {
   const { items } = await call('https://apis.data.go.kr/1192136/dtRecent/GetDTRecentApiService',
     { obsCode: code, reqDate: today, type: 'json', pageNo: 1, numOfRows: 300, min: 10 });
-  const rows = items.filter(x => num(x.wtem) !== null && num(x.wtem) !== 0) // 0은 센서 결측으로 봄.sort((a, b) => String(a.obsrvnDt).localeCompare(String(b.obsrvnDt)));
+  // 수온 0은 센서 결측으로 봄. 응답은 최신순이지만 순서에 기대지 않고 시각으로 정렬
+  const rows = items.filter(x => num(x.wtem) !== null && num(x.wtem) !== 0).sort((a, b) => String(a.obsrvnDt).localeCompare(String(b.obsrvnDt)));
   const last = rows[rows.length - 1];
-  if (process.env.DEBUG_OBS) console.log('관측', code, items.length, JSON.stringify(items[0]), JSON.stringify(items[items.length - 1]));
   if (!last) return null;
   return { water: num(last.wtem), at: hhmm(last.obsrvnDt), station: last.obsvtrNm || null };
 }
@@ -163,12 +163,13 @@ async function weather(lat, lon) {
 
 // ---------- 4. 천문연 출몰시각 / 음력 ----------
 const tag = (xml, t) => (xml.match(new RegExp(`<${t}>\\s*([^<]*?)\\s*</${t}>`)) || [])[1] || null;
-async function sun(lat, lon) {
+async function sun(lat, lon, day) { // [일출, 일몰, 월출, 월몰]
   const xml = await call('https://apis.data.go.kr/B090041/openapi/service/RiseSetInfoService/getLCRiseSetInfo',
-    { locdate: today, latitude: lat.toFixed(2), longitude: lon.toFixed(2), dnYn: 'Y' }, { json: false });
+    { locdate: day, latitude: lat.toFixed(2), longitude: lon.toFixed(2), dnYn: 'Y' }, { json: false });
   const rise = tag(xml, 'sunrise'), set = tag(xml, 'sunset');
   if (!rise || !set) throw new Error('일출몰 값 없음: ' + (tag(xml, 'resultMsg') || xml.slice(0, 80)));
-  return [hhmm(rise.trim()), hhmm(set.trim())];
+  const t = v => (v && /\d{4}/.test(v) ? hhmm(v.trim()) : null); // 월출이 없는 날은 '----'
+  return [hhmm(rise.trim()), hhmm(set.trim()), t(tag(xml, 'moonrise')), t(tag(xml, 'moonset'))];
 }
 async function lunarDay() {
   const xml = await call('https://apis.data.go.kr/B090041/openapi/service/LrsrCldInfoService/getLunCalInfo',
@@ -210,9 +211,17 @@ for (const [id, r] of Object.entries(regions)) {
     note('기상청 단기예보', id);
   } catch (e) { note('기상청 단기예보', id, e); }
 
-  try { if (!(old.sun && prev.date === today)) o.sun = await sun(r.lat, r.lon); note('천문연 출몰시각', id); }
-  catch (e) { note('천문연 출몰시각', id, e); }
+  try { // 하루에 한 번만 받음 (어제~모레)
+    if (!o.sunDays) {
+      const sd = {};
+      for (const off of [-1, 0, 1, 2]) sd[off] = await sun(r.lat, r.lon, ymd(addDays(now, off)));
+      o.sunDays = sd; o.sun = sd[0];
+    }
+    note('천문연 출몰시각', id);
+  } catch (e) { note('천문연 출몰시각', id, e); }
 
+  o.at = { ...(old.at || {}) };
+  for (const [src, s] of Object.entries(status)) if (!(s.errors || {})[id] && src !== '천문연 음력') o.at[src] = new Date().toISOString();
   out.regions[id] = o;
 }
 

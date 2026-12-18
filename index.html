@@ -562,7 +562,16 @@ function applyLive(j){
  }
  return n>0;
 }
-const upLabel=()=>{if(!LIVE)return'예시 데이터';const d=new Date(LIVE.updated);return `실제 데이터 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 업데이트`};
+let LIVE_ERR=null;
+const hhmmOf=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const agoTxt=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}분 전`:`${Math.floor(m/60)}시간 전`};
+const upLabel=()=>{
+ if(!LIVE)return LIVE_ERR?`<b style="color:#d64541">${LIVE_ERR}</b> · 예시 데이터`:'예시 데이터';
+ const d=new Date(LIVE.updated),age=Date.now()-d;
+ return age>2*36e5?`<b style="color:#d64541">마지막 업데이트 ${hhmmOf(d)} (${agoTxt(age)})</b> · 최신 값이 아닐 수 있어요`:`실제 데이터 · ${hhmmOf(d)} 업데이트`;
+};
+// 이 지역에서 3시간 넘게 갱신 못 한 데이터 (일출몰은 하루 한 번이라 제외)
+const staleTxt=r=>{if(!r.live||!r.live.at)return'';const out=[];for(const[k,v] of Object.entries(r.live.at)){if(k.includes('출몰'))continue;const a=Date.now()-new Date(v);if(a>3*36e5)out.push(`${k} ${agoTxt(a)}`)}return out.length?`<p class="sm" style="margin:6px 0 0;color:#d64541">갱신이 늦어진 데이터: ${out.join(', ')}</p>`:''};
 const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
@@ -606,7 +615,7 @@ function renderHome(){
   <div><b>${esc(r.name)}</b><span>${MUL[mi]} · ${r.wind[0]}풍 ${r.wind[2]}m/s · 파고 ${WM(r.wave)}</span></div>
   <div class="sumR"><em style="color:${gc}">${g}</em><small>출조지수 ${sc.all}</small></div>
  </div>
- <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>
+ <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>${staleTxt(r)}
 
  <div class="card">
   <div class="sh"><h3>물때</h3><span>국립해양조사원</span></div>
@@ -821,7 +830,7 @@ function renderTide(){
  const c=tideCurve(ex),X=m=>14+m/1440*332,lo=Math.min(...ex.map(x=>x[2])),hi=Math.max(...ex.map(x=>x[2]));
  const Y=h=>170-(h-lo)/((hi-lo)||1)*100;
  let p='';for(let m=0;m<=1440;m+=10)p+=(m?'L':'M')+X(m).toFixed(1)+' '+Y(c.at(m)).toFixed(1);
- const sr=tm(r.sun[0])+dd,ss=tm(r.sun[1])+dd,mr=((tm(r.sun[0])+age*50)%1440+1440)%1440;
+ const sdy=r.live&&r.live.sunDays&&r.live.sunDays[String(dd)],sr=sdy?tm(sdy[0]):tm(r.sun[0])+dd,ss=sdy?tm(sdy[1]):tm(r.sun[1])+dd,mr=sdy&&sdy[2]?tm(sdy[2]):((tm(r.sun[0])+age*50)%1440+1440)%1440;
  const isT=dd===0,nm=now.getHours()*60+now.getMinutes();
  const prev=i=>i?ex[i-1][2]:Math.round(c.at(tm(ex[0][0])-372));
  const lab=ex.map((x,i)=>{const m=tm(x[0]),y=Y(x[2]),up=x[1]==='만조',df=Math.abs(x[2]-prev(i)),ax=Math.min(326,Math.max(34,X(m)));
@@ -882,7 +891,10 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
 
 $('#q').value='우럭 선상';
 renderHome();renderMap();renderRes();renderFeed();renderCal();renderGear();renderTide();
-fetch('data/live.json',{cache:'no-store'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&applyLive(j)){LIVE=j;renderHome();renderCal();renderTide();if(window.ndSync)window.ndSync()}}).catch(()=>{});
+fetch('data/live.json',{cache:'no-store'}).then(x=>x.ok?x.json():null).then(j=>{
+ if(j&&applyLive(j)){LIVE=j}
+ else LIVE_ERR=j?'오늘 데이터가 아직 없어요':'실제 데이터를 불러오지 못했어요';
+}).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요'}).finally(()=>{renderHome();renderCal();renderTide();if(window.ndSync)window.ndSync()});
 const EMB=document.getElementById('emb').src;
 const ND={v:'home',night:false,dd:0};
 const ndR=$('#ndr');
@@ -932,7 +944,7 @@ function ndHome(el,gold){
 }
 function ndTide(el,gold){
  const r=R[S.r],dd=ND.dd,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1,isT=dd===0,nm=now.getHours()*60+now.getMinutes();
- const sr=tm(r.sun[0])+dd,ss=tm(r.sun[1])+dd,mr=((tm(r.sun[0])+age*50)%1440+1440)%1440;
+ const sdy=r.live&&r.live.sunDays&&r.live.sunDays[String(dd)],sr=sdy?tm(sdy[0]):tm(r.sun[0])+dd,ss=sdy?tm(sdy[1]):tm(r.sun[1])+dd,mr=sdy&&sdy[2]?tm(sdy[2]):((tm(r.sun[0])+age*50)%1440+1440)%1440;
  const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7),cur=isT?Math.floor(now.getHours()/3):-1;
  const rows=H.map((h,i)=>{const L=liveRow(r,dd,h);if(L)return L;const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]),ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
   return{ic:wet||b[1]!=='sun'?'cloud':'sun',sky:wet?'비':b[1]==='sun'?'맑음':'구름',t:Math.round(b[2]+sd(i)),ms,wave:Math.max(.2,r.wave*ms/r.wind[2]).toFixed(1),wt:(r.water+sd(i+1)*.3).toFixed(1),rn:wet?(sd(i+3)*3).toFixed(1):'0'}});
