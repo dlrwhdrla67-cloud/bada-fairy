@@ -78,23 +78,31 @@ const OFFSHORE = /초$|탄$|등표|이어도|기점/; // 바다 한가운데 암
 const obsStations = tides.filter(t => t.code.startsWith('DT_')); // 실시간 수온은 DT_ 관측소만
 
 // ---------- 2. 오픈스트리트맵 해안 지물 ----------
-const q = `[out:json][timeout:240];
+const Q_MAIN = `[out:json][timeout:300];
 area["ISO3166-1"="KR"][admin_level=2]->.kr;
 ( nwr["harbour"="yes"]["name"](area.kr); nwr["seamark:type"="harbour"]["name"](area.kr); nwr["landuse"="harbour"]["name"](area.kr);
   nwr["leisure"="marina"]["name"](area.kr); nwr["natural"="beach"]["name"](area.kr); nwr["man_made"="breakwater"]["name"](area.kr);
   nwr["man_made"="pier"]["name"](area.kr); nwr["place"="island"]["name"](area.kr); nwr["place"="islet"]["name"](area.kr);
   nwr["amenity"="ferry_terminal"]["name"](area.kr); nwr["man_made"="lighthouse"]["name"](area.kr);
-  nwr["natural"~"^(cape|peninsula|bay|rock)$"]["name"](area.kr);
-  node["place"~"^(village|hamlet|locality|isolated_dwelling|neighbourhood|quarter)$"]["name"](area.kr); );
+  nwr["natural"~"^(cape|peninsula|bay|rock)$"]["name"](area.kr); );
 out tags center;`;
-let osm = null;
-for (const ep of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-  try {
-    const r = await fetch(ep, { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(300000) });
-    osm = JSON.parse(await r.text()); console.log('Overpass OK', ep); break;
-  } catch (e) { console.log('Overpass 실패', ep, String(e).slice(0, 80)); await sleep(5000); }
+const Q_VIL = `[out:json][timeout:300];
+area["ISO3166-1"="KR"][admin_level=2]->.kr;
+node["place"~"^(village|hamlet|locality|isolated_dwelling|neighbourhood|quarter)$"]["name"](area.kr);
+out tags;`;
+async function overpass(q, label) {
+  for (let round = 0; round < 3; round++) for (const ep of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try {
+      const r = await fetch(ep, { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(360000) });
+      const j = JSON.parse(await r.text());
+      if (j.remark && /error|timed out|runtime/i.test(j.remark)) throw new Error('불완전 응답: ' + j.remark.slice(0, 80));
+      console.log('Overpass OK', label, ep, j.elements.length); return j;
+    } catch (e) { console.log('Overpass 실패', label, ep, String(e).slice(0, 100)); await sleep(15000); }
+  }
+  throw new Error('오픈스트리트맵 자료를 못 받았어요: ' + label);
 }
-if (!osm) throw new Error('오픈스트리트맵 자료를 못 받았어요');
+const main = await overpass(Q_MAIN, '해안 지물'), vil = await overpass(Q_VIL, '마을');
+const osm = { elements: [...main.elements, ...vil.elements] };
 const EXTRA = t => t.amenity === 'ferry_terminal' || t.man_made === 'lighthouse' || ['cape', 'peninsula', 'bay', 'rock'].includes(t.natural) || ['village', 'hamlet', 'locality', 'isolated_dwelling', 'neighbourhood', 'quarter'].includes(t.place);
 const kindOf = t => EXTRA(t) ? 'islet' : t.place === 'islet' ? 'islet' : t.place === 'island' ? '섬' : t.natural === 'beach' ? '해변' : t.leisure === 'marina' ? '마리나' : t.man_made === 'pier' ? '선착장' : t.man_made === 'breakwater' ? '방파제' : '항구';
 const osmFeat = osm.elements.map(e => ({ name: (e.tags['name:ko'] || e.tags.name).replace(/\s*\(.*?\)\s*/g, '').trim(), lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, kind: kindOf(e.tags) }))
