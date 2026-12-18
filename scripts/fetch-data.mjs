@@ -197,7 +197,7 @@ for (const [id, r] of Object.entries(regions)) {
   try { const t = await tides(r.tide); o.tideDays = { '-1': t[-1], '0': t[0], '1': t[1], '2': t[2] }; o.tideStation = t.station || r.tide; note('해양조사원 조석예보', id); }
   catch (e) { note('해양조사원 조석예보', id, e); }
 
-  try { const s = await seaObs(r.tide); if (s) { o.water = s.water; o.waterAt = s.at; } note('해양조사원 실시간 관측', id); }
+  try { const s = await seaObs(r.tide); if (s) { o.water = s.water; o.waterAt = s.at; } else { delete o.water; delete o.waterAt; } note('해양조사원 실시간 관측', id); }
   catch (e) { note('해양조사원 실시간 관측', id, e); }
 
   try {
