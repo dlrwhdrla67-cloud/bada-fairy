@@ -141,7 +141,7 @@ const regionMatch = (p, region) => {
 const missing = [], added = [];
 for (const b of bada) {
   const hit = places.find(p => norm(p.n) === norm(b.name) && regionMatch(p, b.region));
-  if (hit) continue;
+  if (hit) { hit.bm = true; continue; }
   // 오픈스트리트맵 바위섬 중에 같은 이름이 있으면 그걸 씀
   let found = null;
   for (const f of osmByNorm[norm(b.name)] || []) {
@@ -150,8 +150,9 @@ for (const b of bada) {
     if (regionMatch(p, b.region)) { found = p; break; }
   }
   if (!found) {
-    for (const qq of [`${b.name} ${b.region}`, `${b.name.replace(/(선착장|방파제|해수욕장|해변|포구|항)$/, '')} ${b.region}`]) {
-      const res = await nomi('search', { q: qq, countrycodes: 'kr', limit: 3 });
+    const base = b.name.replace(/(선착장|방파제|해수욕장|해변|포구|항|방조제|어항)$/, '');
+    for (const qq of [b.name, `${b.name} ${b.region}`, base !== b.name ? base : null].filter(Boolean)) {
+      const res = await nomi('search', { q: qq, countrycodes: 'kr', limit: 10 });
       for (const r of res || []) {
         const a = admin(r.address || {});
         const p = { n: b.name, lat: +r.lat, lon: +r.lon, sido: a.sido, sgg: a.sgg, src: 'OSM 지명검색' };
@@ -160,6 +161,7 @@ for (const b of bada) {
       if (found) break;
     }
   }
+  if (found) found.bm = true;
   if (found && add(found)) added.push(b.name);
   else if (!found) missing.push(b);
 }
@@ -171,6 +173,7 @@ for (const p of places) {
   let bt = null, bd = 1e9; for (const t of tides) { const d = km(p, t); if (d < bd) { bd = d; bt = t; } }
   let bo = null, od = 1e9; for (const t of obsStations) { const d = km(p, t); if (d < od) { od = d; bo = t; } }
   if (bd > 60) continue; // 내륙 깊숙한 곳
+  if (!p.bm && !p.src.includes('해양조사원') && bd > 12) continue; // 강·호수의 섬·해변일 가능성이 큼
   const [nx, ny] = grid(p.lat, p.lon);
   out.push({ n: p.n, sido: p.sido, sgg: p.sgg || '', sea: seaOf(p.sido, p.sgg, p.lon), lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4),
     t: bt.code, tn: bt.name.replace(/_.*$/, ''), td: +bd.toFixed(1), g: nx + '_' + ny, o: od <= 30 ? bo.code : null, src: p.src });
