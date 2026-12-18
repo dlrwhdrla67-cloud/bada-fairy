@@ -46,7 +46,9 @@ function seaOf(sido, sgg, lon) {
 }
 function admin(addr) {
   const sido = sidoOf(addr.province || addr.state || addr.city || '') || sidoOf(addr.city) || sidoOf(JSON.stringify(addr));
-  const sgg = addr.county || addr.city_district || (addr.city && !/광역시|특별시/.test(addr.city) ? addr.city : null) || addr.borough || addr.town || null;
+  // 시·군 우선 (화성시 만세구 → 화성시), 광역시는 군·구
+  const metro = /광역시|특별시/.test(addr.city || '');
+  const sgg = addr.county || (!metro && addr.city ? addr.city : null) || addr.borough || (metro ? addr.city_district : null) || addr.town || null;
   return { sido, sgg };
 }
 
@@ -80,7 +82,10 @@ const q = `[out:json][timeout:240];
 area["ISO3166-1"="KR"][admin_level=2]->.kr;
 ( nwr["harbour"="yes"]["name"](area.kr); nwr["seamark:type"="harbour"]["name"](area.kr); nwr["landuse"="harbour"]["name"](area.kr);
   nwr["leisure"="marina"]["name"](area.kr); nwr["natural"="beach"]["name"](area.kr); nwr["man_made"="breakwater"]["name"](area.kr);
-  nwr["man_made"="pier"]["name"](area.kr); nwr["place"="island"]["name"](area.kr); nwr["place"="islet"]["name"](area.kr); );
+  nwr["man_made"="pier"]["name"](area.kr); nwr["place"="island"]["name"](area.kr); nwr["place"="islet"]["name"](area.kr);
+  nwr["amenity"="ferry_terminal"]["name"](area.kr); nwr["man_made"="lighthouse"]["name"](area.kr);
+  nwr["natural"~"^(cape|peninsula|bay|rock)$"]["name"](area.kr);
+  node["place"~"^(village|hamlet|locality|isolated_dwelling|neighbourhood|quarter)$"]["name"](area.kr); );
 out tags center;`;
 let osm = null;
 for (const ep of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
@@ -90,7 +95,8 @@ for (const ep of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'ht
   } catch (e) { console.log('Overpass 실패', ep, String(e).slice(0, 80)); await sleep(5000); }
 }
 if (!osm) throw new Error('오픈스트리트맵 자료를 못 받았어요');
-const kindOf = t => t.place === 'islet' ? 'islet' : t.place === 'island' ? '섬' : t.natural === 'beach' ? '해변' : t.leisure === 'marina' ? '마리나' : t.man_made === 'pier' ? '선착장' : t.man_made === 'breakwater' ? '방파제' : '항구';
+const EXTRA = t => t.amenity === 'ferry_terminal' || t.man_made === 'lighthouse' || ['cape', 'peninsula', 'bay', 'rock'].includes(t.natural) || ['village', 'hamlet', 'locality', 'isolated_dwelling', 'neighbourhood', 'quarter'].includes(t.place);
+const kindOf = t => EXTRA(t) ? 'islet' : t.place === 'islet' ? 'islet' : t.place === 'island' ? '섬' : t.natural === 'beach' ? '해변' : t.leisure === 'marina' ? '마리나' : t.man_made === 'pier' ? '선착장' : t.man_made === 'breakwater' ? '방파제' : '항구';
 const osmFeat = osm.elements.map(e => ({ name: (e.tags['name:ko'] || e.tags.name).replace(/\s*\(.*?\)\s*/g, '').trim(), lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, kind: kindOf(e.tags) }))
   .filter(f => f.lat && f.name && /[가-힣]/.test(f.name));
 
@@ -145,8 +151,9 @@ for (const b of bada) {
   if (hit) { hit.bm = true; continue; }
   // 오픈스트리트맵 바위섬 중에 같은 이름이 있으면 그걸 씀
   let found = null;
-  for (const f of osmByNorm[norm(b.name)] || []) {
-    const p = { n: b.name, lat: f.lat, lon: f.lon, src: 'OSM ' + (f.kind === 'islet' ? '섬' : f.kind) };
+  const nearCoast = f => tides.some(t => km(f, t) < 15);
+  for (const f of (osmByNorm[norm(b.name)] || []).filter(nearCoast).slice(0, 6)) {
+    const p = { n: b.name, lat: f.lat, lon: f.lon, src: 'OSM ' + (f.kind === 'islet' ? '지명' : f.kind) };
     await withAdmin(p);
     if (regionMatch(p, b.region)) { found = p; break; }
   }
