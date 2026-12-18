@@ -1,8 +1,31 @@
 // 1회용 조사 스크립트 (합치기 전에 지움)
-const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; bada-fairy-research/1.0)' };
-const h = await (await fetch('https://www.badatime.com/time-map/0', { headers: UA })).text();
-console.log('LEN', h.length);
-const i = h.indexOf('/158/tide');
-console.log(h.slice(Math.max(0, i - 3000), i + 1500));
-const j = h.indexOf('/138/tide');
-console.log('=====', h.slice(Math.max(0, j - 800), j + 300));
+const UA = { 'User-Agent': 'bada-fairy-build/0.1' };
+const q = `[out:json][timeout:180];
+area["ISO3166-1"="KR"][admin_level=2]->.kr;
+(
+ nwr["harbour"="yes"](area.kr);
+ nwr["seamark:type"="harbour"](area.kr);
+ nwr["landuse"="harbour"]["name"](area.kr);
+ nwr["leisure"="marina"]["name"](area.kr);
+ nwr["natural"="beach"]["name"](area.kr);
+ nwr["place"="island"]["name"](area.kr);
+ nwr["place"="islet"]["name"](area.kr);
+ nwr["man_made"="breakwater"]["name"](area.kr);
+ nwr["man_made"="pier"]["name"](area.kr);
+);
+out tags center;`;
+const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+const j = await r.json();
+const els = j.elements.filter(e => e.tags?.name);
+const kind = e => e.tags.place || e.tags.natural || e.tags.leisure || e.tags.man_made || (e.tags.harbour || e.tags['seamark:type'] || e.tags.landuse ? 'harbour' : '?');
+const c = {}; for (const e of els) c[kind(e)] = (c[kind(e)] || 0) + 1;
+console.log('TOTAL', els.length, JSON.stringify(c));
+console.log(els.filter(e => kind(e) === 'harbour').slice(0, 30).map(e => e.tags.name + '|' + (e.tags['name:ko'] || '')).join(', '));
+console.log(els.filter(e => kind(e) === 'island').slice(0, 30).map(e => e.tags.name).join(', '));
+// 바다타임 이름 개수만 확인
+let n = 0; const names = [];
+for (const k of [0, 1, 2, 3]) { const h = await (await fetch('https://www.badatime.com/time-map/' + k, { headers: UA })).text(); const v = h.split('id="view2"')[0]; for (const m of v.matchAll(/href="\/(\d+)\/tide"><div class="\w+">([^<]+)</g)) names.push(m[2].trim()); }
+const osm = new Set(els.map(e => e.tags.name.replace(/\s/g, '')));
+const miss = names.filter(x => !osm.has(x) && !osm.has(x + '항') && !osm.has(x.replace(/항$/, '')));
+console.log('BADA', names.length, 'MISSING', miss.length);
+console.log(miss.slice(0, 120).join(', '));
