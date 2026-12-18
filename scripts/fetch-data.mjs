@@ -112,7 +112,7 @@ async function tides(code) {
 async function seaObs(code) {
   const { items } = await call('https://apis.data.go.kr/1192136/dtRecent/GetDTRecentApiService',
     { obsCode: code, reqDate: today, type: 'json', pageNo: 1, numOfRows: 300, min: 10 });
-  const rows = items.filter(x => num(x.wtem) !== null).sort((a, b) => String(a.obsrvnDt).localeCompare(String(b.obsrvnDt)));
+  const rows = items.filter(x => num(x.wtem) !== null && num(x.wtem) !== 0) // 0은 센서 결측으로 봄.sort((a, b) => String(a.obsrvnDt).localeCompare(String(b.obsrvnDt)));
   const last = rows[rows.length - 1];
   if (!last) return null;
   return { water: num(last.wtem), at: hhmm(last.obsrvnDt), station: last.obsvtrNm || null };
@@ -217,7 +217,7 @@ for (const [id, r] of Object.entries(regions)) {
 
 out.updated = new Date().toISOString();
 await mkdir(dirname(OUT), { recursive: true });
-await writeFile(OUT, JSON.stringify(out, null, 1) + '\n');
+await writeFile(OUT, JSON.stringify(out) + '\n');
 
 console.log(`한국시각 ${today} 수집 결과`);
 for (const [src, s] of Object.entries(status)) {
