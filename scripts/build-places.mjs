@@ -7,7 +7,7 @@
 //   - 오픈스트리트맵 지명 검색(Nominatim): 아래 점검에서 빠진 곳으로 나온 지명의 좌표
 // 바다타임 목록은 "빠진 곳이 있는지" 확인하는 데만 씁니다. 그쪽 좌표나 물때 값은 쓰지 않습니다.
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,7 +51,7 @@ function admin(addr) {
 }
 
 // ---------- Nominatim (초당 1회 이하) ----------
-let lastCall = 0;
+let lastCall = 0, calls = 0;
 async function nomi(path, params) {
   const key = path + '?' + new URLSearchParams(params);
   if (cache[key] !== undefined) return cache[key];
@@ -62,6 +62,7 @@ async function nomi(path, params) {
       const r = await fetch('https://nominatim.openstreetmap.org/' + key + '&format=jsonv2&addressdetails=1&accept-language=ko', { headers: UA, signal: AbortSignal.timeout(30000) });
       if (r.status === 429) { await sleep(30000); continue; }
       const j = await r.json();
+      if (++calls % 200 === 0) await writeFile(CACHE_FILE, JSON.stringify(cache) + '\n');
       const slim = x => x && { lat: x.lat, lon: x.lon, address: x.address && (({ province, state, city, county, city_district, borough, town }) => ({ province, state, city, county, city_district, borough, town }))(x.address) };
       cache[key] = Array.isArray(j) ? j.map(slim) : slim(j); return cache[key];
     } catch { await sleep(5000); }
@@ -181,6 +182,8 @@ for (const p of places) {
 out.sort((a, b) => (a.sea + a.sido + a.sgg + a.n).localeCompare(b.sea + b.sido + b.sgg + b.n, 'ko'));
 out.forEach((p, i) => { p.id = 'p' + i; });
 
+await writeFile(CACHE_FILE, JSON.stringify(cache) + '\n');
+await mkdir(join(ROOT, 'data'), { recursive: true });
 await writeFile(join(ROOT, 'data', 'places.json'), JSON.stringify({ built: new Date().toISOString(), places: out }) + '\n');
 await writeFile(CACHE_FILE, JSON.stringify(cache) + '\n');
 
