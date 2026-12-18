@@ -40,16 +40,18 @@ const today = ymd(now);
 
 // ---------- 공통 호출 ----------
 const status = {};
+const stats = { n: 0, ms: 0 };
+const DEADLINE = Date.now() + (+process.env.BUDGET_MIN || 22) * 60e3; // 이 시간이 지나면 새 호출을 멈추고 받은 것까지 저장
 const hide = s => String(s).split(KEY).join('***'); // 혹시라도 키가 메시지에 섞이면 가림
 
-async function call(url, params, { json = true, tries = 3 } = {}) {
+async function call(url, params, { json = true, tries = 2 } = {}) {
   const u = new URL(url);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   u.searchParams.set('serviceKey', KEY);
   let last;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(u, { signal: AbortSignal.timeout(20000) });
+      const t0 = Date.now(); const res = await fetch(u, { signal: AbortSignal.timeout(12000) }); stats.n++; stats.ms += Date.now() - t0;
       const text = await res.text();
       if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
       if (!json) return text;
@@ -192,7 +194,12 @@ if (!KEY) {
 }
 const rd = async (f, d) => { try { return JSON.parse(await readFile(join(OUT_DIR, f), 'utf8')); } catch { return d; } };
 const wr = async (f, v) => { await mkdir(dirname(join(OUT_DIR, f)), { recursive: true }); await writeFile(join(OUT_DIR, f), JSON.stringify(v)); };
-async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
+let skipped = 0;
+async function pool(label, items, n, fn) {
+  let i = 0, done = 0; const t0 = Date.now();
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; if (Date.now() > DEADLINE) { skipped++; continue; } await fn(x); if (++done % 100 === 0) console.log(`  ${label} ${done}/${items.length} (${Math.round((Date.now() - t0) / 1000)}초)`); } }));
+  console.log(`${label}: ${done}/${items.length} 처리, ${Math.round((Date.now() - t0) / 1000)}초`);
+}
 
 const use = LIMIT ? places.slice(0, LIMIT) : places;
 const meta = await rd('meta.json', {});
@@ -205,7 +212,7 @@ if (meta.date !== today || !meta.lunar) {
 
 // 1) 조석·출몰 (하루 한 번, 지점별)
 const tideCodes = [...new Set(use.map(p => p.t))];
-await pool(tideCodes, 6, async code => {
+await pool('조석·출몰', tideCodes, 8, async code => {
   const f = `tide/${code}.json`, old = await rd(f, {});
   if (old.date === today && old.days?.['0']?.length) return;
   const st = stationBy[code], o = { date: today, name: st?.name || code, days: old.date === today ? old.days : null, sun: old.date === today ? old.sun : null };
@@ -222,7 +229,7 @@ await pool(tideCodes, 6, async code => {
 // 2) 수온 (매시간, 관측소별)
 const obs = await rd('obs.json', {});
 const obsCodes = [...new Set(use.map(p => p.o).filter(Boolean))];
-await pool(obsCodes, 6, async code => {
+await pool('수온', obsCodes, 8, async code => {
   try {
     const s = await seaObs(code);
     if (s) obs[code] = { w: s.water, at: s.at, d: today, n: s.station }; else delete obs[code];
@@ -236,7 +243,7 @@ await wr('obs.json', obs);
 const b = baseTime(), bkey = b.base_date + b.base_time;
 const grids = [...new Set(use.map(p => p.g))];
 const tom = ymd(addDays(now, 1));
-await pool(grids, 8, async g => {
+await pool('기상청 예보', grids, 12, async g => {
   const f = `wx/${g}.json`, old = await rd(f, {});
   if (old.b === bkey) return;
   try {
@@ -252,6 +259,8 @@ await pool(grids, 8, async g => {
 meta.updated = new Date().toISOString();
 meta.date = today;
 meta.wxBase = bkey;
+meta.skipped = skipped;
+console.log(`API 호출 ${stats.n}번, 평균 ${stats.n ? Math.round(stats.ms / stats.n) : 0}ms, 시간 부족으로 다음에 미룬 것 ${skipped}개`);
 meta.counts = { places: use.length, tide: tideCodes.length, obs: obsCodes.length, grids: grids.length };
 await wr('meta.json', meta);
 
