@@ -114,6 +114,7 @@ async function seaObs(code) {
     { obsCode: code, reqDate: today, type: 'json', pageNo: 1, numOfRows: 300, min: 10 });
   const rows = items.filter(x => num(x.wtem) !== null && num(x.wtem) !== 0) // 0은 센서 결측으로 봄.sort((a, b) => String(a.obsrvnDt).localeCompare(String(b.obsrvnDt)));
   const last = rows[rows.length - 1];
+  if (process.env.DEBUG_OBS) console.log('관측', code, items.length, JSON.stringify(items[0]), JSON.stringify(items[items.length - 1]));
   if (!last) return null;
   return { water: num(last.wtem), at: hhmm(last.obsrvnDt), station: last.obsvtrNm || null };
 }
