@@ -1,0 +1,36 @@
+name: 실제 데이터 받기
+
+on:
+  schedule:
+    - cron: '20 * * * *'   # 매시 20분 (기상청 발표 직후)
+  workflow_dispatch:        # Actions 화면에서 "Run workflow"로 바로 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 공공 API에서 물때·날씨 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/fetch-data.mjs
+      - name: 바뀐 데이터 저장
+        run: |
+          git config user.name "bada-fairy-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+          git pull --rebase --autostash origin main
+          git push

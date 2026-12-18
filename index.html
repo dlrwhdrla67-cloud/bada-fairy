@@ -479,7 +479,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date();
 const MUL=['7물','8물','9물','10물','11물','12물','13물','조금','무시','1물','2물','3물','4물','5물','6물'];
-const REF=new Date(2026,11,9);
+let REF=new Date(2026,11,9);
 const lunar=d=>{const n=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-REF)/864e5);const k=((n%29.53)+29.53)%29.53;return Math.min(30,Math.floor(k)+1)};
 const mulIdx=d=>(lunar(d)-1)%15;
 const isSari=i=>i===14||i<=2;
@@ -518,11 +518,57 @@ const R={
 const GP=(f)=>[['항구 방파제','방파제',1,f.slice(0,3),'주차 가능 (예시)'],['갯바위 포인트','갯바위',1,f.slice(1,4),'물때 확인 후 진입 (예시)'],['여객선 선착장','선착장',0,['-'],'선박 통행 구역이라 낚시 금지 (예시)'],['앞바다 선상 포인트','선상',1,f,'선사 출항 시간 확인 (예시)']];
 const mk=(b,name,sh,dw,dh,dt)=>{const r=R[b],f=[...new Set(r.pts.flatMap(p=>p[3]))].filter(x=>x!=='-');return{...r,name,tide:r.tide.map(x=>[hm(tm(x[0])+sh),x[1],Math.round(x[2]*dh)]).sort((p,q)=>tm(p[0])-tm(q[0])),cur:[r.cur[0],hm(tm(r.cur[1])+sh),hm(tm(r.cur[2])+sh)],wind:[r.wind[0],r.wind[1],Math.max(2,r.wind[2]+dw)],water:+(r.water+dt).toFixed(1),pts:GP(f)}};
 Object.assign(R,{br:mk('tn','보령 오천항',20,0,1,.5),gs:mk('tn','군산 비응항',40,-1,.95,.8),ty:mk('ys','통영 욕지도',-30,1,.9,.3),gj:mk('ys','거제 지세포',-40,2,.7,.6),wd:mk('ys','완도 청산도',20,1,1.1,.2),sc:mk('uj','속초 동명항',-30,2,1,-1.8),gn:mk('uj','강릉 주문진',-20,1,1,-1.2),ph:mk('uj','포항 구룡포',10,0,1,.8),cj:mk('jj','제주 추자도',-50,1,1.1,-1)});
+
+// ---- 실제 데이터 (data/live.json, GitHub Actions가 1시간마다 갱신) ----
+let LIVE=null;
+const W1=v=>v==null?'–':(+v).toFixed(1);
+const WM=v=>v==null?'–':(+v).toFixed(1)+'m';
+const ymdL=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+const D8=['북','북동','동','남동','남','남서','서','북서'],dir8=g=>D8[Math.round(((g%360)+360)%360/45)%8];
+const skyIc=s=>s==='맑음'?'sun':'cloud';
+function liveRow(r,dd,h){
+ if(!r.live)return null;
+ const d=ymdL(new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd));
+ const x=(r.live.hours||[]).find(q=>q.date===d&&q.h===h);
+ const wt=dd===0&&r.water!=null&&Math.floor(now.getHours()/3)*3===h?(+r.water).toFixed(1):'–';
+ if(!x)return{ic:'cloud',sky:'–',t:'–',ms:'–',deg:null,wave:'–',wt,rn:'–'};
+ return{ic:skyIc(x.sky),sky:x.sky==='구름 많음'?'구름':x.sky,t:x.t,ms:x.ms??'–',deg:x.deg,wave:W1(x.wave),wt,rn:x.pcp==null?'–':String(x.pcp)};
+}
+function applyLive(j){
+ const today=ymdL(now);
+ if(j.date!==today)return false;              // 날짜가 지난 파일이면 쓰지 않음
+ if(j.lunar&&j.lunar.day){REF=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(j.lunar.day-1))}
+ let n=0;
+ for(const [k,o] of Object.entries(j.regions||{})){
+  const r=R[k];if(!r)continue;
+  r.live=o;n++;
+  const t0=o.tideDays&&o.tideDays['0'];
+  if(t0&&t0.length>=2){r.tide=t0;
+   const lo=t0.find(x=>x[1]==='간조'),hi=t0.find(x=>x[1]==='만조');
+   r.cur=['준비 중',lo?lo[0]:'–',hi?hi[0]:'–'];}
+  if(o.sun&&o.sun[0])r.sun=o.sun;
+  if(o.water!=null)r.water=o.water;
+  const nh=now.getHours();
+  const hs=(o.hours||[]).filter(h=>h.date>today||(h.date===today&&h.h>=nh));
+  if(hs.length){
+   const c=hs[0];
+   r.air=c.t;r.sky=c.sky;r.pop=c.pop;
+   r.wind=[c.deg==null?'–':dir8(c.deg),c.deg??0,c.ms??0];
+   r.wave=c.wave;
+   r.hours=hs.filter((h,i)=>i%3===0).slice(0,6).map(h=>[h.h,skyIc(h.sky),h.t,h.ms??0,h.wave,h.deg]);
+  }
+  const td=(o.hours||[]).filter(h=>h.date===today).map(h=>h.t);
+  r.tmn=o.tmn??(td.length?Math.min(...td):null);r.tmx=o.tmx??(td.length?Math.max(...td):null);
+ }
+ return n>0;
+}
+const upLabel=()=>{if(!LIVE)return'예시 데이터';const d=new Date(LIVE.updated);return `실제 데이터 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 업데이트`};
+const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
 
-function score(r){const w=Math.max(0,100-r.wind[2]*8),v=Math.max(0,100-r.wave*35),t=tScore(mulIdx(now));return{w:Math.round(w),v:Math.round(v),t,all:Math.round(.4*w+.4*v+.2*t)}}
+function score(r){const w=Math.max(0,100-r.wind[2]*8),v=r.wave==null?70:Math.max(0,100-r.wave*35),t=tScore(mulIdx(now));return{w:Math.round(w),v:Math.round(v),t,all:Math.round(.4*w+.4*v+.2*t)}}
 const grade=s=>s>=75?['좋음','#7dffb6']:s>=55?['보통','#fff']:s>=40?['주의','#ffd36b']:['나쁨','#ffb0a0'];
 
 function tideCurve(t){
@@ -548,8 +594,8 @@ function renderHome(){
  const moon=age<=1?'삭(그믐)':age<=6?'초승달':age<=8?'상현달':age<=13?'차오르는 달':age<=15?'보름달':age<=21?'기우는 달':age<=23?'하현달':'그믐달';
  const dw=[-.3,-.2,0,.2,.1,0],nh=now.getHours();
  const near=r.hours.reduce((a,h,i)=>Math.abs(h[0]-nh)<Math.abs(r.hours[a][0]-nh)?i:a,0);
- const rain=r.sky==='흐림'?30:r.sky==='구름 많음'?20:5;
- const tmin=Math.min(...r.hours.map(h=>h[2]))-2,tmax=Math.max(...r.hours.map(h=>h[2]));
+ const rain=r.live&&r.pop!=null?r.pop:r.sky==='흐림'?30:r.sky==='구름 많음'?20:5;
+ const tmin=r.live&&r.tmn!=null?r.tmn:Math.min(...r.hours.map(h=>h[2]))-2,tmax=r.live&&r.tmx!=null?r.tmx:Math.max(...r.hours.map(h=>h[2]));
  const fish=[...new Set(r.pts.flatMap(p=>p[3]))].filter(f=>f!=='-');
  const sz=SIZE.filter(z=>fish.some(f=>z[0].includes(f)||(f==='놀래미'&&z[0]==='쥐노래미')));
  const tdo=doy(now.getMonth()+1,now.getDate());
@@ -557,10 +603,10 @@ function renderHome(){
  const no=r.pts.map((p,i)=>[p,i]).filter(x=>!x[0][2]);
  $('#v-home').innerHTML=`
  <div class="sum">
-  <div><b>${esc(r.name)}</b><span>${MUL[mi]} · ${r.wind[0]}풍 ${r.wind[2]}m/s · 파고 ${r.wave.toFixed(1)}m</span></div>
+  <div><b>${esc(r.name)}</b><span>${MUL[mi]} · ${r.wind[0]}풍 ${r.wind[2]}m/s · 파고 ${WM(r.wave)}</span></div>
   <div class="sumR"><em style="color:${gc}">${g}</em><small>출조지수 ${sc.all}</small></div>
  </div>
- <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · 예시 데이터</p>
+ <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>
 
  <div class="card">
   <div class="sh"><h3>물때</h3><span>국립해양조사원</span></div>
@@ -574,9 +620,9 @@ function renderHome(){
  <div class="card">
   <div class="sh"><h3>바다 날씨</h3><span>기상청 · 해양조사원</span></div>
   <table class="wx"><thead><tr><th>시각</th><th>바람</th><th>파고</th><th>수온</th></tr></thead><tbody>
-  ${r.hours.map((h,i)=>`<tr class="${i===near?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(r.wind[1])}${h[3]}m/s</span></td><td>${Math.max(.3,r.wave*h[3]/r.wind[2]).toFixed(1)}m</td><td>${(r.water+dw[i]).toFixed(1)}°</td></tr>`).join('')}
+  ${r.hours.map((h,i)=>r.live?`<tr class="${i===0?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(h[5]??r.wind[1])}${h[3]}m/s</span></td><td>${WM(h[4])}</td><td>${i===0&&r.water!=null?(+r.water).toFixed(1)+'°':'–'}</td></tr>`:`<tr class="${i===near?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(r.wind[1])}${h[3]}m/s</span></td><td>${Math.max(.3,r.wave*h[3]/r.wind[2]).toFixed(1)}m</td><td>${(r.water+dw[i]).toFixed(1)}°</td></tr>`).join('')}
   </tbody></table>
-  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각</p>
+  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.tideStation||'')} 관측소 ${r.live.waterAt} 실측`:''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
 
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
@@ -599,7 +645,8 @@ function renderHome(){
   <div class="wl"><b>이 지역 어종 금지체장</b><div class="sizes">${sz.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하는 방류</b></div>`).join('')||'<div><span>해당 없음</span></div>'}</div></div>
   <div class="wl"><b>근처 낚시 금지구역</b>${no.map(([p,i])=>`<div class="nz"><span class="tag no">금지</span><div><b>${esc(p[0])}</b><div class="sm mute">${esc(p[4])}</div></div><button type="button" class="btn ghost" data-np="${i}">지도</button></div>`).join('')}</div>
   <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
- </div>`;
+ </div>
+ ${LIVE?`<p class="sm mute" style="margin:10px 4px 0">${SRC_NOTE}. 창조·낙조 칸은 간조·만조 시각이고, 최강 유속은 다음 단계에서 붙여요.</p>`:''}`;
 }
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
 
@@ -766,6 +813,7 @@ const dlab=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 function dayTide(r,dd){
  const f0=FLOW[mulIdx(now)],d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd),f1=FLOW[mulIdx(d)];
  const mean=r.tide.reduce((a,x)=>a+x[2],0)/r.tide.length,k=(.6+.4*f1/100)/(.6+.4*f0/100);
+ const real=r.live&&r.live.tideDays&&r.live.tideDays[String(dd)];if(real&&real.length>=2)return{d,ex:real};
  return{d,ex:r.tide.map(x=>[hm(tm(x[0])+dd*50),x[1],Math.round(mean+(x[2]-mean)*k)]).sort((p,q)=>tm(p[0])-tm(q[0]))};
 }
 function renderTide(){
@@ -788,7 +836,7 @@ function renderTide(){
   ${[0,6,12,18,24].map(h=>`<text x="${X(h*60)}" y="236" text-anchor="middle" class="tk">${String(h).padStart(2,'0')}시</text>`).join('')}
  </svg>`;
  const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7);
- const rows=H.map((h,i)=>{const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]);
+ const rows=H.map((h,i)=>{const L=liveRow(r,dd,h);if(L)return L;const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]);
   const ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
   return{h,sky:wet?'비':b[1]==='sun'?'맑음':'구름',ic:wet||b[1]!=='sun'?'cloud':'sun',t:Math.round(b[2]+sd(i)),ms,wave:Math.max(.2,r.wave*ms/r.wind[2]).toFixed(1),wt:(r.water+sd(i+1)*.3).toFixed(1),rn:wet?(sd(i+3)*3).toFixed(1):'0.0'}});
  const cur=isT?Math.floor(now.getHours()/3):-1;
@@ -797,12 +845,12 @@ function renderTide(){
  
  <div class="dnav"><button type="button" id="tprev">‹ ${dlab(d,-1)}</button><div><b>${dd===0?'오늘 ':''}${d.getMonth()+1}.${d.getDate()}(${WD[d.getDay()]})</b> <span class="mute">음 ${lunar(d)}일</span></div><button type="button" id="tnext">${dlab(d,1)} ›</button></div>
  <div class="stage1"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span><i><u style="width:${FLOW[mi]}%"></u></i></div>
- <p class="note" style="text-align:center">${esc(r.name)} · 예시 데이터${isT?' · 금색 선이 지금 시각':''}</p>
+ <p class="note" style="text-align:center">${esc(r.name)} · ${upLabel()}${isT?' · 금색 선이 지금 시각':''}</p>
  <div class="card" style="padding:10px 4px 4px"><div class="suns"><span class="sr">일출 ${hm(sr)}</span><span class="ss">일몰 ${hm(ss)}</span><span class="mr">월출 ${hm(mr)}</span></div>${svg}</div>
  <div class="card" style="padding:0"><div class="scroll"><table class="ht"><thead><tr><th></th>${H.map((h,i)=>`<th class="${i===cur?'cur':''}">${String(h).padStart(2,'0')}시</th>`).join('')}</tr></thead><tbody>
   <tr>${rlab('날씨')}${td(x=>`<span class="ico ${x.sky==='맑음'?'sunny':''}">${wic(x)}</span>${x.sky}`)}</tr>
   <tr>${rlab('기온','°')}${td(x=>x.t+'°')}</tr>
-  <tr>${rlab('바람','m/s')}${td(x=>`<span class="wd">${arrow(r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr>
+  <tr>${rlab('바람','m/s')}${td(x=>`<span class="wd">${arrow(x.deg??r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr>
   <tr>${rlab('파고','m')}${td(x=>x.wave,x=>[+x.wave,1.5])}</tr>
   <tr>${rlab('수온','°')}${td(x=>x.wt)}</tr>
   <tr>${rlab('강수','mm')}${td(x=>x.rn,x=>[+x.rn,1])}</tr>
@@ -834,6 +882,7 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
 
 $('#q').value='우럭 선상';
 renderHome();renderMap();renderRes();renderFeed();renderCal();renderGear();renderTide();
+fetch('data/live.json',{cache:'no-store'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&applyLive(j)){LIVE=j;renderHome();renderCal();renderTide();if(window.ndSync)window.ndSync()}}).catch(()=>{});
 const EMB=document.getElementById('emb').src;
 const ND={v:'home',night:false,dd:0};
 const ndR=$('#ndr');
@@ -872,7 +921,7 @@ function ndHome(el,gold){
  <div class="g4">
   <div><span>물때</span><b>${MUL[mi]}</b><small>물흐름 ${FLOW[mi]}%</small></div>
   <div><span>바람</span><b>${r.wind[2]}<small>m/s</small></b><small>${arrow(r.wind[1])} ${r.wind[0]}풍</small></div>
-  <div><span>파고</span><b>${r.wave.toFixed(1)}<small>m</small></b><small>${r.wave>=1.5?'높은 편':'잔잔한 편'}</small></div>
+  <div><span>파고</span><b>${W1(r.wave)}<small>m</small></b><small>${r.wave==null?'예보 없음':r.wave>=1.5?'높은 편':'잔잔한 편'}</small></div>
   <div><span>수온</span><b>${r.water}<small>°</small></b><small>기온 ${r.air}° · ${r.sky}</small></div>
  </div>
  <button type="button" class="go" data-nd="tide">상세 물때 보기</button>
@@ -885,7 +934,7 @@ function ndTide(el,gold){
  const r=R[S.r],dd=ND.dd,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1,isT=dd===0,nm=now.getHours()*60+now.getMinutes();
  const sr=tm(r.sun[0])+dd,ss=tm(r.sun[1])+dd,mr=((tm(r.sun[0])+age*50)%1440+1440)%1440;
  const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7),cur=isT?Math.floor(now.getHours()/3):-1;
- const rows=H.map((h,i)=>{const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]),ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
+ const rows=H.map((h,i)=>{const L=liveRow(r,dd,h);if(L)return L;const b=r.hours.reduce((a,q)=>Math.abs(q[0]-h)<Math.abs(a[0]-h)?q:a,r.hours[0]),ms=Math.max(1,Math.round((b[3]+sd(i)*1.5)*10)/10),wet=(r.sky==='흐림'||r.sky==='구름 많음')&&sd(i+3)>.4;
   return{ic:wet||b[1]!=='sun'?'cloud':'sun',sky:wet?'비':b[1]==='sun'?'맑음':'구름',t:Math.round(b[2]+sd(i)),ms,wave:Math.max(.2,r.wave*ms/r.wind[2]).toFixed(1),wt:(r.water+sd(i+1)*.3).toFixed(1),rn:wet?(sd(i+3)*3).toFixed(1):'0'}});
  const td=(f,hm2)=>rows.map((x,i)=>`<td class="${i===cur?'c':''}"${hm2?heat(...hm2(x)):''}>${f(x)}</td>`).join('');
  el.innerHTML=`<div class="top"><img src="${EMB}" alt="바다요정 로고"><b>상세 물때</b><span>${esc(r.name)}</span></div><div class="in">
@@ -896,7 +945,7 @@ function ndTide(el,gold){
  ${ndCurve(ex,{h:250,top:72,foot:48,labels:1,axTop:1,sun:[sr,ss],now:isT?nm:null})}
  <div class="tbl"><table><thead><tr><th></th>${H.map((h,i)=>`<th class="${i===cur?'c':''}">${h}시</th>`).join('')}</tr></thead><tbody>
  <tr>${rlab('날씨')}${td(x=>`<span class="${x.sky==='맑음'?'sunny':''}">${wic(x)}</span>${x.sky}`)}</tr><tr>${rlab('기온')}${td(x=>x.t+'°')}</tr>
- <tr>${rlab('바람')}${td(x=>`<span class="wd">${arrow(r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr><tr>${rlab('파고')}${td(x=>x.wave+'m',x=>[+x.wave,1.5])}</tr>
+ <tr>${rlab('바람')}${td(x=>`<span class="wd">${arrow(x.deg??r.wind[1])}</span>${x.ms}`,x=>[x.ms,8])}</tr><tr>${rlab('파고')}${td(x=>x.wave+'m',x=>[+x.wave,1.5])}</tr>
  <tr>${rlab('수온')}${td(x=>x.wt+'°')}</tr><tr>${rlab('강수')}${td(x=>x.rn+'mm',x=>[+x.rn,1])}</tr></tbody></table></div>
  <p class="lbl" style="margin:8px 2px 0;font-size:14px">붉은 칸은 낚시하기 힘든 시간이에요 (바람 8m/s·파고 1.5m·비 1mm 이상)</p>
  <div class="ad2">광고 배너 자리</div></div>`;
