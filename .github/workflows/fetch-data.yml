@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '20 * * * *'   # 매시 20분 (기상청 발표 직후)
   workflow_dispatch:        # Actions 화면에서 "Run workflow"로 바로 실행
+  push:                     # 시험용: 작업 브랜치에 올리면 한 번 돌려 봄 (합치기 전에 지움)
+    branches: [claude/project-thread-111y2c]
+    paths: [scripts/**, .github/workflows/fetch-data.yml]
 
 permissions:
   contents: write
@@ -32,5 +35,5 @@ jobs:
           git add data/live.json
           if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
           git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
-          git pull --rebase --autostash origin main
-          git push
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME"
+          git push origin HEAD:"$GITHUB_REF_NAME"
