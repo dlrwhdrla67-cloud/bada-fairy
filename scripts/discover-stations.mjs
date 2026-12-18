@@ -14,8 +14,10 @@ area["ISO3166-1"="KR"][admin_level=2]->.kr;
  nwr["man_made"="pier"]["name"](area.kr);
 );
 out tags center;`;
-const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-const j = await r.json();
+let j;
+for (const ep of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter']) {
+ try { const r = await fetch(ep, { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(240000) }); const t = await r.text(); j = JSON.parse(t); console.log('OK', ep); break; } catch (e) { console.log('FAIL', ep, String(e).slice(0, 100)); await new Promise(r => setTimeout(r, 10000)); }
+}
 const els = j.elements.filter(e => e.tags?.name);
 const kind = e => e.tags.place || e.tags.natural || e.tags.leisure || e.tags.man_made || (e.tags.harbour || e.tags['seamark:type'] || e.tags.landuse ? 'harbour' : '?');
 const c = {}; for (const e of els) c[kind(e)] = (c[kind(e)] || 0) + 1;
