@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '20 * * * *'   # 매시 20분 (기상청 발표 직후)
   workflow_dispatch:        # Actions 화면에서 "Run workflow"로 바로 실행
+  push:                     # 시험용 (합치기 전에 지움)
+    branches: [claude/project-thread-111y2c]
+    paths: [.github/workflows/fetch-data.yml, scripts/fetch-data.mjs]
 
 permissions:
   contents: write
