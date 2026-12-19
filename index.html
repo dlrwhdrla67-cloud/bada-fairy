@@ -681,7 +681,7 @@ function renderHome(){
   <table class="wx"><thead><tr><th>시각</th><th>바람</th><th>파고</th><th>수온</th></tr></thead><tbody>
   ${r.hours.map((h,i)=>r.live?`<tr class="${i===0?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(h[5]??r.wind[1])}${h[3]}m/s</span></td><td>${WM(h[4])}</td><td>${i===0&&r.water!=null?(+r.water).toFixed(1)+'°':'–'}</td></tr>`:`<tr class="${i===near?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(r.wind[1])}${h[3]}m/s</span></td><td>${Math.max(.3,r.wave*h[3]/r.wind[2]).toFixed(1)}m</td><td>${(r.water+dw[i]).toFixed(1)}°</td></tr>`).join('')}
   </tbody></table>
-  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측`:r.live?' · 가까운 수온 관측소가 없어요':''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
+  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
 
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>

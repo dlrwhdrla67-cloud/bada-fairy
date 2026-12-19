@@ -2,9 +2,6 @@ name: 전국 지역 목록 만들기
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-111y2c]
-    paths: [scripts/build-places.mjs]
 
 permissions:
   contents: write
