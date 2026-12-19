@@ -31,7 +31,6 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           OUT_DIR: out
-          LIMIT: 60
         run: node scripts/fetch-data.mjs
       - name: data 브랜치에 덮어쓰기 (기록을 쌓지 않아 저장소가 커지지 않음)
         working-directory: out
