@@ -38,6 +38,29 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 'Noto Sans KR',sans-serif;margin:0 0 10px}
 .brand small{display:block;font:500 12.5px/1.3 'Noto Sans KR',sans-serif;opacity:.8;margin-top:3px}
 .abar select{margin-left:auto;background:var(--tint);border:0;border-radius:12px;padding:8px 10px;font-size:16px;color:var(--sea);font-weight:700;min-height:44px}
 .abar option{color:#0f2230}
+.rgb{margin-left:auto;max-width:52%;background:var(--tint);border:0;border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;color:var(--sea);font-weight:700;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.rgb::after{content:" ▾";font-size:12px}
+.psheet{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.psheet[hidden]{display:none}
+.psheet .ph{display:flex;gap:8px;padding:14px 14px 8px;border-bottom:1px solid var(--line)}
+.psheet input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.psheet .ph button{border:0;background:var(--tint);color:var(--sea);font:inherit;font-weight:700;border-radius:12px;padding:0 14px;min-height:44px}
+.pseas{display:flex;gap:6px;padding:10px 14px;overflow-x:auto}
+.pseas button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;min-height:40px}
+.pseas button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--bg);font-weight:700}
+.plist{flex:1;overflow-y:auto;padding:4px 14px 24px}
+.plist details{border-bottom:1px solid var(--line)}
+.plist summary{padding:13px 2px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.plist summary::after{content:"›";transition:transform .15s;color:var(--mute)}
+.plist details[open] summary::after{transform:rotate(90deg)}
+.plist summary small{color:var(--mute);font-weight:400;margin-left:6px}
+.pgrid{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
+.pgrid button,.pres button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 11px;font:inherit;font-size:15px;min-height:40px;cursor:pointer}
+.pgrid button[aria-current=true]{border-color:var(--sea);color:var(--sea);font-weight:700}
+.pres{display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.pres button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.pres small{color:var(--mute)}
+.plist .pnote{color:var(--mute);font-size:14px;padding:10px 2px}
 .scr{flex:1;overflow-y:auto;padding:14px 14px 24px;scroll-behavior:smooth}
 .view[hidden]{display:none}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--card)}
@@ -380,13 +403,13 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
   <div class="phone" id="phone">
     <div class="abar">
       <img id="alogo" alt="바다요정 로고"><div class="brand">바다요정<small>낚시를 도와주는 바다요정</small></div>
-      <select id="rg" aria-label="지역 선택">
-        <optgroup label="서해"><option value="yh">인천 영흥도</option><option value="tn">태안 신진도</option><option value="br">보령 오천항</option><option value="gs">군산 비응항</option></optgroup>
-        <optgroup label="남해"><option value="ys">여수 금오도</option><option value="ty">통영 욕지도</option><option value="gj">거제 지세포</option><option value="wd">완도 청산도</option></optgroup>
-        <optgroup label="동해"><option value="sc">속초 동명항</option><option value="gn">강릉 주문진</option><option value="uj">울진 후포</option><option value="ph">포항 구룡포</option></optgroup>
-        <optgroup label="제주"><option value="jj">제주 서귀포</option><option value="cj">제주 추자도</option></optgroup>
-      </select>
+      <button type="button" class="rgb" id="rgb" aria-haspopup="dialog">인천 영흥도</button>
       <button type="button" class="pn" id="pnight" aria-pressed="false" aria-label="밤바다 모드">밤</button>
+    </div>
+    <div class="psheet" id="psheet" role="dialog" aria-label="지역 고르기" hidden>
+      <div class="ph"><input id="pq" type="search" placeholder="지역·섬·항구 이름으로 찾기" autocomplete="off"><button type="button" id="pclose">닫기</button></div>
+      <div class="pseas" id="pseas"></div>
+      <div class="plist" id="plist"></div>
     </div>
     <div class="scr" id="scr">
       <div id="subbar" hidden><button type="button" class="back" id="toMore">‹ 더보기</button></div>
@@ -519,7 +542,7 @@ const GP=(f)=>[['항구 방파제','방파제',1,f.slice(0,3),'주차 가능 (�
 const mk=(b,name,sh,dw,dh,dt)=>{const r=R[b],f=[...new Set(r.pts.flatMap(p=>p[3]))].filter(x=>x!=='-');return{...r,name,tide:r.tide.map(x=>[hm(tm(x[0])+sh),x[1],Math.round(x[2]*dh)]).sort((p,q)=>tm(p[0])-tm(q[0])),cur:[r.cur[0],hm(tm(r.cur[1])+sh),hm(tm(r.cur[2])+sh)],wind:[r.wind[0],r.wind[1],Math.max(2,r.wind[2]+dw)],water:+(r.water+dt).toFixed(1),pts:GP(f)}};
 Object.assign(R,{br:mk('tn','보령 오천항',20,0,1,.5),gs:mk('tn','군산 비응항',40,-1,.95,.8),ty:mk('ys','통영 욕지도',-30,1,.9,.3),gj:mk('ys','거제 지세포',-40,2,.7,.6),wd:mk('ys','완도 청산도',20,1,1.1,.2),sc:mk('uj','속초 동명항',-30,2,1,-1.8),gn:mk('uj','강릉 주문진',-20,1,1,-1.2),ph:mk('uj','포항 구룡포',10,0,1,.8),cj:mk('jj','제주 추자도',-50,1,1.1,-1)});
 
-// ---- 실제 데이터 (data/live.json, GitHub Actions가 1시간마다 갱신) ----
+// ---- 실제 데이터 공통 도구 ----
 let LIVE=null;
 const W1=v=>v==null?'–':(+v).toFixed(1);
 const WM=v=>v==null?'–':(+v).toFixed(1)+'m';
@@ -534,45 +557,67 @@ function liveRow(r,dd,h){
  if(!x)return{ic:'cloud',sky:'–',t:'–',ms:'–',deg:null,wave:'–',wt,rn:'–'};
  return{ic:skyIc(x.sky),sky:x.sky==='구름 많음'?'구름':x.sky,t:x.t,ms:x.ms??'–',deg:x.deg,wave:W1(x.wave),wt,rn:x.pcp==null?'–':String(x.pcp)};
 }
-function applyLive(j){
+// 한 지역에 실제 값 넣기. o = {tideDays, sun, sunDays, water, waterAt, hours[], tmn, tmx, ...}
+function applyRegion(r,o){
  const today=ymdL(now);
- if(j.date!==today)return false;              // 날짜가 지난 파일이면 쓰지 않음
- if(j.lunar&&j.lunar.day){REF=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(j.lunar.day-1))}
- let n=0;
- for(const [k,o] of Object.entries(j.regions||{})){
-  const r=R[k];if(!r)continue;
-  r.live=o;n++;
-  const t0=o.tideDays&&o.tideDays['0'];
-  if(t0&&t0.length>=2){r.tide=t0;
-   const lo=t0.find(x=>x[1]==='간조'),hi=t0.find(x=>x[1]==='만조');
-   r.cur=['준비 중',lo?lo[0]:'–',hi?hi[0]:'–'];}
-  if(o.sun&&o.sun[0])r.sun=o.sun;
-  if(o.water!=null)r.water=o.water;
-  const nh=now.getHours();
-  const hs=(o.hours||[]).filter(h=>h.date>today||(h.date===today&&h.h>=nh));
-  if(hs.length){
-   const c=hs[0];
-   r.air=c.t;r.sky=c.sky;r.pop=c.pop;
-   r.wind=[c.deg==null?'–':dir8(c.deg),c.deg??0,c.ms??0];
-   r.wave=c.wave;
-   r.hours=hs.filter((h,i)=>i%3===0).slice(0,6).map(h=>[h.h,skyIc(h.sky),h.t,h.ms??0,h.wave,h.deg]);
-  }
-  const td=(o.hours||[]).filter(h=>h.date===today).map(h=>h.t);
-  r.tmn=o.tmn??(td.length?Math.min(...td):null);r.tmx=o.tmx??(td.length?Math.max(...td):null);
+ r.live=o;
+ const t0=o.tideDays&&o.tideDays['0'];
+ if(t0&&t0.length>=2){r.tide=t0;
+  const lo=t0.find(x=>x[1]==='간조'),hi=t0.find(x=>x[1]==='만조');
+  r.cur=['준비 중',lo?lo[0]:'–',hi?hi[0]:'–'];}
+ if(o.sun&&o.sun[0])r.sun=o.sun;
+ r.water=o.water??null;
+ const nh=now.getHours();
+ const hs=(o.hours||[]).filter(h=>h.date>today||(h.date===today&&h.h>=nh));
+ if(hs.length){
+  const c=hs[0];
+  r.air=c.t;r.sky=c.sky;r.pop=c.pop;
+  r.wind=[c.deg==null?'–':dir8(c.deg),c.deg??0,c.ms??0];
+  r.wave=c.wave;
+  r.hours=hs.filter((h,i)=>i%3===0).slice(0,6).map(h=>[h.h,skyIc(h.sky),h.t,h.ms??0,h.wave,h.deg]);
  }
- return n>0;
+ const td=(o.hours||[]).filter(h=>h.date===today).map(h=>h.t);
+ r.tmn=o.tmn??(td.length?Math.min(...td):null);r.tmx=o.tmx??(td.length?Math.max(...td):null);
+}
+// ---- 전국 지역 (data/places.json) + 실제 데이터 (data 브랜치, 1시간마다 갱신) ----
+const RAW='https://raw.githubusercontent.com/dlrwhdrla67-cloud/bada-fairy/data/';
+let PLACES=[],PBY={},OBS=null;
+const gj=u=>fetch(u,{cache:'no-store'}).then(x=>x.ok?x.json():Promise.reject(new Error(x.status)));
+const TPL={서해:'yh',남해:'ys',동해:'uj',제주:'jj'};
+const short=s=>String(s||'').replace(/(특별자치도|특별자치시|광역시|특별시)$/,'').replace(/(시|군|구)$/,'');
+const pName=p=>{const a=short(p.sgg)||p.sido;return p.n.startsWith(a)?p.n:`${a} ${p.n}`};
+function basePlace(p){const b=R[TPL[p.sea]]||R.yh,f=[...new Set(b.pts.flatMap(q=>q[3]))].filter(x=>x!=='-');return{...b,name:pName(p),sea:p.sea,pts:GP(f),place:p,live:null,loading:true}}
+async function loadPlace(id){
+ const p=PBY[id];if(!p)return false;
+ if(!R[id])R[id]=basePlace(p);
+ const r=R[id],today=ymdL(now);r.loading=true;
+ const [t,w,ob]=await Promise.all([gj(RAW+'tide/'+p.t+'.json').catch(()=>null),gj(RAW+'wx/'+p.g+'.json').catch(()=>null),OBS?Promise.resolve(OBS):gj(RAW+'obs.json').catch(()=>null)]);
+ if(ob)OBS=ob;
+ const o={tideStation:p.tn,tideDist:p.td};
+ if(t&&t.date===today&&t.days){o.tideDays=t.days;if(t.sun){o.sunDays=t.sun;o.sun=t.sun['0']}}
+ if(w&&w.d===today){o.hours=w.h.map(x=>({date:x[0],h:x[1],t:x[2],ms:x[3],deg:x[4],wave:x[5],pop:x[6],pcp:x[7],sky:x[8]}));o.tmn=w.tmn;o.tmx=w.tmx;o.wxB=w.b}
+ const ow=OBS&&p.o&&OBS[p.o];
+ if(ow&&ow.d===today){o.water=ow.w;o.waterAt=ow.at;o.obsName=ow.n}
+ o.ok={tide:!!o.tideDays,wx:!!o.hours,obs:o.water!=null};r.loading=false;
+ if(!o.ok.tide&&!o.ok.wx){r.live=null;return false}
+ applyRegion(r,o);
+ return true;
 }
 let LIVE_ERR=null;
 const hhmmOf=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 const agoTxt=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}분 전`:`${Math.floor(m/60)}시간 전`};
 const upLabel=()=>{
- if(!LIVE)return LIVE_ERR?`<b style="color:#d64541">${LIVE_ERR}</b> · 예시 데이터`:'예시 데이터';
+ const r=R[S.r];
+ if(!LIVE||!r||!r.live)return LIVE_ERR?`<b style="color:#d64541">${LIVE_ERR}</b> · 예시 데이터`:(r&&r.place?'불러오는 중…':'예시 데이터');
  const d=new Date(LIVE.updated),age=Date.now()-d;
  return age>2*36e5?`<b style="color:#d64541">마지막 업데이트 ${hhmmOf(d)} (${agoTxt(age)})</b> · 최신 값이 아닐 수 있어요`:`실제 데이터 · ${hhmmOf(d)} 업데이트`;
 };
-// 이 지역에서 3시간 넘게 갱신 못 한 데이터 (일출몰은 하루 한 번이라 제외)
-const staleTxt=r=>{if(!r.live||!r.live.at)return'';const out=[];for(const[k,v] of Object.entries(r.live.at)){if(k.includes('출몰'))continue;const a=Date.now()-new Date(v);if(a>3*36e5)out.push(`${k} ${agoTxt(a)}`)}return out.length?`<p class="sm" style="margin:6px 0 0;color:#d64541">갱신이 늦어진 데이터: ${out.join(', ')}</p>`:''};
-const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공';
+// 이 지역에서 빠졌거나 늦어진 데이터
+const staleTxt=r=>{if(!r.live)return'';const o=r.live,out=[];
+ if(!o.ok.tide)out.push('물때');if(!o.ok.wx)out.push('기상청 예보');
+ if(o.wxB){const b=o.wxB,bt=new Date(+b.slice(0,4),+b.slice(4,6)-1,+b.slice(6,8),+b.slice(8,10));if(Date.now()-bt>7*36e5)out.push(`기상청 예보(${agoTxt(Date.now()-bt)} 발표분)`)}
+ return out.length?`<p class="sm" style="margin:6px 0 0;color:#d64541">못 받았거나 늦어진 데이터: ${out.join(', ')}</p>`:''};
+const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
@@ -597,7 +642,11 @@ function tideSvg(r){
  return `<svg class="tide" viewBox="0 0 340 150" role="img" aria-label="오늘 조위 곡선"><path d="${p}L330 130L10 130Z" fill="rgba(255,255,255,.18)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>${lab}<line x1="${nx}" x2="${nx}" y1="24" y2="130" stroke="#ffd2c6" stroke-dasharray="3 3"/><circle cx="${nx}" cy="${ny}" r="6" fill="#d4a32a" stroke="#fff" stroke-width="2"/>${ticks}</svg><div class="sub">지금 약 ${Math.round(c.at(nm))}cm · 빨간 점이 현재 시각</div>`;
 }
 
+// 실제 지역인데 데이터가 아직 없으면 예시 숫자를 보여주지 않음
+const noData=(r,el)=>{if(!r||!r.place||r.live)return false;
+ el.innerHTML=`<div class="card" style="margin-top:6px"><div class="sh"><h3>${esc(r.name)}</h3><span>${esc(r.place.sido)} ${esc(r.place.sgg)}</span></div><p style="margin:8px 0 0">${r.loading?'데이터를 불러오는 중이에요…':'이 지역 데이터를 지금 받지 못했어요. 잠시 뒤에 다시 열어 주세요.'}</p><p class="sm mute" style="margin:8px 0 0">물때 기준: 해양조사원 ${esc(r.place.tn)} 지점</p></div>`;return true};
 function renderHome(){
+ if(noData(R[S.r],$('#v-home')))return;
  const r=R[S.r],sc=score(r),[g,gc]=grade(sc.all),mi=mulIdx(now),age=lunar(now)-1;
  const state=isSari(mi)?'사리 무렵, 물살 셈':isJo(mi)?'조금 무렵, 물살 약함':'물살 중간';
  const moon=age<=1?'삭(그믐)':age<=6?'초승달':age<=8?'상현달':age<=13?'차오르는 달':age<=15?'보름달':age<=21?'기우는 달':age<=23?'하현달':'그믐달';
@@ -623,6 +672,7 @@ function renderHome(){
   <div class="ext4">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':''}"><span>${x[1]}</span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join('')}</div>
   <div class="hero tbox">${tideSvg(r)}</div>
   <div class="mini3"><div><span>최강 유속</span><b>${r.cur[0]}</b></div><div><span>창조(들물)</span><b>${r.cur[1]}</b></div><div><span>낙조(날물)</span><b>${r.cur[2]}</b></div></div>
+  ${r.live&&r.live.tideStation?`<p class="sm mute" style="margin:8px 0 0">물때 기준: 해양조사원 <b>${esc(r.live.tideStation)}</b> 예보 지점${r.live.tideDist>=1?` (여기서 ${r.live.tideDist}km)`:''}${r.live.tideDist>15?' · 거리가 있어 시각이 조금 다를 수 있어요':''}</p>`:''}
   <button type="button" class="more" id="tmore">상세 물때 보기 ›</button>
  </div>
 
@@ -631,7 +681,7 @@ function renderHome(){
   <table class="wx"><thead><tr><th>시각</th><th>바람</th><th>파고</th><th>수온</th></tr></thead><tbody>
   ${r.hours.map((h,i)=>r.live?`<tr class="${i===0?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(h[5]??r.wind[1])}${h[3]}m/s</span></td><td>${WM(h[4])}</td><td>${i===0&&r.water!=null?(+r.water).toFixed(1)+'°':'–'}</td></tr>`:`<tr class="${i===near?'now':''}"><td>${h[0]}시</td><td><span class="wd">${arrow(r.wind[1])}${h[3]}m/s</span></td><td>${Math.max(.3,r.wave*h[3]/r.wind[2]).toFixed(1)}m</td><td>${(r.water+dw[i]).toFixed(1)}°</td></tr>`).join('')}
   </tbody></table>
-  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.tideStation||'')} 관측소 ${r.live.waterAt} 실측`:''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
+  <p class="sm mute" style="margin:6px 0 0">바람 방향: ${r.wind[0]}쪽에서 불어와요 · 굵은 줄이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
 
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
@@ -826,6 +876,7 @@ function dayTide(r,dd){
  return{d,ex:r.tide.map(x=>[hm(tm(x[0])+dd*50),x[1],Math.round(mean+(x[2]-mean)*k)]).sort((p,q)=>tm(p[0])-tm(q[0]))};
 }
 function renderTide(){
+ if(noData(R[S.r],$('#v-tide')))return;
  const r=R[S.r],dd=S.td,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1;
  const c=tideCurve(ex),X=m=>14+m/1440*332,lo=Math.min(...ex.map(x=>x[2])),hi=Math.max(...ex.map(x=>x[2]));
  const Y=h=>170-(h-lo)/((hi-lo)||1)*100;
@@ -886,19 +937,60 @@ function go(t,noHash){
  if(!noHash&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
-$('#rg').addEventListener('change',e=>{S.r=e.target.value;S.pt=0;renderHome();renderMap();renderCal();renderTide();if(window.ndSync)window.ndSync()});
+// ---- 지역 고르기 화면: 해역 → 시·군 → 지점, 이름 검색, 최근 본 곳 ----
+const SEAS=['서해','남해','동해','제주'];let PSEA=null;
+function setPlaceBtn(){const r=R[S.r];$('#rgb').textContent=r?r.name:'지역 선택'}
+function openPicker(){PSEA=PSEA||(PBY[S.r]?PBY[S.r].sea:'서해');$('#pq').value='';drawPicker();$('#psheet').hidden=false;setTimeout(()=>$('#pq').focus(),30)}
+function closePicker(){$('#psheet').hidden=true}
+function buildPicker(){
+ const sel=$('#ndr');if(sel){const g={};for(const p of PLACES)(g[`${p.sea} · ${p.sido} ${p.sgg}`]||=[]).push(p);sel.innerHTML=Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}</optgroup>`).join('')}
+}
+function drawPicker(){
+ const q=$('#pq').value.trim().replace(/\s+/g,'');
+ let rc=[];try{rc=JSON.parse(localStorage.getItem('bf_recent')||'[]').filter(id=>PBY[id])}catch{}
+ $('#pseas').innerHTML=(rc.length?[['최근','최근 본 곳']]:[]).concat(SEAS.map(x=>[x,x])).map(([k,l])=>`<button type="button" data-sea="${k}" aria-pressed="${!q&&PSEA===k}">${l}</button>`).join('');
+ const item=p=>`<button type="button" data-pid="${p.id}"><span>${esc(p.n)}</span><small>${esc(p.sido)} ${esc(p.sgg)}</small></button>`;
+ if(q){
+  const hit=PLACES.filter(p=>(p.n+p.sgg+p.sido).replace(/\s/g,'').includes(q));
+  hit.sort((a,b)=>(a.n.startsWith(q)?0:1)-(b.n.startsWith(q)?0:1)||a.n.length-b.n.length);
+  $('#plist').innerHTML=hit.length?`<div class="pres">${hit.slice(0,80).map(item).join('')}</div>${hit.length>80?`<p class="pnote">${hit.length}곳 중 80곳만 보여요. 더 자세히 적어 보세요.</p>`:''}`:'<p class="pnote">찾는 곳이 없어요. 가까운 항구나 섬 이름으로 찾아 보세요.</p>';
+  return;
+ }
+ if(PSEA==='최근'){$('#plist').innerHTML=`<div class="pres">${rc.map(id=>item(PBY[id])).join('')}</div>`;return}
+ const g={};for(const p of PLACES)if(p.sea===PSEA)(g[`${p.sido} ${p.sgg}`.trim()]||=[]).push(p);
+ const cur=PBY[S.r];
+ $('#plist').innerHTML=Object.entries(g).map(([k,v])=>`<details${cur&&`${cur.sido} ${cur.sgg}`.trim()===k?' open':''}><summary><span>${esc(k)}<small>${v.length}곳</small></span></summary><div class="pgrid">${v.map(p=>`<button type="button" data-pid="${p.id}" aria-current="${p.id===S.r}">${esc(p.n)}</button>`).join('')}</div></details>`).join('');
+}
+$('#rgb').addEventListener('click',()=>{if(PLACES.length)openPicker()});
+$('#pclose').addEventListener('click',closePicker);
+$('#pq').addEventListener('input',drawPicker);
+$('#psheet').addEventListener('click',e=>{const sb=e.target.closest('[data-sea]');if(sb){PSEA=sb.dataset.sea;$('#pq').value='';drawPicker();return}const b=e.target.closest('[data-pid]');if(b){closePicker();pick(b.dataset.pid)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#psheet').hidden)closePicker()});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
 
 $('#q').value='우럭 선상';
 renderHome();renderMap();renderRes();renderFeed();renderCal();renderGear();renderTide();
-fetch('data/live.json',{cache:'no-store'}).then(x=>x.ok?x.json():null).then(j=>{
- if(j&&applyLive(j)){LIVE=j}
- else LIVE_ERR=j?'오늘 데이터가 아직 없어요':'실제 데이터를 불러오지 못했어요';
-}).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요'}).finally(()=>{renderHome();renderCal();renderTide();if(window.ndSync)window.ndSync()});
+// 지역 목록 → 기본 지역 → 실제 데이터
+async function pick(id){
+ S.r=id;S.pt=0;S.td=0;try{localStorage.setItem('bf_place',id);const rc=JSON.parse(localStorage.getItem('bf_recent')||'[]').filter(x=>x!==id);rc.unshift(id);localStorage.setItem('bf_recent',JSON.stringify(rc.slice(0,8)))}catch{}
+ if(!R[id]&&PBY[id])R[id]=basePlace(PBY[id]);
+ setPlaceBtn();renderAll();
+ if(PBY[id]){await loadPlace(id);if(S.r===id)renderAll()}
+}
+function renderAll(){renderHome();renderMap();renderCal();renderTide();if(window.ndSync)window.ndSync()}
+Promise.all([gj('data/places.json'),gj(RAW+'meta.json')]).then(([pl,meta])=>{
+ PLACES=pl.places;PBY=Object.fromEntries(PLACES.map(p=>[p.id,p]));
+ if(meta.date!==ymdL(now))LIVE_ERR='오늘 데이터가 아직 없어요';
+ else{LIVE={updated:meta.updated};if(meta.lunar&&meta.lunar.day)REF=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(meta.lunar.day-1))}
+ buildPicker();
+ let id=null;try{id=localStorage.getItem('bf_place')}catch{}
+ if(!PBY[id])id=(PLACES.find(p=>p.n==='영흥도')||PLACES[0]).id;
+ pick(id);
+}).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요';renderAll()});
 const EMB=document.getElementById('emb').src;
 const ND={v:'home',night:false,dd:0};
 const ndR=$('#ndr');
-ndR.innerHTML=[...$('#rg').querySelectorAll('optgroup')].map(g=>`<optgroup label="${g.label}">${[...g.querySelectorAll('option')].map(o=>`<option value="${o.value}">${o.textContent}</option>`).join('')}</optgroup>`).join('');
+ndR.innerHTML=`<option value="yh">인천 영흥도 (예시)</option>`;
 ndR.value=S.r;
 const dur=m=>{const h=Math.floor(m/60),mm=m%60;return h?`${h}<small>시간</small>${mm?` ${mm}<small>분</small>`:''}`:`${mm}<small>분</small>`};
 function ndCurve(ex,opt){
@@ -917,6 +1009,7 @@ function ndCurve(ex,opt){
  return s;
 }
 function ndHome(el,gold){
+ if(noData(R[S.r],el))return;
  const r=R[S.r],sc=score(r),[g]=grade(sc.all),mi=mulIdx(now),nm=now.getHours()*60+now.getMinutes();
  const ex=r.tide.map(x=>[tm(x[0]),x[1],x[2]]);let nx=ex.find(x=>x[0]>nm);if(!nx)nx=[ex[0][0]+1440,ex[0][1],ex[0][2]];
  const rising=nx[1]==='만조',left=nx[0]-nm;
@@ -943,6 +1036,7 @@ function ndHome(el,gold){
  <div class="ad2">광고 배너 자리</div></div>`;
 }
 function ndTide(el,gold){
+ if(noData(R[S.r],el))return;
  const r=R[S.r],dd=ND.dd,{d,ex}=dayTide(r,dd),mi=mulIdx(d),age=lunar(d)-1,isT=dd===0,nm=now.getHours()*60+now.getMinutes();
  const sdy=r.live&&r.live.sunDays&&r.live.sunDays[String(dd)],sr=sdy?tm(sdy[0]):tm(r.sun[0])+dd,ss=sdy?tm(sdy[1]):tm(r.sun[1])+dd,mr=sdy&&sdy[2]?tm(sdy[2]):((tm(r.sun[0])+age*50)%1440+1440)%1440;
  const H=[0,3,6,9,12,15,18,21],sd=n=>Math.sin(dd*2.3+n*1.7),cur=isT?Math.floor(now.getHours()/3):-1;
@@ -970,7 +1064,7 @@ function ndAll(){
 const ndGo=v=>{ND.v=v;ND.dd=0;$('#ndA').scrollTop=$('#ndB').scrollTop=0;ndAll()};
 $('#ndv').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ndGo(b.dataset.v)});
 $('#ndn').addEventListener('click',()=>{ND.night=!ND.night;ndAll()});
-ndR.addEventListener('change',e=>{S.r=e.target.value;$('#rg').value=S.r;S.pt=0;renderHome();renderMap();renderCal();renderTide();ndAll()});
+ndR.addEventListener('change',e=>{pick(e.target.value)});
 $('.ndg').addEventListener('click',e=>{const b=e.target.closest('[data-nd],[data-dd]');if(!b)return;if(b.dataset.nd)ndGo(b.dataset.nd);else{ND.dd+=+b.dataset.dd;ndAll()}});
 $('#alogo').src=EMB;
 const gTheme=()=>{try{$('#gframe').contentDocument.documentElement.dataset.theme=$('#phone').classList.contains('night')?'dark':'light'}catch(_){}};

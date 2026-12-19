@@ -1,5 +1,10 @@
 // 바다요정 실제 데이터 수집기
-// GitHub Actions가 1시간마다 실행해서 data/live.json 을 새로 씁니다.
+// GitHub Actions가 1시간마다 실행해서 OUT_DIR(기본 ./out)에 데이터 파일을 씁니다.
+// 결과는 저장소의 data 브랜치에 기록 없이 덮어써서 저장소가 커지지 않게 합니다.
+//   meta.json        : 갱신 시각, 음력, 수집 결과
+//   obs.json         : 관측소별 최신 수온
+//   tide/<지점>.json : 어제~모레 만조·간조, 일출·일몰·월출 (하루 한 번)
+//   wx/<격자>.json   : 기상청 단기예보 시간별 값 (발표 때마다, 3시간 간격)
 // 키는 GitHub Secrets 에서 환경변수로만 받고, 파일이나 로그에는 절대 남기지 않습니다.
 //
 //   DATA_GO_KR_KEY : 공공데이터포털 일반 인증키(Decoding)
@@ -12,17 +17,18 @@
 //
 // 한 곳이 실패해도 지난번 값을 그대로 두고 나머지는 계속 갱신합니다.
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'data', 'live.json');
+const OUT_DIR = process.env.OUT_DIR || join(ROOT, 'out');
 const KEY = process.env.DATA_GO_KR_KEY || '';
-const ONLY = process.env.ONLY_REGION || ''; // 시험용: 한 지역만
+const LIMIT = +process.env.LIMIT || 0; // 시험용: 앞의 몇 곳만
 
-const regions = JSON.parse(await readFile(join(ROOT, 'scripts', 'regions.json'), 'utf8'));
-delete regions._note;
+const { places } = JSON.parse(await readFile(join(ROOT, 'data', 'places.json'), 'utf8'));
+const stations = JSON.parse(await readFile(join(ROOT, 'scripts', 'tide-stations.json'), 'utf8'));
+const stationBy = Object.fromEntries(stations.map(s => [s.code, s]));
 
 // ---------- 시간 (한국 시각 기준) ----------
 const KST = 9 * 3600e3;
@@ -34,16 +40,18 @@ const today = ymd(now);
 
 // ---------- 공통 호출 ----------
 const status = {};
+const stats = { n: 0, ms: 0 };
+const DEADLINE = Date.now() + (+process.env.BUDGET_MIN || 22) * 60e3; // 이 시간이 지나면 새 호출을 멈추고 받은 것까지 저장
 const hide = s => String(s).split(KEY).join('***'); // 혹시라도 키가 메시지에 섞이면 가림
 
-async function call(url, params, { json = true, tries = 3 } = {}) {
+async function call(url, params, { json = true, tries = 2 } = {}) {
   const u = new URL(url);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   u.searchParams.set('serviceKey', KEY);
   let last;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(u, { signal: AbortSignal.timeout(20000) });
+      const t0 = Date.now(); const res = await fetch(u, { signal: AbortSignal.timeout(12000) }); stats.n++; stats.ms += Date.now() - t0;
       const text = await res.text();
       if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
       if (!json) return text;
@@ -67,7 +75,7 @@ async function call(url, params, { json = true, tries = 3 } = {}) {
       await new Promise(r => setTimeout(r, 1500 * (i + 1)));
     }
   }
-  throw new Error(hide(last?.message || last));
+  throw new Error(hide((last?.message || last) + (last?.cause ? ' / ' + (last.cause.code || last.cause.message) : '')));
 }
 
 function note(source, key, err) {
@@ -140,8 +148,8 @@ function baseTime() { // 02,05,...,23시 발표, 약 15분 뒤부터 받을 수 
 const DIR8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
 const dir8 = deg => DIR8[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 
-async function weather(lat, lon) {
-  const g = grid(lat, lon), b = baseTime();
+async function weather(nx, ny, b) {
+  const g = { nx, ny };
   const { items } = await call('https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst',
     { ...b, ...g, dataType: 'JSON', pageNo: 1, numOfRows: 1000 });
   const by = {};
@@ -180,61 +188,88 @@ async function lunarDay() {
 }
 
 // ---------- 실행 ----------
-let prev = {};
-try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
-const out = { updated: null, date: today, lunar: prev.date === today ? prev.lunar : null, regions: {}, status };
-
 if (!KEY) {
   console.error('DATA_GO_KR_KEY 가 없어요. 저장소 Settings > Secrets and variables > Actions 에 넣어 주세요.');
   process.exit(1);
 }
-
-try { out.lunar = await lunarDay(); note('천문연 음력', 'all'); } catch (e) { note('천문연 음력', 'all', e); }
-
-for (const [id, r] of Object.entries(regions)) {
-  if (ONLY && id !== ONLY) continue;
-  const old = prev.date === today ? (prev.regions?.[id] || {}) : {};
-  const o = { name: r.name, ...old };
-
-  try { const t = await tides(r.tide); o.tideDays = { '-1': t[-1], '0': t[0], '1': t[1], '2': t[2] }; o.tideStation = t.station || r.tide; note('해양조사원 조석예보', id); }
-  catch (e) { note('해양조사원 조석예보', id, e); }
-
-  try { const s = await seaObs(r.tide); if (s) { o.water = s.water; o.waterAt = s.at; } else { delete o.water; delete o.waterAt; } note('해양조사원 실시간 관측', id); }
-  catch (e) { note('해양조사원 실시간 관측', id, e); }
-
-  try {
-    const w = await weather(r.lat, r.lon);
-    o.grid = w.grid; o.fcstBase = w.base.base_date + w.base.base_time;
-    o.hours = w.hours.filter(h => h.date === today || h.date === ymd(addDays(now, 1)));
-    if (w.tmn !== null) o.tmn = w.tmn;
-    if (w.tmx !== null) o.tmx = w.tmx;
-    note('기상청 단기예보', id);
-  } catch (e) { note('기상청 단기예보', id, e); }
-
-  try { // 하루에 한 번만 받음 (어제~모레)
-    if (!o.sunDays) {
-      const sd = {};
-      for (const off of [-1, 0, 1, 2]) sd[off] = await sun(r.lat, r.lon, ymd(addDays(now, off)));
-      o.sunDays = sd; o.sun = sd[0];
-    }
-    note('천문연 출몰시각', id);
-  } catch (e) { note('천문연 출몰시각', id, e); }
-
-  o.at = { ...(old.at || {}) };
-  for (const [src, s] of Object.entries(status)) if (!(s.errors || {})[id] && src !== '천문연 음력') o.at[src] = new Date().toISOString();
-  out.regions[id] = o;
+const rd = async (f, d) => { try { return JSON.parse(await readFile(join(OUT_DIR, f), 'utf8')); } catch { return d; } };
+const wr = async (f, v) => { await mkdir(dirname(join(OUT_DIR, f)), { recursive: true }); await writeFile(join(OUT_DIR, f), JSON.stringify(v)); };
+let skipped = 0;
+const CONC = +process.env.CONC || 2; // 공공데이터포털은 동시에 많이 부르면 끊어서 2개씩만
+async function pool(label, items, n, fn) {
+  let i = 0, done = 0; const t0 = Date.now();
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; if (Date.now() > DEADLINE) { skipped++; continue; } await fn(x); if (++done % 100 === 0) console.log(`  ${label} ${done}/${items.length} (${Math.round((Date.now() - t0) / 1000)}초)`); } }));
+  console.log(`${label}: ${done}/${items.length} 처리, ${Math.round((Date.now() - t0) / 1000)}초`);
 }
 
-out.updated = new Date().toISOString();
-await mkdir(dirname(OUT), { recursive: true });
-await writeFile(OUT, JSON.stringify(out) + '\n');
+const use = LIMIT ? places.slice(0, LIMIT) : places;
+const meta = await rd('meta.json', {});
+meta.status = status;
 
-console.log(`한국시각 ${today} 수집 결과`);
+// 음력 (하루 한 번)
+if (meta.date !== today || !meta.lunar) {
+  try { meta.lunar = await lunarDay(); note('천문연 음력', 'all'); } catch (e) { note('천문연 음력', 'all', e); }
+}
+
+// 1) 조석·출몰 (하루 한 번, 지점별)
+const tideCodes = [...new Set(use.map(p => p.t))];
+await pool('조석·출몰', tideCodes, CONC, async code => {
+  const f = `tide/${code}.json`, old = await rd(f, {});
+  if (old.date === today && old.days?.['0']?.length) return;
+  const st = stationBy[code], o = { date: today, name: st?.name || code, days: old.date === today ? old.days : null, sun: old.date === today ? old.sun : null };
+  try { const t = await tides(code); o.days = { '-1': t[-1], '0': t[0], '1': t[1], '2': t[2] }; note('해양조사원 조석예보', code); }
+  catch (e) { note('해양조사원 조석예보', code, e); }
+  try {
+    const sd = {};
+    for (const off of [-1, 0, 1, 2]) sd[off] = await sun(st.lat, st.lon, ymd(addDays(now, off)));
+    o.sun = sd; note('천문연 출몰시각', code);
+  } catch (e) { note('천문연 출몰시각', code, e); }
+  if (o.days) await wr(f, o);
+});
+
+// 2) 수온 (매시간, 관측소별)
+const obs = await rd('obs.json', {});
+const obsCodes = [...new Set(use.map(p => p.o).filter(Boolean))];
+await pool('수온', obsCodes, CONC, async code => {
+  try {
+    const s = await seaObs(code);
+    if (s) obs[code] = { w: s.water, at: s.at, d: today, n: s.station }; else delete obs[code];
+    note('해양조사원 실시간 관측', code);
+  } catch (e) { note('해양조사원 실시간 관측', code, e); }
+});
+for (const k of Object.keys(obs)) if (obs[k].d !== today) delete obs[k]; // 어제 값은 버림
+await wr('obs.json', obs);
+
+// 3) 기상청 단기예보 (새 발표가 나왔을 때만, 격자별)
+const b = baseTime(), bkey = b.base_date + b.base_time;
+const grids = [...new Set(use.map(p => p.g))];
+const tom = ymd(addDays(now, 1));
+await pool('기상청 예보', grids, CONC, async g => {
+  const f = `wx/${g}.json`, old = await rd(f, {});
+  if (old.b === bkey) return;
+  try {
+    const [nx, ny] = g.split('_').map(Number);
+    const w = await weather(nx, ny, b);
+    // [날짜, 시, 기온, 풍속, 풍향, 파고, 강수확률, 강수량, 하늘]
+    const hours = w.hours.filter(h => h.date === today || h.date === tom).map(h => [h.date, h.h, h.t, h.ms, h.deg, h.wave, h.pop, h.pcp, h.sky]);
+    await wr(f, { b: bkey, tmn: w.tmn, tmx: w.tmx, d: today, h: hours });
+    note('기상청 단기예보', g);
+  } catch (e) { note('기상청 단기예보', g, e); }
+});
+
+meta.updated = new Date().toISOString();
+meta.date = today;
+meta.wxBase = bkey;
+meta.skipped = skipped;
+console.log(`API 호출 ${stats.n}번, 평균 ${stats.n ? Math.round(stats.ms / stats.n) : 0}ms, 시간 부족으로 다음에 미룬 것 ${skipped}개`);
+meta.counts = { places: use.length, tide: tideCodes.length, obs: obsCodes.length, grids: grids.length };
+await wr('meta.json', meta);
+
+console.log(`한국시각 ${today} 수집 결과 (지역 ${use.length}, 조석지점 ${tideCodes.length}, 관측소 ${obsCodes.length}, 격자 ${grids.length})`);
 for (const [src, s] of Object.entries(status)) {
   console.log(`- ${src}: 성공 ${s.ok}, 실패 ${s.fail}`);
-  for (const [k, m] of Object.entries(s.errors)) console.log(`    ${k}: ${m}`);
+  for (const [k, m] of Object.entries(s.errors).slice(0, 10)) console.log(`    ${k}: ${m}`);
 }
-for (const [id, o] of Object.entries(out.regions)) console.log(`  ${id} ${o.name}: 조위소=${o.tideStation || '-'} 격자=${o.grid ? o.grid.nx + ',' + o.grid.ny : '-'} 수온=${o.water ?? '-'}`);
-
-const total = Object.values(status).reduce((a, s) => a + s.ok, 0);
-if (!total) { console.error('모든 호출이 실패했어요. 키나 승인 상태를 확인해 주세요.'); process.exit(1); }
+const total = Object.values(status).reduce((a, s) => a + s.ok + s.fail, 0);
+const ok = Object.values(status).reduce((a, s) => a + s.ok, 0);
+if (total && !ok) { console.error('모든 호출이 실패했어요. 키나 승인 상태를 확인해 주세요.'); process.exit(1); }
