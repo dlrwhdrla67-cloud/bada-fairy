@@ -75,7 +75,7 @@ async function call(url, params, { json = true, tries = 2 } = {}) {
       await new Promise(r => setTimeout(r, 1500 * (i + 1)));
     }
   }
-  throw new Error(hide(last?.message || last));
+  throw new Error(hide((last?.message || last) + (last?.cause ? ' / ' + (last.cause.code || last.cause.message) : '')));
 }
 
 function note(source, key, err) {
@@ -195,6 +195,7 @@ if (!KEY) {
 const rd = async (f, d) => { try { return JSON.parse(await readFile(join(OUT_DIR, f), 'utf8')); } catch { return d; } };
 const wr = async (f, v) => { await mkdir(dirname(join(OUT_DIR, f)), { recursive: true }); await writeFile(join(OUT_DIR, f), JSON.stringify(v)); };
 let skipped = 0;
+const CONC = +process.env.CONC || 2; // 공공데이터포털은 동시에 많이 부르면 끊어서 2개씩만
 async function pool(label, items, n, fn) {
   let i = 0, done = 0; const t0 = Date.now();
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; if (Date.now() > DEADLINE) { skipped++; continue; } await fn(x); if (++done % 100 === 0) console.log(`  ${label} ${done}/${items.length} (${Math.round((Date.now() - t0) / 1000)}초)`); } }));
@@ -212,7 +213,7 @@ if (meta.date !== today || !meta.lunar) {
 
 // 1) 조석·출몰 (하루 한 번, 지점별)
 const tideCodes = [...new Set(use.map(p => p.t))];
-await pool('조석·출몰', tideCodes, 8, async code => {
+await pool('조석·출몰', tideCodes, CONC, async code => {
   const f = `tide/${code}.json`, old = await rd(f, {});
   if (old.date === today && old.days?.['0']?.length) return;
   const st = stationBy[code], o = { date: today, name: st?.name || code, days: old.date === today ? old.days : null, sun: old.date === today ? old.sun : null };
@@ -229,7 +230,7 @@ await pool('조석·출몰', tideCodes, 8, async code => {
 // 2) 수온 (매시간, 관측소별)
 const obs = await rd('obs.json', {});
 const obsCodes = [...new Set(use.map(p => p.o).filter(Boolean))];
-await pool('수온', obsCodes, 8, async code => {
+await pool('수온', obsCodes, CONC, async code => {
   try {
     const s = await seaObs(code);
     if (s) obs[code] = { w: s.water, at: s.at, d: today, n: s.station }; else delete obs[code];
@@ -243,7 +244,7 @@ await wr('obs.json', obs);
 const b = baseTime(), bkey = b.base_date + b.base_time;
 const grids = [...new Set(use.map(p => p.g))];
 const tom = ymd(addDays(now, 1));
-await pool('기상청 예보', grids, 12, async g => {
+await pool('기상청 예보', grids, CONC, async g => {
   const f = `wx/${g}.json`, old = await rd(f, {});
   if (old.b === bkey) return;
   try {
