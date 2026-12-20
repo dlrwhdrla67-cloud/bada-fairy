@@ -1004,11 +1004,35 @@ async function wndDraw(){
   WND.drawn[k]=objs}
 }
 // 고른 자리 가장 가까운 해안 구간의 바람 판정
+// 고른 자리 가장 가까운 해안 구간의 바람 판정 + 반경 1.5km 안 "바람 피하기 좋은 곳" 찾기
+const brgTo=(lat,lon,la,lo)=>(Math.atan2((lo-lon)*Math.cos(lat*Math.PI/180),la-lat)*180/Math.PI+360)%360;
 async function wndAt(lat,lon,w){
- const c=WND.cell;let best=null,bd=1e9;const kx=111320*Math.cos(lat*Math.PI/180),ky=110540;
+ const c=WND.cell,kx=111320*Math.cos(lat*Math.PI/180),ky=110540;let best=null,bd=1e9;const cand=[];
  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const t=await wndTile((Math.floor(lat/c)+a)+'_'+(Math.floor(lon/c)+b));if(!t)continue;
-  for(const s of t)for(const p of s.pts){const d=Math.hypot((p[1]-lon)*kx,(p[0]-lat)*ky);if(d<bd){bd=d;best=s}}}
- return best&&bd<300?{seg:best,d:bd,cl:wndClass(best,w)}:null;
+  for(const s of t){const m=s.pts[Math.floor(s.pts.length/2)],d=Math.hypot((m[1]-lon)*kx,(m[0]-lat)*ky);
+   if(d<bd){bd=d;best=s}
+   if(d<=1500&&s.t!==2){const cl=wndClass(s,w);if(cl===0)cand.push({s,m,d,cl})}}}
+ if(!best||bd>400)return null;
+ // 쉼터 점수: 뒤쪽 지형이 높을수록, 가까울수록 좋음. 서로 300m 이상 떨어진 곳 3개
+ cand.sort((x,y)=>(y.s.sh>=20?1:0)-(x.s.sh>=20?1:0)||x.d-y.d);
+ const picks=[];for(const x of cand){if(x.d<60)continue;if(picks.every(p=>Math.hypot((p.m[1]-x.m[1])*kx,(p.m[0]-x.m[0])*ky)>300))picks.push(x);if(picks.length>=3)break}
+ return{seg:best,d:bd,cl:wndClass(best,w),near:picks.map(x=>({d:Math.round(x.d/10)*10,dir:dir8(brgTo(lat,lon,x.m[0],x.m[1])),sh:x.s.sh,sea:dir8(x.s.brg),lat:x.m[0],lon:x.m[1]}))};
+}
+const FROM8=['북','북동','동','남동','남','남서','서','북서'];
+const shelterTxt=sh=>sh>=60?'뒤가 산이나 높은 절벽이라 바람을 크게 막아 줘요':sh>=25?'뒤쪽 언덕이 바람을 꽤 막아 줘요':sh>=10?'뒤쪽 낮은 언덕이 바람을 조금 막아 줘요':'뒤가 평지라 막아 주는 것은 거의 없어요';
+function wndText(wn,r){
+ const w={deg:r.wind[1],ms:r.wind[2]};const from=FROM8[Math.round(((w.deg%360)+360)%360/45)%8];
+ const sea=dir8(wn.seg.brg),cl=wn.cl,sh=wn.seg.sh,calm=w.ms<3;
+ let t=`지금 ${from}쪽에서 ${w.ms}m/s로 불어요. 이 자리는 바다가 ${sea}쪽이에요. `;
+ if(calm)t+='바람이 약해서 어느 쪽이든 큰 차이는 없어요. ';
+ else if(cl===0){
+  const d=Math.abs(((w.deg-(wn.seg.brg+180))%360+540)%360-180);
+  t+=d<=50?'바람이 등 뒤(육지 쪽)에서 와서 낚싯대를 던지기 편해요. ':'바람이 비스듬히 오지만 뒤쪽 지형이 막아 줘서 편한 편이에요. ';
+ }else if(cl===1)t+='바람이 옆에서 불어 줄이 한쪽으로 쏠릴 수 있어요. ';
+ else t+='바람이 바다 쪽에서 정면으로 불어 와서 줄이 날리고 채비가 가까이로 밀려와요. 파도도 이쪽으로 들어오는 편이에요. ';
+ t+=shelterTxt(sh)+'. ';
+ if(!calm&&cl===0&&w.ms>=8)t+='그래도 바람이 세서 가벼운 채비나 짐이 바다 쪽으로 날리지 않게 조심하는 걸 추천해요. ';
+ return t;
 }
 // ---- 낚시터 지도 (카카오맵) ----
 // 지도 바탕·장소 검색: 카카오맵 JavaScript SDK. 키는 Actions가 data 브랜치 config.json에 넣어 줌(도메인 제한이 걸린 공개용 키).
@@ -1114,7 +1138,7 @@ function nextTide(r){
 }
 function mapInfo(){
  const el=$('#minfo');if(!el)return;
- $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(WND.on?' · 해안선: 해양수산부 1/25,000 연안정보도 · 지형 높이: AWS Terrain Tiles(SRTM 등) · 바람: 기상청 단기예보':'')+(DEP.on?' · 수심선·수심: 해양수산부 1/25,000 연안정보도(2011, 참고용)':'')+(MAP.showR?' · 인공어초: 해양수산부 어초정보(공공데이터포털)':'')+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
+ $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(WND.on?' · 해안선: © OpenStreetMap 기여자(Overture Maps) · 지형 높이: AWS Terrain Tiles(SRTM 등) · 바람: 기상청 단기예보':'')+(DEP.on?' · 수심선·수심: 해양수산부 1/25,000 연안정보도(2011, 참고용)':'')+(MAP.showR?' · 인공어초: 해양수산부 어초정보(공공데이터포털)':'')+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
  const s=MAP.sel;
  if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
  if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${z.kind==='출입통제'?'출입 통제':'낚시 '+esc(z.kind||'금지')}</span></div>
@@ -1138,8 +1162,8 @@ function mapInfo(){
  const basis=b?`<p class="sm mute" style="margin:8px 0 0">물때 기준: ${esc(b.p.tn)} 조석 지점${b.p.td?` (${b.p.td}km)`:''}${s.kind!=='place'?` · 날씨는 가까운 ${esc(b.p.n)}(${b.d.toFixed(1)}km) 기준`:''}</p>`:'';
  const dl=s.dep&&[2,4,6,10,20].filter(x=>s.dep[x]!=null&&s.dep[x]<1500);
  const dep=s.dep?`<div class="dnear"><b>고른 곳에서 수심선까지</b>${dl.length?`<div class="drow">${dl.map(x=>`<span><i style="background:${DCOL[x]}"></i>${x}m <b>${s.dep[x]<1000?Math.round(s.dep[x]/10)*10+'m':(s.dep[x]/1000).toFixed(1)+'km'}</b></span>`).join('')}</div><p class="sm mute" style="margin:4px 0 0">2011년 1/25,000 연안정보도 기준이라 ±25m쯤 틀릴 수 있어요. 참고용으로만 보는 걸 추천해요.</p>`:'<p class="sm mute" style="margin:4px 0 0">근처 수심선 자료가 없어요.</p>'}</div>`:'';
- const WTXT=['등 뒤에서 부는 바람이라 서 있기 편한 자리예요.','옆바람이 부는 자리예요.','바다 쪽에서 정면으로 바람이 들어오는 자리예요. 오늘은 다른 자리를 찾아보는 걸 추천해요.'];
- const wn=s.wnd&&s.wnd.cl!=null?`<div class="dnear"><b><span style="color:${WCOL[s.wnd.cl]}">●</span> 이 자리 바람</b><p class="sm" style="margin:4px 0 0">${WTXT[s.wnd.cl]} 바다는 ${dir8(s.wnd.seg.brg)}쪽이고${s.wnd.seg.sh>=20?`, 뒤쪽 지형이 ${s.wnd.seg.sh}m쯤 높아 바람을 막아 줘요`:''}. 지금 바람 ${esc(r?r.wind[0]:'')} ${r?r.wind[2]:''}m/s.${s.wnd.cl===0&&r&&r.wind[2]>=8?' 바람이 세서 가벼운 채비나 짐이 바다 쪽으로 날리지 않게 조심하는 걸 추천해요.':''}</p></div>`:'';
+ const wnN=s.wnd&&s.wnd.near&&s.wnd.near.length&&s.wnd.cl!==0?`<p class="sm" style="margin:8px 0 0"><b>바람 피하기 좋은 근처 자리</b></p>${s.wnd.near.map(x=>`<p class="sm" style="margin:2px 0 0">· ${x.dir}쪽으로 ${x.d>=1000?(x.d/1000).toFixed(1)+'km':x.d+'m'} · 바다는 ${x.sea}쪽, ${shelterTxt(x.sh)}</p>`).join('')}`:(s.wnd&&s.wnd.near&&s.wnd.near.length&&s.wnd.cl===0?`<p class="sm mute" style="margin:8px 0 0">같은 바람에도 더 막아 주는 자리: ${s.wnd.near.map(x=>`${x.dir}쪽 ${x.d>=1000?(x.d/1000).toFixed(1)+'km':x.d+'m'}`).join(', ')}</p>`:'');
+ const wn=s.wnd&&s.wnd.cl!=null&&r?`<div class="dnear"><b><span style="color:${WCOL[s.wnd.cl]}">●</span> ${['등 뒤 바람(편함)','옆바람','정면 바람'][s.wnd.cl]}</b><p class="sm" style="margin:4px 0 0">${wndText(s.wnd,r)}</p>${wnN}<p class="sm mute" style="margin:6px 0 0">해안선은 오픈스트리트맵, 뒤쪽 높이는 공개 지형 자료(약 20m 간격)로 계산한 참고용이에요. 방파제·갯바위 같은 작은 구조물은 반영하지 못해요.</p></div>`:'';
  el.innerHTML=`<div class="card">${head}${body}${wn}${dep}${basis}${b?`<div class="brow" style="margin-top:10px"><button class="btn" type="button" id="mHome">이 지역 홈으로</button><button class="btn ghost" type="button" id="mTide">상세 물때</button></div>`:''}</div>${zoneNote(s)}`;
 }
 function zoneNote(s){
