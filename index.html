@@ -218,6 +218,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .hs .xt.hi{fill:light-dark(#c8352f,#ff9d97)}.hs .xt.lo{fill:light-dark(#2461c4,#8db8ff)}
 .nd .hs .xt.hi,.nd .hs .xt.lo{fill:var(--ink)}
 .hs circle.hi{fill:var(--shi);stroke:#fff;stroke-width:1.5}.hs circle.lo{fill:var(--slo);stroke:#fff;stroke-width:1.5}
+.hs td.past,.hs th.past{opacity:.45}
+.hs .pastv{fill:var(--sbg);opacity:.55}
 .hs .nowl{stroke:var(--now,#d4a32a);stroke-width:1.6;stroke-dasharray:3 3}
 .hs .fl{fill:var(--fl,#0B3D91)}.hs .flt{fill:var(--flt,#d4a32a)}
 .view .hs .fl{fill:var(--sea2)}
@@ -818,10 +820,11 @@ function strip(r,o){
    return `<circle cx="${cx}" cy="${y}" r="4" class="${up?'hi':'lo'}"/>`+(o.labels?`<text x="${cx}" y="${up?y-8:y+16}" text-anchor="middle" class="xt ${up?'hi':'lo'}">${up?'▲':'▼'}${hm(x[0])} · ${x[2]}</text>`:'')}).join('');
   let nw='';
   if(showNow){const x=X(nowAbs),y=Y(T.at(nowAbs));nw=`<line x1="${x}" x2="${x}" y1="18" y2="${H}" class="nowl"/><g transform="translate(${x} ${y})"><rect x="-1.6" y="-17" width="3.2" height="10" rx="1.6" class="flt"/><circle r="6.5" class="fl"/><path d="M-6.5 0a6.5 6.5 0 0 0 13 0z" fill="#fff" opacity=".9"/></g>`}
-  svg=`<tr class="cv"><th>${o.labels?'':`<span class="rl">${IC.flow}물때</span>`}</th><td colspan="${N}"><svg width="${W}" height="${H}" style="width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 물 높이 곡선">${bg}<path d="${p}L${W} ${H}L0 ${H}Z" class="ar"/><path d="${p}" class="ln"/>${lab}${nw}</svg></td></tr>`;
+  const pastR=showNow?`<rect x="0" y="0" width="${X(nowAbs).toFixed(1)}" height="${H}" class="pastv"/>`:'';
+  svg=`<tr class="cv"><th>${o.labels?'':`<span class="rl">${IC.flow}물때</span>`}</th><td colspan="${N}"><svg width="${W}" height="${H}" style="width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 물 높이 곡선">${bg}<path d="${p}L${W} ${H}L0 ${H}Z" class="ar"/><path d="${p}" class="ln"/>${lab}${pastR}${nw}</svg></td></tr>`;
  }
  const cols=[];for(let i=0;i<N;i++){const hi=i*step,d=a+Math.floor(hi/24),h=hi%24,x=wxAt(r,d,h);x.tide=Math.round(T.hv(d*24+h));cols.push({d,h,x,i})}
- const cc=c=>`${c.h===0?'d0 ':''}${showNow&&c.i===nowI?'c':''}`;
+ const cc=c=>`${c.h===0?'d0 ':''}${showNow&&c.i===nowI?'c':''}${showNow&&c.i<nowI?'past':''}`;
  const head=`<tr class="hh"><th></th>${cols.map(c=>`<th class="${cc(c)}">${c.h===0?`<small>${dayOf(c.d).getDate()}일</small>`:''}${c.h}시</th>`).join('')}</tr>`;
  const body=o.rows.map(k=>`<tr><th><span class="rl">${IC[RL[k]]}${k}</span>${SUNIT[k]?`<small class="su">${SUNIT[k]}</small>`:''}</th>${cols.map(c=>`<td class="${cc(c)}"${SHEAT[k]?heat(...SHEAT[k](c.x)):''}>${SROW[k](c.x)}</td>`).join('')}</tr>`).join('');
  return `<div class="hs ${o.cls||''}" data-k="${o.k}" data-sync="${o.sync||o.k}" data-cw="${cw}" data-step="${step}" data-lw="${o.lw}" data-a="${a}" data-n="${N}" data-now="${showNow?nowI:-1}"><table style="width:${o.lw+W}px"><colgroup><col style="width:${o.lw}px"><col span="${N}" style="width:${cw}px"></colgroup><thead>${head}</thead><tbody>${svg}${body}</tbody></table></div>`;
@@ -838,10 +841,10 @@ function stripScrolled(el){
  const d=stripDay(el);if(d==null)return;
  if(el._d!==d){el._d=d;stripDayChanged(d,el)}
 }
-// 처음 그릴 때: 기억한 위치, 없으면 지금 시각이 왼쪽에서 조금 안쪽에 오게
+// 처음 그릴 때: 기억한 위치, 없으면 지금 시각 칸이 왼쪽 끝에 오게 (지난 시간은 왼쪽으로 밀면 흐리게 보임)
 function stripInit(root){
  (root||document).querySelectorAll('.hs').forEach(el=>{if(!el.clientWidth)return;const cw=+el.dataset.cw,a=+el.dataset.a,g=el.dataset.sync,nw=+el.dataset.now,st=+el.dataset.step||1;
-  const pos=SPOS[g]!=null?SPOS[g]:(nw>=0?(nw-1)*st+a*24:0);el.scrollLeft=(pos-a*24)/st*cw;el._d=undefined;stripScrolled(el)});
+  const pos=SPOS[g]!=null?SPOS[g]:(nw>=0?nw*st+a*24:0);el.scrollLeft=(pos-a*24)/st*cw;el._d=undefined;stripScrolled(el)});
 }
 document.addEventListener('scroll',e=>{const el=e.target;if(el.classList&&el.classList.contains('hs'))stripScrolled(el)},true);
 
