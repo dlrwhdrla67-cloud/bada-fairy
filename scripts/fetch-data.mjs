@@ -3,14 +3,15 @@
 // 결과는 저장소의 data 브랜치에 기록 없이 덮어써서 저장소가 커지지 않게 합니다.
 //   meta.json        : 갱신 시각, 음력, 수집 결과
 //   obs.json         : 관측소별 최신 수온
-//   tide/<지점>.json : 어제~모레 만조·간조, 일출·일몰·월출 (하루 한 번)
-//   wx/<격자>.json   : 기상청 단기예보 시간별 값 (발표 때마다, 3시간 간격)
+//   tide/<지점>.json : 어제~모레 만조·간조, 1시간 간격 물 높이, 일출·일몰·월출 (하루 한 번)
+//   wx/<격자>.json   : 기상청 단기예보 1시간 값, 어제~모레 (발표 때마다, 3시간 간격. 지난 시각 값은 남겨 둠)
 // 키는 GitHub Secrets 에서 환경변수로만 받고, 파일이나 로그에는 절대 남기지 않습니다.
 //
 //   DATA_GO_KR_KEY : 공공데이터포털 일반 인증키(Decoding)
 //
 // 받은 데이터 (모두 원출처 공공 API, 이용허락 "저작자표시")
 //   - 국립해양조사원 조석예보(고, 저조)     : 만조·간조 시각과 높이 (오늘 앞뒤 며칠)
+//   - 국립해양조사원 조석예보(시계열)       : 1시간마다 물 높이 (data.go.kr 15156022, 활용신청 필요. 없으면 앱이 만조·간조로 계산)
 //   - 국립해양조사원 조위관측소 최신 관측   : 수온
 //   - 기상청 단기예보                        : 기온, 하늘, 강수확률, 바람, 파고 (시간별)
 //   - 한국천문연구원 출몰시각 / 음양력      : 일출·일몰, 음력 날짜
@@ -116,6 +117,28 @@ async function tides(code) {
   return days;
 }
 
+// ---------- 1-1. 해양조사원 조석예보 (시계열, 1시간 간격) ----------
+// 실패가 계속되면(활용신청 전 등) 이번 실행에선 더 부르지 않음
+let tsFails = 0;
+async function tideHours(code) {
+  const out = {};
+  for (const off of [-1, 0, 1, 2]) {
+    const d = ymd(addDays(now, off));
+    const { items } = await call('https://apis.data.go.kr/1192136/tideFcstTime/GetTideFcstTimeApiService',
+      { obsCode: code, reqDate: d, min: 60, type: 'json', pageNo: 1, numOfRows: 50, exclude: 'lot,lat' });
+    const hrs = Array(24).fill(null);
+    for (const x of items) {
+      const dt = String(x.predcDt || '').replace(/\D/g, ''); // yyyyMMddHHmm(ss)
+      if (dt.slice(0, 8) !== d || dt.slice(10, 12) !== '00') continue;
+      const v = num(x.tdlvHgt);
+      if (v !== null) hrs[+dt.slice(8, 10)] = Math.round(v);
+    }
+    if (hrs.filter(v => v !== null).length < 20) throw new Error(`${d} 시간별 값 부족 (${items.length}개)`);
+    out[off] = hrs;
+  }
+  return out;
+}
+
 // ---------- 2. 해양조사원 조위관측소 최신 관측 (수온) ----------
 async function seaObs(code) {
   const { items } = await call('https://apis.data.go.kr/1192136/dtRecent/GetDTRecentApiService',
@@ -215,8 +238,14 @@ if (meta.date !== today || !meta.lunar) {
 const tideCodes = [...new Set(use.map(p => p.t))];
 await pool('조석·출몰', tideCodes, CONC, async code => {
   const f = `tide/${code}.json`, old = await rd(f, {});
-  if (old.date === today && old.days?.['0']?.length) return;
-  const st = stationBy[code], o = { date: today, name: st?.name || code, days: old.date === today ? old.days : null, sun: old.date === today ? old.sun : null };
+  const same = old.date === today && old.days?.['0']?.length;
+  if (same && (old.hr || old.hrTry === today || tsFails >= 5)) return;
+  const st = stationBy[code], o = { date: today, name: st?.name || code, days: same ? old.days : null, sun: same ? old.sun : null };
+  if (tsFails < 5) {
+    try { const h = await tideHours(code); o.hr = { '-1': h[-1], '0': h[0], '1': h[1], '2': h[2] }; tsFails = 0; note('해양조사원 조석예보(시계열)', code); }
+    catch (e) { o.hrTry = today; tsFails++; note('해양조사원 조석예보(시계열)', code, e); }
+  }
+  if (same) { await wr(f, o); return; }
   try { const t = await tides(code); o.days = { '-1': t[-1], '0': t[0], '1': t[1], '2': t[2] }; note('해양조사원 조석예보', code); }
   catch (e) { note('해양조사원 조석예보', code, e); }
   try {
@@ -243,7 +272,7 @@ await wr('obs.json', obs);
 // 3) 기상청 단기예보 (새 발표가 나왔을 때만, 격자별)
 const b = baseTime(), bkey = b.base_date + b.base_time;
 const grids = [...new Set(use.map(p => p.g))];
-const tom = ymd(addDays(now, 1));
+const yday = ymd(addDays(now, -1)), last = ymd(addDays(now, 2));
 await pool('기상청 예보', grids, CONC, async g => {
   const f = `wx/${g}.json`, old = await rd(f, {});
   if (old.b === bkey) return;
@@ -251,8 +280,13 @@ await pool('기상청 예보', grids, CONC, async g => {
     const [nx, ny] = g.split('_').map(Number);
     const w = await weather(nx, ny, b);
     // [날짜, 시, 기온, 풍속, 풍향, 파고, 강수확률, 강수량, 하늘]
-    const hours = w.hours.filter(h => h.date === today || h.date === tom).map(h => [h.date, h.h, h.t, h.ms, h.deg, h.wave, h.pop, h.pcp, h.sky]);
-    await wr(f, { b: bkey, tmn: w.tmn, tmx: w.tmx, d: today, h: hours });
+    const hours = w.hours.filter(h => h.date >= today && h.date <= last).map(h => [h.date, h.h, h.t, h.ms, h.deg, h.wave, h.pop, h.pcp, h.sky]);
+    // 새 발표에는 이미 지난 시각이 없으니, 지난번 파일의 어제·오늘 지난 시각 값을 남겨서 하루 24시간을 채움
+    const have = new Set(hours.map(h => h[0] + h[1]));
+    const kept = (old.h || []).filter(h => h[0] >= yday && h[0] <= last && !have.has(h[0] + h[1]));
+    const all = [...kept, ...hours].sort((a, b) => (a[0] + String(a[1]).padStart(2, '0')).localeCompare(b[0] + String(b[1]).padStart(2, '0')));
+    const keepT = old.d === today; // 최저·최고 기온은 오늘 첫 발표(02시)에만 들어 있어 지난 값을 이어 씀
+    await wr(f, { b: bkey, tmn: w.tmn ?? (keepT ? old.tmn : null), tmx: w.tmx ?? (keepT ? old.tmx : null), d: today, h: all });
     note('기상청 단기예보', g);
   } catch (e) { note('기상청 단기예보', g, e); }
 });
