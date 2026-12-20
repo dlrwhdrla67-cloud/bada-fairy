@@ -198,6 +198,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .view .hs tbody th,.view .hs thead th:first-child{padding:6px 1px;text-align:center;font-size:11px;box-shadow:2px 0 4px -3px rgba(10,40,90,.3)}
 .view .hs .rl{flex-direction:column;justify-content:center;gap:1px;font-size:11px;line-height:1.15;white-space:normal}
 .view .hs .su{padding-left:0;text-align:center;font-size:10px}.hs .su{display:block;font-size:10.5px;padding-left:18px;line-height:1.1;opacity:.85}
+.stp{display:flex;align-items:center;gap:6px;margin:10px 0 0;justify-content:flex-end}
+.stp span{font-size:12.5px;color:var(--mute);margin-right:2px}
+.stp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:36px;font-weight:700;font-size:13.5px}
+.stp button[aria-pressed=true]{background:var(--deep,#0a3d7a);border-color:transparent;color:var(--bg,#fff)}
 .hs td.d0,.hs th.d0{box-shadow:inset 2px 0 0 var(--mute)}
 :is(.nd,.view) .hs .c{background:var(--scur);font-weight:700;color:var(--ink)}
 .hs td svg.i{width:18px;height:18px;display:block;margin:0 auto 1px;color:var(--sln)}
@@ -777,6 +781,10 @@ function wxAt(r,dd,h){
 }
 const dayOf=dd=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd);
 const dTxt=dd=>{const d=dayOf(dd);return `${dd===0?'오늘 ':dd===1?'내일 ':dd===-1?'어제 ':dd===2?'모레 ':''}${d.getMonth()+1}.${d.getDate()} (${WD[d.getDay()]})`};
+// 표 보기 간격: 3시간(기본) / 1시간. 폰에 기억
+let STEP=3;try{if(localStorage.getItem('bf_step')==='1')STEP=1}catch{}
+const stepBar=()=>`<div class="stp" role="group" aria-label="표 보기 간격"><span>보기 간격</span><button type="button" data-step="3" aria-pressed="${STEP===3}">3시간</button><button type="button" data-step="1" aria-pressed="${STEP===1}">1시간</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b)return;const v=+b.dataset.step;if(v===STEP)return;STEP=v;try{localStorage.setItem('bf_step',v===1?'1':'3')}catch{}renderAll()});
 // 표 한 줄씩 그리기
 const SROW={
  날씨:x=>`<span class="ico ${x.sky==='맑음'?'sunny':''}">${wic(x)}</span>${x.sky}`,
@@ -791,9 +799,9 @@ const SUNIT={기온:'°',바람:'m/s',파고:'m',물높이:'cm',수온:'°',강�
 const SHEAT={바람:x=>[+x.ms,8],파고:x=>[+x.wave,1.5],강수:x=>[+x.rn,1]};
 // o: {k:이름, sync:같이 움직일 묶음, cw:칸 너비, lw:이름 칸 너비, H:곡선 높이(0이면 곡선 없음), labels:만조·간조 글자, rows:[...], cls}
 function strip(r,o){
- const T=tline(r),cw=o.cw,N=T.n,W=N*cw,a=T.a,nowAbs=now.getHours()*60+now.getMinutes();
- const X=m=>(m-a*1440)/60*cw; // 칸 하나 = 그 시각부터 한 시간 (칸 왼쪽 끝이 h:00)
- const showNow=a<=0&&T.b>=0,nowI=-a*24+now.getHours();
+ const T=tline(r),step=STEP,cw=step===1?o.cw:Math.round(o.cw*1.45),N=T.n/step,W=N*cw,a=T.a,nowAbs=now.getHours()*60+now.getMinutes();
+ const X=m=>(m-a*1440)/(60*step)*cw; // 칸 하나 = 그 시각부터 step시간 (칸 왼쪽 끝이 h:00)
+ const showNow=a<=0&&T.b>=0,nowI=Math.floor((-a*24+now.getHours())/step);
  let svg='';
  if(o.H){
   const H=o.H,top=o.labels?44:26,bot=H-6;
@@ -801,7 +809,7 @@ function strip(r,o){
   let p='';for(let m=a*1440;m<=(T.b+1)*1440;m+=10)p+=(p?'L':'M')+X(m).toFixed(1)+' '+Y(T.at(m)).toFixed(1);
   let bg='';
   for(let d=T.a;d<=T.b;d++){
-   const sd=r.live&&r.live.sunDays&&r.live.sunDays[String(d)],sr=sd?tm(sd[0]):tm(r.sun[0]),ss=sd?tm(sd[1]):tm(r.sun[1]),x0=X(d*1440),x1=x0+24*cw;
+   const sd=r.live&&r.live.sunDays&&r.live.sunDays[String(d)],sr=sd?tm(sd[0]):tm(r.sun[0]),ss=sd?tm(sd[1]):tm(r.sun[1]),x0=X(d*1440),x1=x0+24/step*cw;
    bg+=`<rect x="${x0}" y="0" width="${X(d*1440+sr)-x0}" height="${H}" class="nt"/><rect x="${X(d*1440+ss)}" y="0" width="${x1-X(d*1440+ss)}" height="${H}" class="nt"/>`;
    if(d>T.a)bg+=`<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" class="mid"/>`;
    bg+=`<text x="${x0+6}" y="15" class="dt${d===0?' gd':''}">${dTxt(d)}</text>`;
@@ -812,28 +820,28 @@ function strip(r,o){
   if(showNow){const x=X(nowAbs),y=Y(T.at(nowAbs));nw=`<line x1="${x}" x2="${x}" y1="18" y2="${H}" class="nowl"/><g transform="translate(${x} ${y})"><rect x="-1.6" y="-17" width="3.2" height="10" rx="1.6" class="flt"/><circle r="6.5" class="fl"/><path d="M-6.5 0a6.5 6.5 0 0 0 13 0z" fill="#fff" opacity=".9"/></g>`}
   svg=`<tr class="cv"><th>${o.labels?'':`<span class="rl">${IC.flow}물때</span>`}</th><td colspan="${N}"><svg width="${W}" height="${H}" style="width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 물 높이 곡선">${bg}<path d="${p}L${W} ${H}L0 ${H}Z" class="ar"/><path d="${p}" class="ln"/>${lab}${nw}</svg></td></tr>`;
  }
- const cols=[];for(let i=0;i<N;i++){const d=a+Math.floor(i/24),h=i%24,x=wxAt(r,d,h);x.tide=Math.round(T.hv(d*24+h));cols.push({d,h,x,i})}
+ const cols=[];for(let i=0;i<N;i++){const hi=i*step,d=a+Math.floor(hi/24),h=hi%24,x=wxAt(r,d,h);x.tide=Math.round(T.hv(d*24+h));cols.push({d,h,x,i})}
  const cc=c=>`${c.h===0?'d0 ':''}${showNow&&c.i===nowI?'c':''}`;
  const head=`<tr class="hh"><th></th>${cols.map(c=>`<th class="${cc(c)}">${c.h===0?`<small>${dayOf(c.d).getDate()}일</small>`:''}${c.h}시</th>`).join('')}</tr>`;
  const body=o.rows.map(k=>`<tr><th><span class="rl">${IC[RL[k]]}${k}</span>${SUNIT[k]?`<small class="su">${SUNIT[k]}</small>`:''}</th>${cols.map(c=>`<td class="${cc(c)}"${SHEAT[k]?heat(...SHEAT[k](c.x)):''}>${SROW[k](c.x)}</td>`).join('')}</tr>`).join('');
- return `<div class="hs ${o.cls||''}" data-k="${o.k}" data-sync="${o.sync||o.k}" data-cw="${cw}" data-lw="${o.lw}" data-a="${a}" data-n="${N}" data-now="${showNow?nowI:-1}"><table style="width:${o.lw+W}px"><colgroup><col style="width:${o.lw}px"><col span="${N}" style="width:${cw}px"></colgroup><thead>${head}</thead><tbody>${svg}${body}</tbody></table></div>`;
+ return `<div class="hs ${o.cls||''}" data-k="${o.k}" data-sync="${o.sync||o.k}" data-cw="${cw}" data-step="${step}" data-lw="${o.lw}" data-a="${a}" data-n="${N}" data-now="${showNow?nowI:-1}"><table style="width:${o.lw+W}px"><colgroup><col style="width:${o.lw}px"><col span="${N}" style="width:${cw}px"></colgroup><thead>${head}</thead><tbody>${svg}${body}</tbody></table></div>`;
 }
 // 옆으로 민 위치 기억(같은 묶음끼리 같이 움직임). 값 = 화면 왼쪽 끝에 보이는 칸 번호(어제 0시 = 0이 아니라 오늘 0시 = 0 기준 절대 시)
 const SPOS={};
 function stripDay(el){const cw=+el.dataset.cw,lw=+el.dataset.lw,a=+el.dataset.a,n=+el.dataset.n,vis=el.clientWidth-lw;if(vis<=0)return null;
- const i=Math.max(0,Math.min(n-1,Math.floor((el.scrollLeft+vis/2)/cw)));return a+Math.floor(i/24)}
+ const per=24/(+el.dataset.step||1),i=Math.max(0,Math.min(n-1,Math.floor((el.scrollLeft+vis/2)/cw)));return a+Math.floor(i/per)}
 function stripScrolled(el){
  const cw=+el.dataset.cw,a=+el.dataset.a,g=el.dataset.sync;
  if(!el.clientWidth)return;
- SPOS[g]=el.scrollLeft/cw+a*24;
+ SPOS[g]=el.scrollLeft/cw*(+el.dataset.step||1)+a*24; // 왼쪽 끝 위치를 '시' 단위로 기억(3시간↔1시간을 바꿔도 같은 시각)
  document.querySelectorAll(`.hs[data-sync="${g}"]`).forEach(o=>{if(o!==el&&o.clientWidth&&Math.abs(o.scrollLeft-el.scrollLeft)>1)o.scrollLeft=el.scrollLeft});
  const d=stripDay(el);if(d==null)return;
  if(el._d!==d){el._d=d;stripDayChanged(d,el)}
 }
 // 처음 그릴 때: 기억한 위치, 없으면 지금 시각이 왼쪽에서 조금 안쪽에 오게
 function stripInit(root){
- (root||document).querySelectorAll('.hs').forEach(el=>{if(!el.clientWidth)return;const cw=+el.dataset.cw,a=+el.dataset.a,g=el.dataset.sync,nw=+el.dataset.now;
-  const pos=SPOS[g]!=null?SPOS[g]:(nw>=0?nw+a*24-1:0);el.scrollLeft=(pos-a*24)*cw;el._d=undefined;stripScrolled(el)});
+ (root||document).querySelectorAll('.hs').forEach(el=>{if(!el.clientWidth)return;const cw=+el.dataset.cw,a=+el.dataset.a,g=el.dataset.sync,nw=+el.dataset.now,st=+el.dataset.step||1;
+  const pos=SPOS[g]!=null?SPOS[g]:(nw>=0?(nw-1)*st+a*24:0);el.scrollLeft=(pos-a*24)/st*cw;el._d=undefined;stripScrolled(el)});
 }
 document.addEventListener('scroll',e=>{const el=e.target;if(el.classList&&el.classList.contains('hs'))stripScrolled(el)},true);
 
@@ -882,6 +890,7 @@ function renderHome(){
   <div class="mrow"><span class="mul2"><button type="button" class="tlink" data-term="mulddae">${MUL[mi]}</button></span><span class="sm mute">음력 ${lunar(now)}일 · ${state}</span></div>
   <div class="dl1" data-h="vhD">${PART.vhD(r,0)}</div>
   <div class="ext4" data-h="vhX">${PART.vhX(r,0)}</div>
+  ${stepBar()}
   ${strip(r,{k:'vh1',sync:'vh',cw:44,lw:46,H:100,rows:['물높이']})}
   <div class="mini3"><div><span><button type="button" class="tlink" data-term="yusok">최강 유속</button></span><b>${r.cur[0]}</b></div><div><span><button type="button" class="tlink" data-term="deulmul">창조(들물)</button></span><b>${r.cur[1]}</b></div><div><span><button type="button" class="tlink" data-term="nalmul">낙조(날물)</button></span><b>${r.cur[2]}</b></div></div>
   ${r.live&&r.live.tideStation?`<p class="sm mute" style="margin:8px 0 0">물때 기준: 해양조사원 <b>${esc(r.live.tideStation)}</b> 예보 지점${r.live.tideDist>=1?` (여기서 ${r.live.tideDist}km)`:''}${r.live.tideDist>15?' · 거리가 있어 시각이 조금 다를 수 있어요':''}</p>`:''}
@@ -891,8 +900,9 @@ function renderHome(){
  <div class="card">
   <div class="sh"><h3>바다 날씨</h3><span>기상청 · 해양조사원</span></div>
   <div class="dl1" data-h="vhW">${PART.vhW(r,0)}</div>
+  ${stepBar()}
   ${strip(r,{k:'vh2',sync:'vh',cw:44,lw:46,H:0,rows:['날씨','기온','바람','파고','수온','강수']})}
-  <p class="shint">표를 옆으로 밀면 1시간씩 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 물때 표도 같이 움직여요.</p>
+  <p class="shint">표를 옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 물때 표도 같이 움직여요. 위 버튼으로 3시간·1시간 간격을 바꿔요.</p>
   <p class="sm mute" style="margin:6px 0 0">바람 화살표는 바람이 불어가는 방향 · 노란 칸이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측${r.live.obsDist>3?`(여기서 약 ${Math.round(r.live.obsDist)}km 떨어진 곳)`:''}`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
 
@@ -1316,8 +1326,9 @@ function renderTide(){
  $('#v-tide').innerHTML=`
  <div class="dhd" data-h="vtD">${PART.vtD(r,0)}</div>
  <p class="note" style="text-align:center">${esc(r.name)} · ${upLabel()}</p>
+ ${stepBar()}
  ${strip(r,{k:'vt',cw:44,lw:46,H:160,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
- <p class="shint">곡선과 표를 옆으로 밀면 1시간씩 넘어가고, 밤 12시를 지나면 다음 날로 이어져요.</p>
+ <p class="shint">곡선과 표를 옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 버튼으로 3시간·1시간 간격을 바꿔요.</p>
  <p class="sm mute">붉은 칸은 낚시하기 힘든 시간(바람 8m/s·파고 1.5m·비 1mm 이상) · 금색 점선은 지금 시각, 회색 바탕은 밤 · 곡선의 빨간 점은 만조, 파란 점은 간조 · 바람 화살표는 바람이 불어가는 방향${r.live&&r.live.tideHr?' · 물 높이는 해양조사원 1시간 예보값':' · 물 높이는 만조·간조 사이를 계산한 값'}</p>
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
  stripInit($('#v-tide'));
