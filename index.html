@@ -738,6 +738,7 @@ $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');
 const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
 const kmD=(a,b)=>{const R1=Math.PI/180,x=(b.lon-a.lon)*R1*Math.cos((a.lat+b.lat)/2*R1),y=(b.lat-a.lat)*R1;return Math.sqrt(x*x+y*y)*6371};
 const nearestPlace=pt=>{let best=null,bd=1e9;for(const p of PLACES){const d=kmD(pt,p);if(d<bd){bd=d;best=p}}return best&&{p:best,d:bd}};
+const REEF_SVG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><rect x="3" y="3" width="12" height="12" rx="2" fill="#d9940c" stroke="#fff" stroke-width="2" transform="rotate(45 9 9)"/></svg>');
 const mapPinSvg=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 33s11-10.3 11-19A11 11 0 0 0 2 14c0 8.7 11 19 11 19z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13.5" r="4.2" fill="#fff"/></svg>`);
 function renderMap(){
  if(!$('#kmap')){
@@ -745,7 +746,7 @@ function renderMap(){
   <form class="msrch" id="mform" role="search"><input id="mq" type="search" placeholder="항·방파제·섬 이름 찾기" autocomplete="off" aria-label="낚시터 찾기"><button type="submit">찾기</button></form>
   <div id="mres"></div>
   <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div></div>
-  <div class="chips" id="mlay"><button type="button" class="chip" data-lay="z" aria-pressed="true">낚시 금지·제한 구역</button></div>
+  <div class="chips" id="mlay"><button type="button" class="chip" data-lay="z" aria-pressed="true">낚시 금지·제한 구역</button><button type="button" class="chip" data-lay="r" aria-pressed="false">인공어초</button></div>
   <div id="minfo"></div>
   <p class="note" id="msrc"></p>
   <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
@@ -753,7 +754,7 @@ function renderMap(){
  mapInfo();
 }
 async function mapBoot(){
- const [cfg,z]=await Promise.all([gj(RAW+'config.json').catch(()=>null),gj('data/fishing-zones.json').catch(()=>null)]);
+ const [cfg,z,rf]=await Promise.all([gj(RAW+'config.json').catch(()=>null),gj('data/fishing-zones.json').catch(()=>null),gj('data/reefs.json').catch(()=>null)]);MAP.reefs=(rf&&rf.reefs)||[];
  MAP.zones=(z&&z.zones)||[];MAP.zsrc=(z&&z.sources)||[];MAP.cov=((z&&z.covered)||[]).map(x=>{const[a,...b]=x.split(' ');return `${a} ${short(b.join(' '))}`});
  const key=cfg&&cfg.kakaoJs;
  if(!key){mapFail('지도 키가 아직 준비되지 않았어요. 조금 뒤에 다시 열어 보세요.');return}
@@ -775,6 +776,10 @@ function mapInit(){
  const img=new K.MarkerImage(mapPinSvg('#1E5AA8'),new K.Size(26,34),{offset:new K.Point(13,33)});
  MAP.cl.addMarkers(PLACES.map(p=>{const m=new K.Marker({position:new K.LatLng(p.lat,p.lon),image:img,title:p.n});K.event.addListener(m,'click',()=>mapSelect({kind:'place',p}));return m}));
  drawZones();
+ MAP.rcl=new K.MarkerClusterer({averageCenter:true,minLevel:8,gridSize:60,styles:[{width:'34px',height:'34px',background:'rgba(217,148,12,.9)',color:'#fff',borderRadius:'17px',textAlign:'center',lineHeight:'34px',fontWeight:'700',fontSize:'12px'}]});
+ const rimg=new K.MarkerImage(REEF_SVG,new K.Size(18,18),{offset:new K.Point(9,9)});
+ MAP.rcl.addMarkers(MAP.reefs.map(([la,lo,d])=>{const m=new K.Marker({position:new K.LatLng(la,lo),image:rimg,title:'인공어초'+(d!=null?` 수심 ${d}m`:'')});K.event.addListener(m,'click',()=>mapSelect({kind:'reef',lat:la,lon:lo,depth:d}));return m}));
+ if(MAP.showR)MAP.rcl.setMap(MAP.map);
  $('#kmsg').hidden=true;
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
  setTimeout(()=>MAP.map.relayout());
@@ -794,6 +799,7 @@ const zoneNear=(pt,km)=>MAP.zones.map(z=>({z,d:kmD(pt,z)})).filter(x=>x.d<=km).s
 async function mapSelect(s,quiet){
  if(s.kind==='place'){s.lat=s.p.lat;s.lon=s.p.lon;s.name=s.p.n;s.base={p:s.p,d:0}}
  else if(s.kind==='kakao'){s.base=nearestPlace(s)}
+ else if(s.kind==='reef'){s.name='인공어초';s.base=nearestPlace(s)}
  else{s.lat=s.z.lat;s.lon=s.z.lon;s.name=s.z.n;s.base=nearestPlace(s)}
  MAP.sel=s;
  if(MAP.map){
@@ -814,7 +820,7 @@ function nextTide(r){
 }
 function mapInfo(){
  const el=$('#minfo');if(!el)return;
- $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
+ $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(MAP.showR?' · 인공어초: 해양수산부 어초정보(공공데이터포털)':'')+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
  const s=MAP.sel;
  if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
  if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${z.kind==='출입통제'?'출입 통제':'낚시 '+esc(z.kind||'금지')}</span></div>
@@ -823,7 +829,7 @@ function mapInfo(){
   <p class="sm" style="margin:8px 0 0">${z.poly?'전자해도에 실린 경계예요.':'원은 가까운 항·방파제·마을을 기준으로 한 대략적인 위치예요.'}${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
  const b=s.base,r=b&&R[b.p.id],live=r&&r.live;
  const head=`<div class="hrow"><h3 style="margin:0">${esc(s.name)}</h3>${s.kind==='kakao'&&s.url?`<a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}</div>
-  <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):`${b.p.sido} ${b.p.sgg}`)}</div>`;
+  <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):s.kind==='reef'?`어초 수심 ${s.depth!=null?s.depth+'m':'정보 없음'} · ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`:`${b.p.sido} ${b.p.sgg}`)}</div>`;
  let body;
  if(!b)body='<p class="sm">가까운 바다 지점을 찾지 못했어요.</p>';
  else if(!r||r.loading&&!live)body='<p class="sm mute">물때·날씨 불러오는 중…</p>';
@@ -870,7 +876,7 @@ $('#v-map').addEventListener('click',e=>{
  const a=e.target.closest('[data-mp]');if(a){$('#mres').innerHTML='';mapSelect({kind:'place',p:PBY[a.dataset.mp]});return}
  const k=e.target.closest('[data-mk]');if(k){const x=MAP.kres[+k.dataset.mk];$('#mres').innerHTML='';mapSelect({kind:'kakao',lat:x.lat,lon:x.lon,name:x.place_name,addr:x.road_address_name||x.address_name,url:x.place_url});return}
  const zi=e.target.closest('[data-zi]');if(zi){mapSelect({kind:'zone',z:MAP.zones[+zi.dataset.zi]});return}
- const l=e.target.closest('[data-lay]');if(l){MAP.showZ=!MAP.showZ;l.setAttribute('aria-pressed',MAP.showZ);drawZones();return}
+ const l=e.target.closest('[data-lay]');if(l){if(l.dataset.lay==='z'){MAP.showZ=!MAP.showZ;l.setAttribute('aria-pressed',MAP.showZ);drawZones()}else{MAP.showR=!MAP.showR;l.setAttribute('aria-pressed',MAP.showR);if(MAP.rcl)MAP.rcl.setMap(MAP.showR?MAP.map:null);if(MAP.showR&&MAP.map&&MAP.map.getLevel()>10)MAP.map.setLevel(10);mapInfo()}return}
  if(e.target.id==='mHome'||e.target.id==='mTide'){const b=MAP.sel&&MAP.sel.base;if(b){const t=e.target.id==='mHome'?'home':'tide';pick(b.p.id);go(t)}}
 });
 
