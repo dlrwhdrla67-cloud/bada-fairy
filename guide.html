@@ -49,7 +49,7 @@ h2{font-size:24px;line-height:1.2;margin:22px 0 4px;color:var(--deep)}
 .chev{flex:none;transition:transform .2s;color:var(--mute)}
 .open .chev{transform:rotate(90deg)}
 .body{display:none;margin-top:12px}.open .body{display:block}
-.steps{display:flex;align-items:flex-start;scrollbar-width:none;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}
+.steps{display:flex;align-items:flex-start;width:100%;min-width:0;overscroll-behavior-x:contain;scrollbar-width:none;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}
 .step{flex:0 0 100%;scroll-snap-align:start;background:var(--bg);border-radius:16px;padding:12px;border:1px solid var(--line)}
 .step svg{width:100%;height:auto;display:block;background:var(--sky);border-radius:12px}
 .step .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--deep);color:var(--on);font-weight:700;font-size:15px;margin-right:8px;flex:none}
@@ -57,6 +57,7 @@ h2{font-size:24px;line-height:1.2;margin:22px 0 4px;color:var(--deep)}
 .pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
 .pager button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:20px}
 .pager span{color:var(--mute);font-size:15px}
+.pager button:disabled{opacity:.35}
 .warn{font-size:15px;color:var(--warn);margin:10px 0 0}
 .video{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;color:var(--mute);font-size:15px}
 .video svg{flex:none}
@@ -196,7 +197,7 @@ const videoSlot = `<div class="video"><svg width="34" height="24" viewBox="0 0 3
 
 function stepsBlock(id, items) {
   return `<div class="steps" id="s-${id}" tabindex="0">${items.map((it, i) => `<div class="step">${svg(ART[id][i] || '')}<p><span class="n">${i + 1}</span><span>${it}</span></p></div>`).join('')}</div>
-  <div class="pager"><button type="button" data-prev="${id}" aria-label="이전 단계">‹</button><span id="c-${id}">1 / ${items.length}</span><button type="button" data-next="${id}" aria-label="다음 단계">›</button></div>`;
+  <div class="pager"><button type="button" data-prev="${id}" aria-label="이전 단계" disabled>‹</button><span id="c-${id}">1 / ${items.length}</span><button type="button" data-next="${id}" aria-label="다음 단계">›</button></div>`;
 }
 function knotCard(k) {
   return `<article class="card knot" id="k-${k.id}"><button class="head" type="button" data-toggle="k-${k.id}" aria-expanded="false">
@@ -252,12 +253,32 @@ function show(v) {
   if (!V[v]) v = 'hook';
   $('#view').innerHTML = V[v]();
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
-  document.querySelectorAll('.steps').forEach(el => el.addEventListener('scroll', () => {
-    const id = el.id.slice(2), i = Math.round(el.scrollLeft / el.clientWidth);
-    $('#c-' + id).textContent = `${i + 1} / ${el.children.length}`;
-  }, { passive: true }));
+  IDX = {};
+  document.querySelectorAll('.steps').forEach(el => {
+    let t = 0;
+    el.addEventListener('scroll', () => {
+      // 손가락으로 밀었을 때: 멈춘 뒤 가장 가까운 단계로 번호 맞추기 (버튼으로 넘길 땐 번호를 먼저 정해 둠)
+      clearTimeout(t); t = setTimeout(() => setIdx(el.id.slice(2), nearest(el)), 120);
+    }, { passive: true });
+  });
 }
-const go = (id, d) => { const el = $('#s-' + id); el.scrollBy({ left: d * el.clientWidth, behavior: 'smooth' }); };
+// 단계 넘기기: 지금 몇 번째인지 기억하고 1 ~ 마지막 단계 사이로만 움직임
+let IDX = {};
+const stepX = (el, i) => el.children[i].offsetLeft - el.children[0].offsetLeft;
+const nearest = el => { let b = 0, bd = Infinity; for (let i = 0; i < el.children.length; i++) { const d = Math.abs(stepX(el, i) - el.scrollLeft); if (d < bd) { bd = d; b = i; } } return b; };
+function setIdx(id, i) {
+  const el = $('#s-' + id); if (!el) return 0;
+  const n = el.children.length; i = Math.max(0, Math.min(n - 1, i | 0)); IDX[id] = i;
+  $('#c-' + id).textContent = `${i + 1} / ${n}`;
+  const pv = document.querySelector(`[data-prev="${id}"]`), nx = document.querySelector(`[data-next="${id}"]`);
+  if (pv) pv.disabled = i === 0; if (nx) nx.disabled = i === n - 1;
+  return i;
+}
+const go = (id, d) => {
+  const el = $('#s-' + id); if (!el) return;
+  const i = setIdx(id, (IDX[id] ?? nearest(el)) + d);
+  el.scrollTo({ left: stepX(el, i), behavior: 'smooth' });
+};
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('#sheet')) closeFish(); return; }
