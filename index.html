@@ -291,6 +291,19 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 13px;font-size:14px;min-height:38px}
 .chip[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.msrch{display:flex;gap:8px;margin-bottom:8px}
+.msrch input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.msrch button{border:0;background:var(--sea);color:var(--bg);font:inherit;font-weight:700;border-radius:12px;padding:0 16px;min-height:44px}
+.mres{margin-bottom:8px}
+.kmapw{position:relative;border-radius:18px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
+.kmap{width:100%;height:340px;background:var(--tint)}
+.kmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:14px;color:var(--mute);background:var(--tint)}
+.kmsg[hidden]{display:none}
+.mstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.mstat div{background:var(--tint);border-radius:12px;padding:8px 6px;text-align:center}
+.mstat span{display:block;font-size:12px;color:var(--mute)}
+.mstat b{display:block;font-size:15px;color:var(--sea);margin-top:2px}
+.brow .btn+.btn{margin-left:8px}
 .mapbox{border-radius:18px;overflow:hidden;margin-bottom:10px;position:relative}
 .mapbox svg{display:block;width:100%;height:auto}
 .mapbox text{font:700 12.5px 'Noto Sans KR',sans-serif}
@@ -709,45 +722,146 @@ function renderHome(){
 }
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
 
+// ---- 낚시터 지도 (카카오맵) ----
+// 지도 바탕·장소 검색: 카카오맵 JavaScript SDK. 키는 Actions가 data 브랜치 config.json에 넣어 줌(도메인 제한이 걸린 공개용 키).
+// 카카오 검색 결과(좌표·주소)는 이용 정책상 저장하지 않고, 화면에 보여줄 때만 실시간으로 씀.
+const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
+const kmD=(a,b)=>{const R1=Math.PI/180,x=(b.lon-a.lon)*R1*Math.cos((a.lat+b.lat)/2*R1),y=(b.lat-a.lat)*R1;return Math.sqrt(x*x+y*y)*6371};
+const nearestPlace=pt=>{let best=null,bd=1e9;for(const p of PLACES){const d=kmD(pt,p);if(d<bd){bd=d;best=p}}return best&&{p:best,d:bd}};
+const mapPinSvg=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 33s11-10.3 11-19A11 11 0 0 0 2 14c0 8.7 11 19 11 19z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13.5" r="4.2" fill="#fff"/></svg>`);
 function renderMap(){
- const r=R[S.r],p=r.pts[S.pt];
- const pins=r.pts.map((q,i)=>{const [x,y,a]=PXY[i],c=q[2]?'#1d9a68':'#e0413a',tx=a==='start'?x+12:x-12;
-  return `<g class="pin" tabindex="0" role="button" data-p="${i}" aria-label="${esc(q[0])}">${i===S.pt?`<circle cx="${x}" cy="${y}" r="15" fill="#0B3D91" opacity=".35"/>`:''}<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#fff" stroke-width="2.5"/><text x="${tx}" y="${y+4}" text-anchor="${a}" fill="#082b40" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(q[0])}</text></g>`}).join('');
- $('#v-map').innerHTML=`
- <div class="chips">${['전체','서해','남해','동해','제주','섬'].map((c,i)=>`<button type="button" class="chip" aria-pressed="${i===0}">${c}</button>`).join('')}</div>
- <div class="mapbox"><svg viewBox="0 0 360 290" role="img" aria-label="${esc(r.name)} 낚시 포인트 예시 그림">
-  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9cbe6"/><stop offset="1" stop-color="#5f86bf"/></linearGradient>
-  <pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(224,65,58,.18)"/><line x1="0" y1="0" x2="0" y2="8" stroke="#e0413a" stroke-width="2.5"/></pattern></defs>
-  <rect width="360" height="290" fill="url(#sea)"/>
-  <g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"><path d="M200 160q10-6 20 0t20 0"/><path d="M40 60q10-6 20 0t20 0"/><path d="M290 270q10-6 20 0t20 0"/><path d="M120 120q10-6 20 0t20 0"/></g>
-  <path d="M0 165C30 150 70 190 110 184C150 178 160 240 200 258C230 272 236 290 236 290H0Z" fill="#cfe3a8"/>
-  <path d="M0 165C30 150 70 190 110 184C150 178 160 240 200 258C230 272 236 290 236 290" fill="none" stroke="#f2e6c4" stroke-width="5"/>
-  <path d="M0 205C40 195 80 230 120 235C150 240 165 270 175 290H0Z" fill="#b6d68e"/>
-  <path d="M205 82C232 54 292 58 305 92C316 124 266 142 234 134C204 126 186 104 205 82Z" fill="#cfe3a8" stroke="#f2e6c4" stroke-width="4"/>
-  <path d="M222 100C240 84 278 86 286 104C270 120 240 122 222 100Z" fill="#b6d68e"/>
-  <path d="M306 168c15-10 40-5 42 12c2 15-25 22-40 15c-12-6-12-20-2-27Z" fill="#cfe3a8" stroke="#f2e6c4" stroke-width="3"/>
-  <circle cx="152" cy="206" r="30" fill="url(#hat)"/>
-  <text x="152" y="252" text-anchor="middle" fill="#a11d17" stroke="#fff" stroke-width="3" paint-order="stroke">낚시 금지 구역</text>
-  <text x="20" y="28" fill="#063049" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(r.name)} 일대 · 예시 그림</text>
-  ${pins}
- </svg></div>
- <p class="note">실제 앱에서는 카카오맵이나 네이버 지도 위에 표시돼요. 점을 눌러 보세요.</p>
- <div class="card">
-  <div class="hrow"><h3 style="margin:0">${esc(p[0])}</h3><span class="tag ${p[2]?'ok':'no'}">${p[2]?'낚시 가능':'낚시 금지'}</span></div>
-  <div class="sm mute">${esc(p[1])} · ${esc(r.sea)}</div>
-  ${p[2]?`<div class="fish">${p[3].map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}
-  <p class="sm" style="margin:6px 0 10px">${esc(p[4])}</p>
-  <div class="brow"><button class="btn ghost" type="button" id="toHome">물때·날씨 보기</button></div>
- </div>
- <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+ if(!$('#kmap')){
+  $('#v-map').innerHTML=`
+  <form class="msrch" id="mform" role="search"><input id="mq" type="search" placeholder="항·방파제·섬 이름 찾기" autocomplete="off" aria-label="낚시터 찾기"><button type="submit">찾기</button></form>
+  <div id="mres"></div>
+  <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div></div>
+  <div class="chips" id="mlay"><button type="button" class="chip" data-lay="z" aria-pressed="true">낚시 금지·제한 구역</button></div>
+  <div id="minfo"></div>
+  <p class="note" id="msrc"></p>
+  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+ }
+ mapInfo();
 }
+async function mapBoot(){
+ const [cfg,z]=await Promise.all([gj(RAW+'config.json').catch(()=>null),gj('data/fishing-zones.json').catch(()=>null)]);
+ MAP.zones=(z&&z.zones)||[];MAP.zsrc=(z&&z.sources)||[];MAP.cov=((z&&z.covered)||[]).map(x=>{const[a,...b]=x.split(' ');return `${a} ${short(b.join(' '))}`});
+ const key=cfg&&cfg.kakaoJs;
+ if(!key){mapFail('지도 키가 아직 준비되지 않았어요. 조금 뒤에 다시 열어 보세요.');return}
+ const s=document.createElement('script');
+ s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services,clusterer`;
+ s.onerror=()=>mapFail('카카오 지도를 불러오지 못했어요. 인터넷 연결을 확인해 보세요.');
+ s.onload=()=>{try{kakao.maps.load(mapInit)}catch(e){mapFail('카카오 지도를 불러오지 못했어요.')}};
+ document.head.appendChild(s);
+}
+function mapFail(t){MAP.err=t;const m=$('#kmsg');if(m){m.hidden=false;m.textContent=t}mapInfo()}
+function mapInit(){
+ const K=kakao.maps;MAP.k=K;
+ const start=PBY[S.r]||{lat:36.3,lon:127.6};
+ MAP.map=new K.Map($('#kmap'),{center:new K.LatLng(start.lat,start.lon),level:PBY[S.r]?8:13});
+ MAP.map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+ MAP.map.addControl(new K.MapTypeControl(),K.ControlPosition.TOPRIGHT);
+ MAP.ps=new K.services.Places();
+ MAP.cl=new K.MarkerClusterer({map:MAP.map,averageCenter:true,minLevel:9,gridSize:50,styles:[{width:'38px',height:'38px',background:'rgba(11,61,145,.85)',color:'#fff',borderRadius:'19px',textAlign:'center',lineHeight:'38px',fontWeight:'700',fontSize:'13px'}]});
+ const img=new K.MarkerImage(mapPinSvg('#1E5AA8'),new K.Size(26,34),{offset:new K.Point(13,33)});
+ MAP.cl.addMarkers(PLACES.map(p=>{const m=new K.Marker({position:new K.LatLng(p.lat,p.lon),image:img,title:p.n});K.event.addListener(m,'click',()=>mapSelect({kind:'place',p}));return m}));
+ drawZones();
+ $('#kmsg').hidden=true;
+ if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
+ setTimeout(()=>MAP.map.relayout());
+}
+function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
+// 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
+function drawZones(){
+ const K=MAP.k;if(!K)return;MAP.zl.forEach(o=>o.setMap(null));MAP.zl=[];
+ if(!MAP.showZ)return;
+ for(const z of MAP.zones){
+  const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:.22};
+  const sh=z.poly?new K.Polygon({...o,path:z.poly.map(([a,b])=>new K.LatLng(a,b))}):new K.Circle({...o,center:new K.LatLng(z.lat,z.lon),radius:z.r||150});
+  sh.setMap(MAP.map);K.event.addListener(sh,'click',()=>mapSelect({kind:'zone',z}));MAP.zl.push(sh);
+ }
+}
+const zoneNear=(pt,km)=>MAP.zones.map(z=>({z,d:kmD(pt,z)})).filter(x=>x.d<=km).sort((a,b)=>a.d-b.d);
+async function mapSelect(s,quiet){
+ if(s.kind==='place'){s.lat=s.p.lat;s.lon=s.p.lon;s.name=s.p.n;s.base={p:s.p,d:0}}
+ else if(s.kind==='kakao'){s.base=nearestPlace(s)}
+ else{s.lat=s.z.lat;s.lon=s.z.lon;s.name=s.z.n;s.base=nearestPlace(s)}
+ MAP.sel=s;
+ if(MAP.map){
+  const K=MAP.k,pos=new K.LatLng(s.lat,s.lon);
+  if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}
+  if(s.kind==='kakao'){MAP.tmp=new K.Marker({position:pos,image:new K.MarkerImage(mapPinSvg('#ff6b4a'),new K.Size(30,39),{offset:new K.Point(15,38)}),zIndex:5});MAP.tmp.setMap(MAP.map)}
+  if(!quiet||MAP.map.getLevel()>8)MAP.map.setLevel(Math.min(MAP.map.getLevel(),s.kind==='zone'?5:7));
+  MAP.map.panTo(pos);
+ }
+ mapInfo();
+ const b=s.base&&s.base.p;
+ if(b&&(!R[b.id]||!R[b.id].live)){await loadPlace(b.id);if(MAP.sel===s)mapInfo()}
+}
+function nextTide(r){
+ const nm=now.getHours()*60+now.getMinutes(),t=r.tide||[];
+ const n=t.find(x=>tm(x[0])>nm);if(n)return n;
+ const t1=r.live&&r.live.tideDays&&r.live.tideDays['1'];return t1&&t1[0]?[t1[0][0]+' (내일)',t1[0][1],t1[0][2]]:null;
+}
+function mapInfo(){
+ const el=$('#minfo');if(!el)return;
+ $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
+ const s=MAP.sel;
+ if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
+ if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">낚시 ${esc(z.kind||'금지')}</span></div>
+  <div class="sm mute">${esc(z.sido||'')} ${esc(z.sgg||'')}</div>${z.desc?`<p class="sm" style="margin:6px 0">${esc(z.desc)}</p>`:''}
+  ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.src||'자료')}</a>`:esc(z.src||'')}${z.date?` · 자료 날짜 ${esc(z.date)}`:''}</div>
+  <p class="sm" style="margin:8px 0 0">원은 가까운 항·방파제를 기준으로 한 대략적인 위치예요.${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
+ const b=s.base,r=b&&R[b.p.id],live=r&&r.live;
+ const head=`<div class="hrow"><h3 style="margin:0">${esc(s.name)}</h3>${s.kind==='kakao'&&s.url?`<a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}</div>
+  <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):`${b.p.sido} ${b.p.sgg}`)}</div>`;
+ let body;
+ if(!b)body='<p class="sm">가까운 바다 지점을 찾지 못했어요.</p>';
+ else if(!r||r.loading&&!live)body='<p class="sm mute">물때·날씨 불러오는 중…</p>';
+ else if(!live)body='<p class="sm mute">이 지점의 오늘 데이터를 아직 못 받았어요.</p>';
+ else{const nt=nextTide(r);
+  body=`<div class="mstat">
+   <div><span>다음 ${nt?esc(nt[1]):'물때'}</span><b>${nt?esc(nt[0]):'–'}</b></div>
+   <div><span>바람</span><b>${esc(r.wind[0])} ${r.wind[2]}m/s</b></div>
+   <div><span>파고</span><b>${WM(r.wave)}</b></div>
+   <div><span>수온</span><b>${r.water!=null?(+r.water).toFixed(1)+'°':'–'}</b></div></div>
+   <div class="ext4">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':''}"><span>${x[1]}</span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join('')}</div>`}
+ const basis=b?`<p class="sm mute" style="margin:8px 0 0">물때 기준: ${esc(b.p.tn)} 조석 지점${b.p.td?` (${b.p.td}km)`:''}${s.kind!=='place'?` · 날씨는 가까운 ${esc(b.p.n)}(${b.d.toFixed(1)}km) 기준`:''}</p>`:'';
+ el.innerHTML=`<div class="card">${head}${body}${basis}${b?`<div class="brow" style="margin-top:10px"><button class="btn" type="button" id="mHome">이 지역 홈으로</button><button class="btn ghost" type="button" id="mTide">상세 물때</button></div>`:''}</div>${zoneNote(s)}`;
+}
+function zoneNote(s){
+ const ask='현장 안내판과 시·군 고시를 직접 확인하고 들어가는 걸 추천해요.';
+ if(!s)return MAP.zones.length?`<p class="note">빨간 원은 지금까지 모은 낚시 금지·제한 구역이에요. 아직 모으지 못한 지역이 많아요.</p>`:'';
+ const n=zoneNear(s,3),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
+ const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
+ const msg=n.length?`<p class="sm" style="margin:6px 0 0">이 밖에도 구역이 더 있을 수 있어요. ${ask}</p>`:cov?`<p class="sm" style="margin:6px 0 0">모은 자료에는 근처 구역이 없어요. 자료가 바뀌었을 수 있으니 ${ask}</p>`:`<p class="sm" style="margin:6px 0 0">이 지역은 아직 금지구역 자료를 모으지 못했어요. ${ask}</p>`;
+ return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}</div>`;
+}
+function mapSearch(q){
+ q=q.trim();MAP.q=q;const box=$('#mres');if(!q){box.innerHTML='';return}
+ const qq=q.replace(/\s+/g,'');
+ const mine=PLACES.filter(p=>(p.n+p.sgg+p.sido).replace(/\s/g,'').includes(qq)).sort((a,b)=>(a.n.startsWith(qq)?0:1)-(b.n.startsWith(qq)?0:1)||a.n.length-b.n.length).slice(0,6);
+ const draw=kk=>{if(MAP.q!==q)return;
+  MAP.kres=kk||[];
+  const li=mine.map(p=>`<button type="button" data-mp="${p.id}"><span>${esc(p.n)}</span><small>${esc(p.sido)} ${esc(p.sgg)}</small></button>`).join('')+
+   (kk||[]).map((k,i)=>`<button type="button" data-mk="${i}"><span>${esc(k.place_name)}</span><small>${esc(k.address_name)} · 카카오</small></button>`).join('');
+  box.innerHTML=li?`<div class="pres mres">${li}</div>`:`<p class="pnote">${kk===undefined?'찾는 중…':'찾는 곳이 없어요. 가까운 항구나 섬 이름으로 찾아 보세요.'}</p>`};
+ draw(MAP.ps?undefined:[]);
+ if(MAP.ps)MAP.ps.keywordSearch(q,(d,st)=>{
+  const ok=st===MAP.k.services.Status.OK?d:[];
+  // 바다와 가까운 곳만 (우리 지역 목록에서 15km 안)
+  const near=ok.map(k=>({...k,lat:+k.y,lon:+k.x})).filter(k=>{const n=nearestPlace(k);return n&&n.d<15&&!mine.some(p=>p.n===k.place_name&&kmD(p,k)<1)});
+  draw(near.slice(0,8));
+ },{size:15});
+}
+$('#v-map').addEventListener('submit',e=>{if(e.target.id==='mform'){e.preventDefault();mapSearch($('#mq').value)}});
+let mT=0;$('#v-map').addEventListener('input',e=>{if(e.target.id==='mq'){clearTimeout(mT);mT=setTimeout(()=>mapSearch(e.target.value),350)}});
 $('#v-map').addEventListener('click',e=>{
- const g=e.target.closest('.pin');if(g){S.pt=+g.dataset.p;renderMap();return}
- const c=e.target.closest('.chip');if(c){c.parentNode.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b===c));return}
- if(e.target.id==='toHome')go('home');
- if(e.target.id==='toRep'){const r=R[S.r],p=r.pts[S.pt];$('#q').value=r.name.split(' ')[1]+' '+p[3][0];renderRes();go('report')}
+ const a=e.target.closest('[data-mp]');if(a){$('#mres').innerHTML='';mapSelect({kind:'place',p:PBY[a.dataset.mp]});return}
+ const k=e.target.closest('[data-mk]');if(k){const x=MAP.kres[+k.dataset.mk];$('#mres').innerHTML='';mapSelect({kind:'kakao',lat:x.lat,lon:x.lon,name:x.place_name,addr:x.road_address_name||x.address_name,url:x.place_url});return}
+ const zi=e.target.closest('[data-zi]');if(zi){mapSelect({kind:'zone',z:MAP.zones[+zi.dataset.zi]});return}
+ const l=e.target.closest('[data-lay]');if(l){MAP.showZ=!MAP.showZ;l.setAttribute('aria-pressed',MAP.showZ);drawZones();return}
+ if(e.target.id==='mHome'||e.target.id==='mTide'){const b=MAP.sel&&MAP.sel.base;if(b){const t=e.target.id==='mHome'?'home':'tide';pick(b.p.id);go(t)}}
 });
-$('#v-map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.pt=+g.dataset.p;renderMap();const n=document.querySelector(`.pin[data-p="${S.pt}"]`);if(n)n.focus()}});
 
 const POSTS=[
  ['블로그','영흥도 선상 우럭 마릿수 조과, 편대채비 60호로 바닥 공략','12.12','영흥도 인천 우럭 선상','오전 물때에 30cm 중반 우럭이 꾸준히 올라왔다는 후기'],
@@ -860,7 +974,7 @@ const INFO={
  tide:['상세 물때','2단계 · 웹앱 첫 버전','홈의 물때 칸에서 들어오는 화면이에요. 하루 물때 곡선 하나에 만조·간조 시각과 높이(직전보다 얼마나 오르내리는지), 일출·일몰·월출, 지금 시각을 함께 그리고, 아래 표에 3시간 간격 날씨·기온·바람·파고·수온·강수를 붙였어요. 이전·다음 날로 넘겨 볼 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 곡선'],['한국천문연구원 출몰시각','일출·일몰·월출, 음력'],['앱 자체 계산','물때 단계와 물흐름 % (사리 100% 기준)'],['기상청 단기예보·해양기상','시간대별 날씨, 기온, 바람, 파고, 강수'],['국립해양조사원 실시간 해양관측','수온']]],
  guide:['초보자 가이드','첫 버전','위쪽 칸을 바늘 매듭 / 매듭 종류 / 릴 줄 감기 / 낚시 종류 / 어종별 장비로 나눴어요. 매듭과 줄 감기는 단계별 그림을 옆으로 넘겨 보고, 어종을 누르면 낚싯대·릴·줄·바늘 호수와 미끼 순위가 나와요. 추정 표시는 출시 전 확인이 필요한 값이에요.',[['바다타임 채비 페이지 · 다이와','어종별 낚싯대·릴·줄·바늘 호수'],['NetKnots · AFTCO','매듭 순서 (클린치, FG, PR 등)'],['직접 그린 그림','단계별 설명 그림'],['유튜브 요정 채널 (예정)','매듭·채비 영상 연결']]],
  more:['더보기','첫 버전','해양달력·금어기, 장비 추천, 설정처럼 매일 열지는 않는 화면을 모아 둔 곳이에요. 커뮤니티와 조황 모아보기는 첫 버전에서 빼고 여기에 다음 버전으로 표시해 두었어요.',[['기기 안에 저장','밤바다 모드, 기본 지역 같은 설정']]],
- map:['낚시터 지도','3단계 · 낚시터 지도','지역·섬별로 낚시 포인트를 보고, 낚시 가능·금지 구역과 주요 어종을 확인합니다. 포인트를 누르면 그 자리의 물때와 조황으로 바로 이어집니다.',[['공공데이터포털 전국낚시터 정보','낚시터 위치와 유형'],['시·군 고시 자료 (직접 수집)','낚시 금지구역. 전국 통합 자료가 없어 주요 지역부터 모아요'],['카카오맵 또는 네이버 지도 API','지도 바탕 (무료 한도 안에서)'],['사용자 제보 + 조황 키워드','포인트별 주요 어종 보강']]],
+ map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 전국 1,395곳 낚시 지역을 점으로 보여주고, 항·방파제 이름으로 찾으면 그 자리로 이동해 가장 가까운 지점의 물때·바람·파고·수온을 보여줘요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
  report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
  community:['커뮤니티','3단계 · 지도와 함께','사용자가 직접 조과 사진과 글을 올리고 추천 낚시터를 공유합니다. 좋아요가 많은 글은 인기 탭에 올라가요. 아래 ‘조과 올리기’를 눌러 사진을 넣어 볼 수 있어요.',[['자체 데이터베이스 (예: Supabase 무료 티어)','글, 사진, 좋아요, 댓글 저장'],['카카오 또는 구글 로그인','글쓴이 확인'],['신고·차단 기능','광고 도배나 금지구역 포인트 공유 관리']]],
  calendar:['해양달력 · 금어기','2~3단계','날짜별 물때(사리·조금)를 달력으로 보고, 날짜를 누르면 그날 만조·간조가 나옵니다. 지금 금어기인 어종과 잡으면 안 되는 크기도 함께 보여줘요.',[['한국천문연구원 음양력 정보','음력 날짜 → 날짜별 물때'],['국립해양조사원 조석예보','고른 날짜의 만조·간조'],['해양수산부 수산자원관리법 시행령','금어기·금지체장 (직접 정리, 개정되면 갱신)']]],
@@ -933,7 +1047,7 @@ function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
- $('#subbar').hidden=!TABOF[t];if(t==='tide')setTimeout(()=>{const w=document.querySelector('#v-tide .scroll'),c=w&&w.querySelector('.ht th.cur');if(c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2});$('#scr').scrollTop=0;renderPanel();
+ $('#subbar').hidden=!TABOF[t];if(t==='map')setTimeout(mapShow);if(t==='tide')setTimeout(()=>{const w=document.querySelector('#v-tide .scroll'),c=w&&w.querySelector('.ht th.cur');if(c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2});$('#scr').scrollTop=0;renderPanel();
  if(!noHash&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
@@ -986,6 +1100,7 @@ Promise.all([gj('data/places.json'),gj(RAW+'meta.json')]).then(([pl,meta])=>{
  let id=null;try{id=localStorage.getItem('bf_place')}catch{}
  if(!PBY[id])id=(PLACES.find(p=>p.n==='영흥도')||PLACES[0]).id;
  pick(id);
+ if(S.t==='map')mapShow();
 }).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요';renderAll()});
 const EMB=document.getElementById('emb').src;
 const ND={v:'home',night:false,dd:0};

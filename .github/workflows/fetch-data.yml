@@ -29,6 +29,11 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           OUT_DIR: out
         run: node scripts/fetch-data.mjs
+      - name: 카카오 지도 키 넣기 (도메인 제한이 걸린 브라우저용 공개 키)
+        env:
+          KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
+        run: |
+          if [ -n "$KAKAO_JS_KEY" ]; then printf '{"kakaoJs":"%s"}\n' "$KAKAO_JS_KEY" > out/config.json; fi
       - name: data 브랜치에 덮어쓰기 (기록을 쌓지 않아 저장소가 커지지 않음)
         working-directory: out
         run: |
