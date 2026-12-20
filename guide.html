@@ -62,6 +62,9 @@ h2{font-size:24px;line-height:1.2;margin:22px 0 4px;color:var(--deep)}
 .video svg{flex:none}
 .src{font-size:13px;color:var(--mute);margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.klist{display:flex;width:100%;text-align:left;align-items:center;gap:12px;justify-content:space-between;color:inherit;font:inherit;min-height:76px;cursor:pointer}.klist h3{margin:0;font-size:20px}.klist .kmeta{margin-top:6px;font-size:14px;color:var(--deep);font-weight:600}.klist .chev{flex:none;color:var(--mute)}
+.kback{border:1px solid var(--line);background:var(--bg);border-radius:20px;min-height:40px;padding:0 14px;font-size:15px;font-weight:600;color:inherit;margin-top:4px}
+.kvid{width:100%;max-height:70vh;border-radius:14px;background:#000;margin-top:12px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;min-height:40px;padding:0 14px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--deep);color:var(--on);border-color:var(--deep)}
 .method h3{margin:0;font-size:22px;color:var(--deep)}
@@ -538,9 +541,15 @@ function openFish(id) {
 }
 const closeFish = () => $('#sheet').classList.remove('show');
 
-const vHook = () => `<h2>바늘에 맞는 매듭법</h2><p class="lead">바늘 머리 모양을 먼저 보세요. 구멍(귀)이 있나요, 납작한가요?</p><div class="card"><b>영상 초안 · 바늘 묶기 3가지 · 62초</b><p class="for" style="margin:2px 0 10px">움직이는 선이 줄 끝이 지나가는 길이에요 (세로 영상)</p><video src="video/hook-knots-draft.mp4" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video></div>` + D.knots.filter(k => k.group === 'hook').map(knotCard).join('');
-const vLine = () => `<h2>매듭법 종류 (원줄–목줄 직결)</h2><p class="lead">줄과 줄을 잇는 매듭이에요. 처음엔 유니 투 유니부터.</p><div class="card"><b>영상 초안 · 줄 잇기 3가지 + 릴 줄 감기 · 97초</b><p class="for" style="margin:2px 0 10px">움직이는 선이 줄 끝이 지나가는 길이에요 (세로 영상)</p><video src="video/line-knots-reel-draft.mp4" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video></div>` + D.knots.filter(k => k.group === 'line').map(knotCard).join('');
-const vSpool = () => { const sp = D.spool; return `<h2>릴에 줄 감는 법</h2><p class="lead">스피닝 릴 기준이에요. 꼬임 없이 감는 게 핵심!</p><article class="card knot open" id="k-spool"><button class="head" type="button" data-toggle="k-spool" aria-expanded="true"><div><h3>${esc(sp.name)}</h3><div class="for">새 줄을 감을 때 · 6단계</div></div>${lv(1)}${chev}</button><div class="body">${stepsBlock('spool', sp.steps.map(s => `<b>${esc(s.t)}</b><br>${esc(s.d)}`))}${videoSlot}<div class="src">참고: ${srcs(sp.src)}</div></div></article>`; };
+const KVID = { clinch: ['clinch-v2', 28], snell: ['snell-v2', 30], palomar: ['palomar-v2', 32], uni: ['uni-v2', 31], fg: ['fg-v2', 40], pr: ['pr-v2', 36], spool: ['spool-v2', 40] };
+let knotSel = null;
+const kList = (title, lead, items) => `<h2>${title}</h2><p class="lead">${lead}</p>` + items.map(([id, name, forTxt, level]) => `<button class="card klist" type="button" data-kopen="${id}"><div><h3>${esc(name)}</h3><div class="for">${esc(forTxt)}</div><div class="kmeta">▶ 영상 ${KVID[id][1]}초 · 단계별 그림</div></div>${lv(level)}${chev}</button>`).join('');
+const kItems = g => D.knots.filter(k => k.group === g).map(k => [k.id, k.name, k.for, k.level]);
+const vHook = () => kList('바늘에 맞는 매듭법', '바늘 머리 모양을 먼저 보세요. 구멍(귀)이 있나요, 납작한가요? 매듭을 고르면 영상과 단계별 그림이 나와요.', kItems('hook'));
+const vLine = () => kList('원줄–목줄 연결 (직결)', '줄과 줄을 잇는 매듭이에요. 처음엔 유니 투 유니부터. 매듭을 고르면 영상과 단계별 그림이 나와요.', kItems('line'));
+const vSpool = () => kList('릴에 줄 감는 법', '스피닝 릴 기준이에요. 꼬임 없이 감는 게 핵심!', [['spool', D.spool.name, '새 줄을 감을 때 · 6단계', 1]]);
+const vKnotDetail = id => { const v = KVID[id], k = D.knots.find(x => x.id === id), sp = id === 'spool' ? D.spool : null; const name = sp ? sp.name : k.name, forTxt = sp ? '새 줄을 감을 때 · 6단계' : k.for, items = sp ? sp.steps.map(x => `<b>${esc(x.t)}</b><br>${esc(x.d)}`) : k.steps.map(esc), level = sp ? 1 : k.level, srcIds = sp ? sp.src : k.src;
+  return `<button class="kback" type="button" data-kback>‹ 매듭 목록</button><h2 style="margin-top:6px">${esc(name)}</h2><div class="for" style="display:flex;gap:10px;align-items:center">${esc(forTxt)} ${lv(level)}</div><video class="kvid" src="video/${v[0]}.mp4" controls playsinline preload="metadata"></video><p class="for" style="margin:6px 2px 0">노란 점이 줄 끝이에요. 줄이 지나가는 길, 확대, 당기는 방향 화살표를 따라 해 보세요 (${v[1]}초)</p><h3 style="margin:18px 0 0;font-size:18px">단계별로 보기</h3>${stepsBlock(id, items)}${k && k.warn ? `<p class="warn">${esc(k.warn)}</p>` : ''}<div class="src">${srcIds && srcIds.length ? '참고: ' + srcs(srcIds) : '참고: 일반적으로 알려진 방법을 정리'}</div>`; };
 /* ---------- 물때·용어 풀이 + 앱 사용법 ---------- */
 const TM = Object.fromEntries((D.terms || []).map(t => [t.id, t]));
 const tideX = h => 30 + h / 12.4 * 300, tideY = h => 112 + Math.cos(2 * Math.PI * h / 12.4) * 52;
@@ -773,19 +782,22 @@ function vRigs() {
 }
 const KSUB = [['hook', '바늘 매듭'], ['line', '직결 매듭'], ['spool', '릴 줄 감기']];
 function vKnots() {
+  if (knotSel) return vKnotDetail(knotSel);
   return `<div class="sub" role="group" aria-label="매듭 종류">${KSUB.map(([id, n]) => `<button class="chip" type="button" data-ks="${id}" aria-pressed="${id === knotCur}">${n}</button>`).join('')}</div>` + ({ hook: vHook, line: vLine, spool: vSpool })[knotCur]();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rig) { e.stopImmediatePropagation(); rigCur = b.dataset.rig; show('rigs'); }
   else if (b.dataset.rv) { e.stopImmediatePropagation(); rigVar[rigCur] = b.dataset.rv; show('rigs'); }
-  else if (b.dataset.ks) { e.stopImmediatePropagation(); knotCur = b.dataset.ks; show('knots'); }
+  else if (b.dataset.ks) { e.stopImmediatePropagation(); knotCur = b.dataset.ks; knotSel = null; show('knots'); }
+  else if (b.dataset.kopen) { e.stopImmediatePropagation(); knotSel = b.dataset.kopen; show('knots'); scrollTo(0, 0); }
+  else if (b.hasAttribute('data-kback')) { e.stopImmediatePropagation(); knotSel = null; show('knots'); scrollTo(0, 0); }
 }, true);
 /* ---------- 채비 끝 */
 const V = { terms: viewTerms, knots: vKnots, rigs: vRigs, methods: viewMethods, fish: viewFish };
 function show(v) {
   if (v && v.startsWith('term-')) { const tid = v.slice(5); v = 'terms'; setTimeout(() => openTerm(tid), 50); }
-  if (['hook','line','spool'].includes(v)) { knotCur = v; v = 'knots'; }
+  if (['hook','line','spool'].includes(v)) { knotCur = v; knotSel = null; v = 'knots'; }
   if (RV[v]) { rigCur = RV[v]; rigVar[rigCur] = v; v = 'rigs'; } else if (RG[v]) { rigCur = v; v = 'rigs'; }
   if (!V[v]) v = 'knots';
   $('#view').innerHTML = V[v]();
