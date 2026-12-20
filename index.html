@@ -725,7 +725,7 @@ $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');
 // ---- 낚시터 지도 (카카오맵) ----
 // 지도 바탕·장소 검색: 카카오맵 JavaScript SDK. 키는 Actions가 data 브랜치 config.json에 넣어 줌(도메인 제한이 걸린 공개용 키).
 // 카카오 검색 결과(좌표·주소)는 이용 정책상 저장하지 않고, 화면에 보여줄 때만 실시간으로 씀.
-const MAP={k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
+const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
 const kmD=(a,b)=>{const R1=Math.PI/180,x=(b.lon-a.lon)*R1*Math.cos((a.lat+b.lat)/2*R1),y=(b.lat-a.lat)*R1;return Math.sqrt(x*x+y*y)*6371};
 const nearestPlace=pt=>{let best=null,bd=1e9;for(const p of PLACES){const d=kmD(pt,p);if(d<bd){bd=d;best=p}}return best&&{p:best,d:bd}};
 const mapPinSvg=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 33s11-10.3 11-19A11 11 0 0 0 2 14c0 8.7 11 19 11 19z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13.5" r="4.2" fill="#fff"/></svg>`);
@@ -744,7 +744,7 @@ function renderMap(){
 }
 async function mapBoot(){
  const [cfg,z]=await Promise.all([gj(RAW+'config.json').catch(()=>null),gj('data/fishing-zones.json').catch(()=>null)]);
- MAP.zones=(z&&z.zones)||[];MAP.zsrc=(z&&z.sources)||[];
+ MAP.zones=(z&&z.zones)||[];MAP.zsrc=(z&&z.sources)||[];MAP.cov=((z&&z.covered)||[]).map(x=>{const[a,...b]=x.split(' ');return `${a} ${short(b.join(' '))}`});
  const key=cfg&&cfg.kakaoJs;
  if(!key){mapFail('지도 키가 아직 준비되지 않았어요. 조금 뒤에 다시 열어 보세요.');return}
  const s=document.createElement('script');
@@ -809,8 +809,8 @@ function mapInfo(){
  if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
  if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">낚시 ${esc(z.kind||'금지')}</span></div>
   <div class="sm mute">${esc(z.sido||'')} ${esc(z.sgg||'')}</div>${z.desc?`<p class="sm" style="margin:6px 0">${esc(z.desc)}</p>`:''}
-  ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${esc(z.src||'')}${z.date?` · 기준일 ${esc(z.date)}`:''}</div>
-  <p class="sm" style="margin:8px 0 0">구역 경계는 대략적인 표시예요. 정확한 범위는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
+  ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.src||'자료')}</a>`:esc(z.src||'')}${z.date?` · 자료 날짜 ${esc(z.date)}`:''}</div>
+  <p class="sm" style="margin:8px 0 0">원은 가까운 항·방파제를 기준으로 한 대략적인 위치예요.${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
  const b=s.base,r=b&&R[b.p.id],live=r&&r.live;
  const head=`<div class="hrow"><h3 style="margin:0">${esc(s.name)}</h3>${s.kind==='kakao'&&s.url?`<a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}</div>
   <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):`${b.p.sido} ${b.p.sgg}`)}</div>`;
@@ -829,10 +829,12 @@ function mapInfo(){
  el.innerHTML=`<div class="card">${head}${body}${basis}${b?`<div class="brow" style="margin-top:10px"><button class="btn" type="button" id="mHome">이 지역 홈으로</button><button class="btn ghost" type="button" id="mTide">상세 물때</button></div>`:''}</div>${zoneNote(s)}`;
 }
 function zoneNote(s){
- if(!MAP.zones.length)return`<div class="card"><b>낚시 금지·제한 구역</b><p class="sm" style="margin:6px 0 0">시·군마다 고시한 구역 자료를 모으는 중이에요. 그전까지는 현장 안내판과 시·군 누리집을 확인하고 들어가는 걸 추천해요.</p></div>`;
- if(!s)return'';
- const n=zoneNear(s,3);
- return`<div class="card"><b>3km 안 금지·제한 구역</b>${n.length?n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km · ${esc(z.src||'')}</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join(''):'<p class="sm" style="margin:6px 0 0">모은 자료에는 없어요. 자료가 없는 시·군도 있으니 현장 안내판을 확인하는 걸 추천해요.</p>'}</div>`;
+ const ask='현장 안내판과 시·군 고시를 직접 확인하고 들어가는 걸 추천해요.';
+ if(!s)return MAP.zones.length?`<p class="note">빨간 원은 지금까지 모은 낚시 금지·제한 구역이에요. 아직 모으지 못한 지역이 많아요.</p>`:'';
+ const n=zoneNear(s,3),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
+ const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
+ const msg=n.length?`<p class="sm" style="margin:6px 0 0">이 밖에도 구역이 더 있을 수 있어요. ${ask}</p>`:cov?`<p class="sm" style="margin:6px 0 0">모은 자료에는 근처 구역이 없어요. 자료가 바뀌었을 수 있으니 ${ask}</p>`:`<p class="sm" style="margin:6px 0 0">이 지역은 아직 금지구역 자료를 모으지 못했어요. ${ask}</p>`;
+ return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}</div>`;
 }
 function mapSearch(q){
  q=q.trim();MAP.q=q;const box=$('#mres');if(!q){box.innerHTML='';return}
