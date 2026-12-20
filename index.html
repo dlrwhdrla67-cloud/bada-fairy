@@ -125,7 +125,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .ext4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
 .ext4 div{background:var(--tint);border-radius:10px;padding:6px 4px;text-align:center;display:grid;font-size:12.5px;color:var(--mute)}
 .ext4 div b{font-size:16px;color:var(--ink)}
-.ext4 .hi{background:light-dark(#d4ecf8,#174565)}
+.ext4 .hi{background:light-dark(#fde9e7,#4a2523)}.ext4 .lo{background:light-dark(#e1edfb,#17304f)}
+.ext4 .hi span:first-child{color:light-dark(#c8352f,#ff9d97);font-weight:700}.ext4 .lo span:first-child{color:light-dark(#2461c4,#8db8ff);font-weight:700}
+.ext4 .hi span:first-child .tlink,.ext4 .lo span:first-child .tlink{color:inherit}
 .tbox{padding:6px 10px 8px;margin:0 0 10px}
 .mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
 .mini3 div,.g3 div{display:grid;font-size:12.5px;color:var(--mute)}
@@ -191,7 +193,11 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .hs thead th small{display:block;font-size:11px;font-weight:700;color:var(--ink)}
 :is(.nd,.view) .hs tbody th{position:sticky;left:0;z-index:1;background:var(--slab);text-align:left;padding-left:8px;font-size:13px;color:var(--mute);font-weight:500;box-shadow:4px 0 6px -4px rgba(10,40,90,.35)}
 :is(.nd,.view) .hs thead th:first-child{position:sticky;left:0;z-index:2;background:var(--slab)}
-.hs .rl{gap:3px}.hs .rl svg{width:15px;height:15px}.hs .su{display:block;font-size:10.5px;padding-left:18px;line-height:1.1;opacity:.85}
+.hs .rl{gap:3px}.hs .rl svg{width:15px;height:15px}
+/* 폰 화면(.view)에서는 이름 칸을 좁게: 아이콘 위, 글자 아래 */
+.view .hs tbody th,.view .hs thead th:first-child{padding:6px 1px;text-align:center;font-size:11px;box-shadow:2px 0 4px -3px rgba(10,40,90,.3)}
+.view .hs .rl{flex-direction:column;justify-content:center;gap:1px;font-size:11px;line-height:1.15;white-space:normal}
+.view .hs .su{padding-left:0;text-align:center;font-size:10px}.hs .su{display:block;font-size:10.5px;padding-left:18px;line-height:1.1;opacity:.85}
 .hs td.d0,.hs th.d0{box-shadow:inset 2px 0 0 var(--mute)}
 :is(.nd,.view) .hs .c{background:var(--scur);font-weight:700;color:var(--ink)}
 .hs td svg.i{width:18px;height:18px;display:block;margin:0 auto 1px;color:var(--sln)}
@@ -203,6 +209,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .hs .nt{fill:var(--snt)}.hs .mid{stroke:var(--mute);stroke-width:1.5}
 .hs .dt{font:700 12px 'Noto Sans KR',sans-serif;fill:var(--ink)}
 .hs .xt{font:700 11.5px 'Noto Sans KR',sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sbg);stroke-width:3px}
+.hs .xt.hi{fill:light-dark(#c8352f,#ff9d97)}.hs .xt.lo{fill:light-dark(#2461c4,#8db8ff)}
+.nd .hs .xt.hi,.nd .hs .xt.lo{fill:var(--ink)}
 .hs circle.hi{fill:var(--shi);stroke:#fff;stroke-width:1.5}.hs circle.lo{fill:var(--slo);stroke:#fff;stroke-width:1.5}
 .hs .nowl{stroke:var(--now,#d4a32a);stroke-width:1.6;stroke-dasharray:3 3}
 .hs .fl{fill:var(--fl,#0B3D91)}.hs .flt{fill:var(--flt,#d4a32a)}
@@ -785,22 +793,22 @@ const SHEAT={바람:x=>[+x.ms,8],파고:x=>[+x.wave,1.5],강수:x=>[+x.rn,1]};
 // o: {k:이름, sync:같이 움직일 묶음, cw:칸 너비, lw:이름 칸 너비, H:곡선 높이(0이면 곡선 없음), labels:만조·간조 글자, rows:[...], cls}
 function strip(r,o){
  const T=tline(r),cw=o.cw,N=T.n,W=N*cw,a=T.a,nowAbs=now.getHours()*60+now.getMinutes();
- const X=m=>(m-a*1440)/60*cw+cw/2;
+ const X=m=>(m-a*1440)/60*cw; // 칸 하나 = 그 시각부터 한 시간 (칸 왼쪽 끝이 h:00)
  const showNow=a<=0&&T.b>=0,nowI=-a*24+now.getHours();
  let svg='';
  if(o.H){
   const H=o.H,top=o.labels?44:26,bot=H-6;
   const hs=T.ext.map(x=>x[2]),lo=Math.min(...hs),hi=Math.max(...hs),Y=h=>bot-(h-lo)/((hi-lo)||1)*(bot-top);
-  let p='';for(let m=a*1440-30;m<=(T.b+1)*1440-30;m+=10)p+=(p?'L':'M')+X(m).toFixed(1)+' '+Y(T.at(m)).toFixed(1);
+  let p='';for(let m=a*1440;m<=(T.b+1)*1440;m+=10)p+=(p?'L':'M')+X(m).toFixed(1)+' '+Y(T.at(m)).toFixed(1);
   let bg='';
   for(let d=T.a;d<=T.b;d++){
-   const sd=r.live&&r.live.sunDays&&r.live.sunDays[String(d)],sr=sd?tm(sd[0]):tm(r.sun[0]),ss=sd?tm(sd[1]):tm(r.sun[1]),x0=X(d*1440)-cw/2,x1=x0+24*cw;
+   const sd=r.live&&r.live.sunDays&&r.live.sunDays[String(d)],sr=sd?tm(sd[0]):tm(r.sun[0]),ss=sd?tm(sd[1]):tm(r.sun[1]),x0=X(d*1440),x1=x0+24*cw;
    bg+=`<rect x="${x0}" y="0" width="${X(d*1440+sr)-x0}" height="${H}" class="nt"/><rect x="${X(d*1440+ss)}" y="0" width="${x1-X(d*1440+ss)}" height="${H}" class="nt"/>`;
    if(d>T.a)bg+=`<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" class="mid"/>`;
    bg+=`<text x="${x0+6}" y="15" class="dt">${dTxt(d)}</text>`;
   }
   const lab=T.ext.map(x=>{const y=Y(x[2]),up=x[1]==='만조',cx=X(x[0]);
-   return `<circle cx="${cx}" cy="${y}" r="4" class="${up?'hi':'lo'}"/>`+(o.labels?`<text x="${cx}" y="${up?y-8:y+16}" text-anchor="middle" class="xt">${hm(x[0])} · ${x[2]}</text>`:'')}).join('');
+   return `<circle cx="${cx}" cy="${y}" r="4" class="${up?'hi':'lo'}"/>`+(o.labels?`<text x="${cx}" y="${up?y-8:y+16}" text-anchor="middle" class="xt ${up?'hi':'lo'}">${up?'▲':'▼'}${hm(x[0])} · ${x[2]}</text>`:'')}).join('');
   let nw='';
   if(showNow){const x=X(nowAbs),y=Y(T.at(nowAbs));nw=`<line x1="${x}" x2="${x}" y1="18" y2="${H}" class="nowl"/><g transform="translate(${x} ${y})"><rect x="-1.6" y="-17" width="3.2" height="10" rx="1.6" class="flt"/><circle r="6.5" class="fl"/><path d="M-6.5 0a6.5 6.5 0 0 0 13 0z" fill="#fff" opacity=".9"/></g>`}
   svg=`<tr class="cv"><th>${o.labels?'':`<span class="rl">${IC.flow}물때</span>`}</th><td colspan="${N}"><svg width="${W}" height="${H}" style="width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간별 물 높이 곡선">${bg}<path d="${p}L${W} ${H}L0 ${H}Z" class="ar"/><path d="${p}" class="ln"/>${lab}${nw}</svg></td></tr>`;
@@ -842,7 +850,7 @@ const PART={
   return `<b class="${d===0?'gd':''}">${dTxt(d)}</b><div class="lbl">음력 ${lunar(dt)}일</div><div class="flow" style="margin-top:8px"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span></div><div class="bar"><u style="width:${FLOW[mi]}%"></u></div><div class="sun3"><span>일출 <b>${hm(sr)}</b></span><span>일몰 <b>${hm(ss)}</b></span><span>월출 <b>${hm(mr)}</b></span></div>`},
  vhD:(r,d)=>`<b>${dTxt(d)}</b><span>${d===0?'':`${MUL[mulIdx(dayOf(d))]} · `}만조·간조</span>`,
  vhW:(r,d)=>`<b>${dTxt(d)}</b><span>시간별 예보</span>`,
- vhX:(r,d)=>dayTide(r,d).ex.map(x=>`<div class="${x[1]==='만조'?'hi':''}"><span><button type="button" class="tlink" data-term="${x[1]==='만조'?'manjo':'ganjo'}">${x[1]}</button></span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join(''),
+ vhX:(r,d)=>dayTide(r,d).ex.map(x=>`<div class="${x[1]==='만조'?'hi':'lo'}"><span><button type="button" class="tlink" data-term="${x[1]==='만조'?'manjo':'ganjo'}">${x[1]==='만조'?'▲':'▼'} ${x[1]}</button></span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join(''),
  vtD:(r,d)=>{const dt=dayOf(d),mi=mulIdx(dt),[sr,ss,mr]=sunOf(r,d);
   return `<b>${dTxt(d)}</b> <span class="mute">음 ${lunar(dt)}일</span><div class="stage1" style="margin-top:6px"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span><i><u style="width:${FLOW[mi]}%"></u></i></div><div class="suns" style="margin-top:6px"><span class="sr">일출 ${hm(sr)}</span><span class="ss">일몰 ${hm(ss)}</span><span class="mr">월출 ${hm(mr)}</span></div>`}
 };
@@ -875,7 +883,7 @@ function renderHome(){
   <div class="mrow"><span class="mul2"><button type="button" class="tlink" data-term="mulddae">${MUL[mi]}</button></span><span class="sm mute">음력 ${lunar(now)}일 · ${state}</span></div>
   <div class="dl1" data-h="vhD">${PART.vhD(r,0)}</div>
   <div class="ext4" data-h="vhX">${PART.vhX(r,0)}</div>
-  ${strip(r,{k:'vh1',sync:'vh',cw:44,lw:74,H:100,rows:['물높이']})}
+  ${strip(r,{k:'vh1',sync:'vh',cw:44,lw:46,H:100,rows:['물높이']})}
   <div class="mini3"><div><span><button type="button" class="tlink" data-term="yusok">최강 유속</button></span><b>${r.cur[0]}</b></div><div><span><button type="button" class="tlink" data-term="deulmul">창조(들물)</button></span><b>${r.cur[1]}</b></div><div><span><button type="button" class="tlink" data-term="nalmul">낙조(날물)</button></span><b>${r.cur[2]}</b></div></div>
   ${r.live&&r.live.tideStation?`<p class="sm mute" style="margin:8px 0 0">물때 기준: 해양조사원 <b>${esc(r.live.tideStation)}</b> 예보 지점${r.live.tideDist>=1?` (여기서 ${r.live.tideDist}km)`:''}${r.live.tideDist>15?' · 거리가 있어 시각이 조금 다를 수 있어요':''}</p>`:''}
   <button type="button" class="more" id="tmore">상세 물때 보기 ›</button>
@@ -884,7 +892,7 @@ function renderHome(){
  <div class="card">
   <div class="sh"><h3>바다 날씨</h3><span>기상청 · 해양조사원</span></div>
   <div class="dl1" data-h="vhW">${PART.vhW(r,0)}</div>
-  ${strip(r,{k:'vh2',sync:'vh',cw:44,lw:74,H:0,rows:['날씨','기온','바람','파고','수온','강수']})}
+  ${strip(r,{k:'vh2',sync:'vh',cw:44,lw:46,H:0,rows:['날씨','기온','바람','파고','수온','강수']})}
   <p class="shint">표를 옆으로 밀면 1시간씩 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 물때 표도 같이 움직여요.</p>
   <p class="sm mute" style="margin:6px 0 0">바람 화살표는 바람이 불어가는 방향 · 노란 칸이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측${r.live.obsDist>3?`(여기서 약 ${Math.round(r.live.obsDist)}km 떨어진 곳)`:''}`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
@@ -895,7 +903,7 @@ function renderHome(){
   <div class="sh"><h3>기본 날씨</h3><span>기상청 · 천문연구원</span></div>
   <div class="g3">
    <div><span>기온</span><b>${r.air}°</b><small>${tmin}° / ${tmax}°</small></div>
-   <div><span>하늘</span><b class="ico">${IC[r.sky.includes('맑')||r.sky.includes('조금')?'sun':'cloud']}</b><small>${r.sky}</small></div>
+   <div><span>하늘</span><b class="ico ${r.sky.includes('맑')||r.sky.includes('조금')?'sunny':''}">${IC[r.sky.includes('맑')||r.sky.includes('조금')?'sun':'cloud']}</b><small>${r.sky}</small></div>
    <div><span>비</span><b>${rain}%</b><small>강수확률</small></div>
    <div class="sunc"><span>일출</span><b>${r.sun[0]}</b></div>
    <div class="sunc"><span>일몰</span><b>${r.sun[1]}</b></div>
@@ -1127,7 +1135,7 @@ function mapInfo(){
    <div><span>바람</span><b>${esc(r.wind[0])} ${r.wind[2]}m/s</b></div>
    <div><span>파고</span><b>${WM(r.wave)}</b></div>
    <div><span>수온</span><b>${r.water!=null?(+r.water).toFixed(1)+'°':'–'}</b></div></div>
-   <div class="ext4">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':''}"><span>${x[1]}</span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join('')}</div>`}
+   <div class="ext4">${r.tide.map(x=>`<div class="${x[1]==='만조'?'hi':'lo'}"><span>${x[1]==='만조'?'▲':'▼'} ${x[1]}</span><b>${x[0]}</b><span>${x[2]}cm</span></div>`).join('')}</div>`}
  const basis=b?`<p class="sm mute" style="margin:8px 0 0">물때 기준: ${esc(b.p.tn)} 조석 지점${b.p.td?` (${b.p.td}km)`:''}${s.kind!=='place'?` · 날씨는 가까운 ${esc(b.p.n)}(${b.d.toFixed(1)}km) 기준`:''}</p>`:'';
  const dl=s.dep&&[2,4,6,10,20].filter(x=>s.dep[x]!=null&&s.dep[x]<1500);
  const dep=s.dep?`<div class="dnear"><b>고른 곳에서 수심선까지</b>${dl.length?`<div class="drow">${dl.map(x=>`<span><i style="background:${DCOL[x]}"></i>${x}m <b>${s.dep[x]<1000?Math.round(s.dep[x]/10)*10+'m':(s.dep[x]/1000).toFixed(1)+'km'}</b></span>`).join('')}</div><p class="sm mute" style="margin:4px 0 0">2011년 1/25,000 연안정보도 기준이라 ±25m쯤 틀릴 수 있어요. 참고용으로만 보는 걸 추천해요.</p>`:'<p class="sm mute" style="margin:4px 0 0">근처 수심선 자료가 없어요.</p>'}</div>`:'';
@@ -1309,7 +1317,7 @@ function renderTide(){
  $('#v-tide').innerHTML=`
  <div class="dhd" data-h="vtD">${PART.vtD(r,0)}</div>
  <p class="note" style="text-align:center">${esc(r.name)} · ${upLabel()}</p>
- ${strip(r,{k:'vt',cw:44,lw:74,H:160,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
+ ${strip(r,{k:'vt',cw:44,lw:46,H:160,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
  <p class="shint">곡선과 표를 옆으로 밀면 1시간씩 넘어가고, 밤 12시를 지나면 다음 날로 이어져요.</p>
  <p class="sm mute">붉은 칸은 낚시하기 힘든 시간(바람 8m/s·파고 1.5m·비 1mm 이상) · 금색 점선은 지금 시각, 회색 바탕은 밤 · 곡선의 빨간 점은 만조, 파란 점은 간조 · 바람 화살표는 바람이 불어가는 방향${r.live&&r.live.tideHr?' · 물 높이는 해양조사원 1시간 예보값':' · 물 높이는 만조·간조 사이를 계산한 값'}</p>
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
