@@ -3,8 +3,16 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>바다요정 웹앱 미리보기</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>바다요정</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#0a3d7a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바다요정">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="바다낚시 통합 앱 바다요정의 웹앱 화면을 휴대폰 모양으로 보여주는 클릭 가능한 목업입니다. 딥 네이비 톤의 두 디자인 시안(금색 포인트, 주황 찌)을 나란히 비교하고, 아래에서 홈, 물때, 지도, 가이드, 더보기 다섯 탭과 해양달력, 장비 추천, 밤바다 모드를 둘러볼 수 있습니다. 옆 설명판에는 화면마다 쓰일 데이터 출처가 적혀 있고 모든 수치는 예시입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,7 +32,15 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 'Noto Sans KR',sans-serif;margin:0 0 10px}
 .top p{margin:0;color:var(--pgMute);max-width:64ch}
 .phone{position:sticky;top:16px;width:100%;max-width:400px;height:820px;max-height:calc(100dvh - 32px);min-height:620px;margin-inline:auto;background:var(--bg);color:var(--ink);border:10px solid #0d1216;border-radius:38px;box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{position:relative;top:0}}
-@media(max-width:480px){.phone{border-width:4px;border-radius:22px}}
+/* 폰(좁은 화면)에서는 설명·시안 비교를 숨기고 앱만 화면 전체로 열기. 설명이 있는 미리보기는 PC 화면에서만 */
+@media(max-width:600px){
+ html,body{height:100%;overflow:hidden;background:var(--bg)}
+ .wrap{display:block;max-width:none;padding:0}
+ .top,.ndw,.wrap>h2.ndh,.panel{display:none!important}
+ .phone{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;min-height:0;border:0;border-radius:0;box-shadow:none;margin:0}
+ .abar{padding-top:calc(14px + env(safe-area-inset-top))}
+ .tabs{padding-bottom:env(safe-area-inset-bottom)}
+}
 .phone{color-scheme:light;--bg:light-dark(#fff,#081428);--card:light-dark(#f4f7fb,#11264a);--ink:light-dark(#0d2340,#eef4ff);--mute:light-dark(#5d6f86,#a6b8d4);--line:light-dark(#e3ecf6,#1d3760);--tint:light-dark(#e7eef8,#17305a);--sea:light-dark(#0B3D91,#a9c6f5);--sea2:light-dark(#1E5AA8,#7fa8e6);--gold:light-dark(#b8861b,#f7e3a8);--goldl:light-dark(#d4a32a,#f0cf6e);--coral:var(--sea)}
 .phone.night{color-scheme:dark}
 .phone.night .btn:not(.ghost),.phone.night .chip[aria-pressed=true],.phone.night .cal button[aria-pressed=true],.phone.night .cal button[aria-pressed=true] span{color:#081428}
