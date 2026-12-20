@@ -786,7 +786,7 @@ function drawZones(){
  if(!MAP.showZ)return;
  for(const z of MAP.zones){
   const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:.22};
-  const sh=z.poly?new K.Polygon({...o,path:z.poly.map(([a,b])=>new K.LatLng(a,b))}):new K.Circle({...o,center:new K.LatLng(z.lat,z.lon),radius:z.r||150});
+  const sh=z.poly?new K.Polygon({...o,path:z.poly.map(ring=>ring.map(([a,b])=>new K.LatLng(a,b)))}):new K.Circle({...o,center:new K.LatLng(z.lat,z.lon),radius:z.r||150});
   sh.setMap(MAP.map);K.event.addListener(sh,'click',()=>mapSelect({kind:'zone',z}));MAP.zl.push(sh);
  }
 }
@@ -817,10 +817,10 @@ function mapInfo(){
  $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
  const s=MAP.sel;
  if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
- if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">낚시 ${esc(z.kind||'금지')}</span></div>
+ if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${z.kind==='출입통제'?'출입 통제':'낚시 '+esc(z.kind||'금지')}</span></div>
   <div class="sm mute">${esc(z.sido||'')} ${esc(z.sgg||'')}</div>${z.desc?`<p class="sm" style="margin:6px 0">${esc(z.desc)}</p>`:''}
   ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.src||'자료')}</a>`:esc(z.src||'')}${z.date?` · 자료 날짜 ${esc(z.date)}`:''}</div>
-  <p class="sm" style="margin:8px 0 0">원은 가까운 항·방파제를 기준으로 한 대략적인 위치예요.${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
+  <p class="sm" style="margin:8px 0 0">${z.poly?'전자해도에 실린 경계예요.':'원은 가까운 항·방파제·마을을 기준으로 한 대략적인 위치예요.'}${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
  const b=s.base,r=b&&R[b.p.id],live=r&&r.live;
  const head=`<div class="hrow"><h3 style="margin:0">${esc(s.name)}</h3>${s.kind==='kakao'&&s.url?`<a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}</div>
   <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):`${b.p.sido} ${b.p.sgg}`)}</div>`;
@@ -841,7 +841,7 @@ function mapInfo(){
 function zoneNote(s){
  const ask='현장 안내판과 시·군 고시를 직접 확인하고 들어가는 걸 추천해요.';
  if(!s)return MAP.zones.length?`<p class="note">빨간 원은 지금까지 모은 낚시 금지·제한 구역이에요. 아직 모으지 못한 지역이 많아요.</p>`:'';
- const n=zoneNear(s,3),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
+ const seen=new Set(),n=zoneNear(s,3).filter(({z})=>!seen.has(z.n)&&seen.add(z.n)),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
  const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
  const msg=n.length?`<p class="sm" style="margin:6px 0 0">이 밖에도 구역이 더 있을 수 있어요. ${ask}</p>`:cov?`<p class="sm" style="margin:6px 0 0">모은 자료에는 근처 구역이 없어요. 자료가 바뀌었을 수 있으니 ${ask}</p>`:`<p class="sm" style="margin:6px 0 0">이 지역은 아직 금지구역 자료를 모으지 못했어요. ${ask}</p>`;
  return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}</div>`;
