@@ -117,6 +117,19 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .sumR{text-align:right;flex:none}
 .sumR em{display:block;font:800 24px/1 'Noto Sans KR',sans-serif;font-style:normal}
 .sumR small{font-size:12.5px;opacity:.85}
+.favb{flex:none;border:0;background:transparent;color:#fff;font-size:26px;line-height:1;min-width:44px;min-height:44px;cursor:pointer;padding:0}
+.favb[aria-pressed=true]{color:var(--gold,#e8b84a)}
+.favs{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.favs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;min-height:40px;cursor:pointer}
+.favs button[aria-current=true]{background:var(--sea);border-color:var(--sea);color:var(--bg);font-weight:700}
+.key3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.key3 div{display:grid;font-size:12.5px;color:var(--mute)}
+.key3 b{font-size:17px;color:var(--ink)}
+.key2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:14px}
+.key2 b.hi{color:#d64541}.key2 b.lo{color:#2f6fd0}
+.coldb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#e8f2ff;color:#0b3d91;border:1px solid #9cc2f5}
+.coldb b{display:block;font-size:15px}.coldb a{color:inherit;font-weight:700}
+.coldok{margin:8px 0 0;font-size:13px;color:var(--mute)}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .sh h3{margin:0;font-size:17px}
 .sh span{font-size:12.5px;color:var(--mute)}
@@ -707,13 +720,25 @@ async function loadPlace(id){
   if(o.hours.every(h=>!h.wave)){o.hours.forEach(h=>h.wave=null);o.noWave=true}}
  let ow=OBS&&p.o&&OBS[p.o],wd=0;
  // 이 지점 관측소에 수온이 없으면 가까운 다른 관측소 값을 씀 (60km 안)
- const okO=x=>x&&x.w!=null&&dayAgo(x.d)>=0&&dayAgo(x.d)<=1;
+ const okO=okOb;
  if(OBS&&!okO(ow)){let bd=1e9,bo=null;for(const q of PLACES){const x=q.o&&OBS[q.o];if(okO(x)){const d=kmD(p,q);if(d<bd){bd=d;bo=x}}}if(bo&&bd<60){ow=bo;wd=bd}}
  if(okO(ow)){o.water=ow.w;o.waterAt=(dayAgo(ow.d)>0?'어제 ':'')+ow.at;o.obsName=ow.n;o.obsDist=wd}
+ o.cold=coldCheck(p,o);
  o.ok={tide:!!o.tideDays,wx:!!o.hours,obs:o.water!=null};r.loading=false;
  if(!o.ok.tide&&!o.ok.wx){r.live=null;return false}
  applyRegion(r,o);
  return true;
+}
+const okOb=x=>x&&x.w!=null&&dayAgo(x.d)>=0&&dayAgo(x.d)<=1;
+// 냉수대: 이 지점 수온이 주변(80km 안) 관측소 중앙값보다 5℃ 이상 낮으면 의심
+function coldCheck(p,o){
+ if(!OBS||o.water==null)return null;
+ const seen=new Set(),v=[];
+ for(const q of PLACES){if(!q.o||seen.has(q.o))continue;seen.add(q.o);const x=OBS[q.o];
+  if(!okOb(x)||x.n===o.obsName)continue;if(kmD(p,q)<=80)v.push(x.w)}
+ if(v.length<2)return{n:v.length};
+ v.sort((a,b)=>a-b);const m=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+ return{n:v.length,med:m,diff:m-o.water};
 }
 let LIVE_ERR=null;
 const hhmmOf=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
@@ -867,6 +892,13 @@ const PART={
 // 표가 다른 날로 넘어가면 같은 화면 안의 날짜·만조간조·일출몰을 그날 것으로 바꿈
 function stripDayChanged(d,el){const root=el.closest('.nd,.view'),r=R[S.r];if(!root||!r)return;
  root.querySelectorAll('[data-h]').forEach(x=>{const f=PART[x.dataset.h];if(f)x.innerHTML=f(r,d)})}
+function coldBox(r){
+ const c=r.live&&r.live.cold;if(!r.live||r.water==null)return'';
+ const link='<a href="https://www.nifs.go.kr/board/actionBoard0023List.do" target="_blank" rel="noopener">수과원 이상수온특보</a>';
+ if(c&&c.diff!=null&&c.diff>=5)return`<div class="coldb" role="alert"><b>❄ 냉수대 의심 · 수온이 주변보다 ${c.diff.toFixed(1)}℃ 낮아요</b>이 곳 ${(+r.water).toFixed(1)}℃, 주변 관측소 ${c.n}곳 중간값 ${c.med.toFixed(1)}℃예요. 찬 물이 올라오면 입질이 갑자기 끊기거나 어종이 바뀔 수 있어요. 자리를 옮기거나 ${link}도 확인해 보는 걸 추천해요.</div>`;
+ if(c&&c.diff!=null)return`<p class="coldok">냉수대 징후 없음 · 주변 관측소 ${c.n}곳과 비교했어요 (${link})</p>`;
+ return`<p class="coldok">냉수대는 비교할 주변 관측소가 부족해서 판단하지 못했어요 (${link})</p>`;
+}
 function renderHome(){
  if(noData(R[S.r],$('#v-home')))return;
  const r=R[S.r],sc=score(r),[g,gc]=grade(sc.all),mi=mulIdx(now),age=lunar(now)-1;
@@ -885,8 +917,16 @@ function renderHome(){
  <div class="sum">
   <div><b>${esc(r.name)}</b><span>${MUL[mi]} · ${r.wind[0]}풍 ${r.wind[2]}m/s · 파고 ${WM(r.wave)}</span></div>
   <div class="sumR"><em style="color:${gc}">${g}</em><small><button type="button" class="tlink" data-term="chuljo">출조지수</button> ${sc.all}</small></div>
+  ${r.place?`<button type="button" class="favb" data-fav="${r.place.id}" aria-pressed="${isFav(r.place.id)}" aria-label="${isFav(r.place.id)?'즐겨찾기에서 빼기':'즐겨찾기에 넣기'}">${isFav(r.place.id)?'★':'☆'}</button>`:''}
  </div>
+ ${FAV.filter(id=>PBY[id]).length?`<div class="favs">${FAV.filter(id=>PBY[id]).map(id=>`<button type="button" data-favgo="${id}" aria-current="${id===S.r}">${esc(PBY[id].n)}</button>`).join('')}</div>`:''}
  <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>${staleTxt(r)}
+ ${coldBox(r)}
+ <div class="card">
+  <div class="sh"><h3>오늘 꼭 볼 시각</h3><span>해양조사원 · 천문연구원</span></div>
+  <div class="key3"><div><span>일출</span><b>${r.sun[0]}</b></div><div><span>일몰</span><b>${r.sun[1]}</b></div><div><span><button type="button" class="tlink" data-term="suon">수온</button></span><b>${r.water!=null?(+r.water).toFixed(1)+'℃':'–'}</b></div></div>
+  <div class="key2"><div><span class="mute">만조 </span><b class="hi">${(r.tide||[]).filter(x=>x[1]==='만조').map(x=>x[0]).join(' · ')||'–'}</b></div><div><span class="mute">간조 </span><b class="lo">${(r.tide||[]).filter(x=>x[1]==='간조').map(x=>x[0]).join(' · ')||'–'}</b></div></div>
+ </div>
 
  <div class="card">
   <div class="sh"><h3>물때</h3><span>국립해양조사원</span></div>
@@ -895,7 +935,7 @@ function renderHome(){
   <div class="ext4" data-h="vhX">${PART.vhX(r,0)}</div>
   ${stepBar()}
   ${strip(r,{k:'vh1',sync:'vh',cw:44,lw:46,H:100,rows:['물높이']})}
-  <div class="mini3"><div><span><button type="button" class="tlink" data-term="yusok">최강 유속</button></span><b>${r.cur[0]}</b></div><div><span><button type="button" class="tlink" data-term="deulmul">창조(들물)</button></span><b>${r.cur[1]}</b></div><div><span><button type="button" class="tlink" data-term="nalmul">낙조(날물)</button></span><b>${r.cur[2]}</b></div></div>
+  <div class="mini3" style="${r.cur[0]==='준비 중'?'grid-template-columns:repeat(2,minmax(0,1fr))':''}">${r.cur[0]==='준비 중'?'':`<div><span><button type="button" class="tlink" data-term="yusok">최강 유속</button></span><b>${r.cur[0]}</b></div>`}<div><span><button type="button" class="tlink" data-term="deulmul">창조(들물)</button></span><b>${r.cur[1]}</b></div><div><span><button type="button" class="tlink" data-term="nalmul">낙조(날물)</button></span><b>${r.cur[2]}</b></div></div>
   ${r.live&&r.live.tideStation?`<p class="sm mute" style="margin:8px 0 0">물때 기준: 해양조사원 <b>${esc(r.live.tideStation)}</b> 예보 지점${r.live.tideDist>=1?` (여기서 ${r.live.tideDist}km)`:''}${r.live.tideDist>15?' · 거리가 있어 시각이 조금 다를 수 있어요':''}</p>`:''}
   <button type="button" class="more" id="tmore">상세 물때 보기 ›</button>
  </div>
@@ -931,7 +971,7 @@ function renderHome(){
   <div class="wl"><b>근처 낚시 금지구역</b>${no.map(([p,i])=>`<div class="nz"><span class="tag no">금지</span><div><b>${esc(p[0])}</b><div class="sm mute">${esc(p[4])}</div></div><button type="button" class="btn ghost" data-np="${i}">지도</button></div>`).join('')}</div>
   <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
  </div>
- ${LIVE?`<p class="sm mute" style="margin:10px 4px 0">${SRC_NOTE}. 창조·낙조 칸은 간조·만조 시각이고, 최강 유속은 다음 단계에서 붙여요.</p>`:''}`;
+ ${LIVE?`<p class="sm mute" style="margin:10px 4px 0">${SRC_NOTE}. 창조·낙조 칸은 간조·만조 시각이에요. 최강 유속은 조류 관측 지점이 있는 곳부터 차례로 붙여요.</p>`:''}`;
  stripInit($('#v-home'));
 }
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
@@ -1381,8 +1421,12 @@ function go(t,noHash){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
 // ---- 지역 고르기 화면: 해역 → 시·군 → 지점, 이름 검색, 최근 본 곳 ----
 const SEAS=['서해','남해','동해','제주'];let PSEA=null;
+let FAV=[];try{FAV=JSON.parse(localStorage.getItem('bf_fav')||'[]')}catch{}
+const isFav=id=>FAV.includes(id);
+function toggleFav(id){FAV=isFav(id)?FAV.filter(x=>x!==id):[id,...FAV].slice(0,12);try{localStorage.setItem('bf_fav',JSON.stringify(FAV))}catch{}renderHome()}
+document.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){toggleFav(f.dataset.fav);return}const g=e.target.closest('[data-favgo]');if(g&&g.dataset.favgo!==S.r)pick(g.dataset.favgo)});
 function setPlaceBtn(){const r=R[S.r];$('#rgb').textContent=r?r.name:'지역 선택'}
-function openPicker(){PSEA=PSEA||(PBY[S.r]?PBY[S.r].sea:'서해');$('#pq').value='';drawPicker();$('#psheet').hidden=false;setTimeout(()=>$('#pq').focus(),30)}
+function openPicker(){PSEA=FAV.some(id=>PBY[id])?'즐겨찾기':(PBY[S.r]?PBY[S.r].sea:'서해');$('#pq').value='';drawPicker();$('#psheet').hidden=false;setTimeout(()=>$('#pq').focus(),30)}
 function closePicker(){$('#psheet').hidden=true}
 function buildPicker(){
  const sel=$('#ndr');if(sel){const g={};for(const p of PLACES)(g[`${p.sea} · ${p.sido} ${p.sgg}`]||=[]).push(p);sel.innerHTML=Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}</optgroup>`).join('')}
@@ -1390,7 +1434,8 @@ function buildPicker(){
 function drawPicker(){
  const q=$('#pq').value.trim().replace(/\s+/g,'');
  let rc=[];try{rc=JSON.parse(localStorage.getItem('bf_recent')||'[]').filter(id=>PBY[id])}catch{}
- $('#pseas').innerHTML=(rc.length?[['최근','최근 본 곳']]:[]).concat(SEAS.map(x=>[x,x])).map(([k,l])=>`<button type="button" data-sea="${k}" aria-pressed="${!q&&PSEA===k}">${l}</button>`).join('');
+ const fv=FAV.filter(id=>PBY[id]);
+ $('#pseas').innerHTML=(fv.length?[['즐겨찾기','★ 즐겨찾기']]:[]).concat(rc.length?[['최근','최근 본 곳']]:[]).concat(SEAS.map(x=>[x,x])).map(([k,l])=>`<button type="button" data-sea="${k}" aria-pressed="${!q&&PSEA===k}">${l}</button>`).join('');
  const item=p=>`<button type="button" data-pid="${p.id}"><span>${esc(p.n)}</span><small>${esc(p.sido)} ${esc(p.sgg)}</small></button>`;
  if(q){
   const hit=PLACES.filter(p=>(p.n+p.sgg+p.sido).replace(/\s/g,'').includes(q));
@@ -1398,6 +1443,7 @@ function drawPicker(){
   $('#plist').innerHTML=hit.length?`<div class="pres">${hit.slice(0,80).map(item).join('')}</div>${hit.length>80?`<p class="pnote">${hit.length}곳 중 80곳만 보여요. 더 자세히 적어 보세요.</p>`:''}`:'<p class="pnote">찾는 곳이 없어요. 가까운 항구나 섬 이름으로 찾아 보세요.</p>';
   return;
  }
+ if(PSEA==='즐겨찾기'&&fv.length){$('#plist').innerHTML=`<div class="pres">${fv.map(id=>item(PBY[id])).join('')}</div>`;return}
  if(PSEA==='최근'){$('#plist').innerHTML=`<div class="pres">${rc.map(id=>item(PBY[id])).join('')}</div>`;return}
  const g={};for(const p of PLACES)if(p.sea===PSEA)(g[`${p.sido} ${p.sgg}`.trim()]||=[]).push(p);
  const cur=PBY[S.r];
