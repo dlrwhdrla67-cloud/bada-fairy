@@ -128,6 +128,14 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .key2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:14px}
 .key2 b.hi{color:#d64541}.key2 b.lo{color:#2f6fd0}
 .coldb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#e8f2ff;color:#0b3d91;border:1px solid #9cc2f5}
+.warnb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#fdecec;color:#8f1d1d;border:1px solid #f0a8a8}
+.warnb b{display:block;font-size:15px}.warnb span{display:block;font-size:13px}
+.geoask{position:absolute;inset:0;z-index:60;background:rgba(7,20,45,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.geoask[hidden]{display:none}
+.geobox{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;width:100%;max-width:420px}
+.geobox b{font-size:17px}.geobox p{margin:8px 0 14px;font-size:14.5px;line-height:1.55}
+.geobox div{display:flex;gap:8px}.geobox button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.geobox #geoyes{background:var(--sea);border-color:var(--sea);color:var(--bg)}
 .coldb b{display:block;font-size:15px}.coldb .coldlk{font-size:13px;color:inherit;font-weight:700;white-space:nowrap}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .sh h3{margin:0;font-size:17px}
@@ -510,6 +518,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
       <button type="button" class="rgb" id="rgb" aria-haspopup="dialog">인천 영흥도</button>
       <button type="button" class="pn" id="pnight" aria-pressed="false" aria-label="밤바다 모드">밤</button>
     </div>
+    <div class="geoask" id="geoask" role="dialog" aria-label="내 위치 사용" hidden><div class="geobox"><b>내 위치를 써도 될까요?</b><p>지도를 열 때 내 주변이 바로 보이고, 첫 화면도 가까운 낚시 지역으로 열려요. 위치는 폰 안에서만 쓰고 저장하거나 어디로 보내지 않아요. 편의 기능이라 쓰지 않아도 앱은 똑같이 쓸 수 있고, 더보기 설정에서 언제든 바꿀 수 있어요.</p><div><button type="button" id="geono">아니요</button><button type="button" id="geoyes">예</button></div></div></div>
     <div class="psheet" id="psheet" role="dialog" aria-label="지역 고르기" hidden>
       <div class="ph"><input id="pq" type="search" placeholder="지역·섬·항구 이름으로 찾기" autocomplete="off"><button type="button" id="pclose">닫기</button></div>
       <div class="pseas" id="pseas"></div>
@@ -531,6 +540,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         <div class="mlist">
           <button type="button" id="mnight"><b>밤바다 모드</b><span>어두운 남색 화면, 밤낚시할 때 눈부심 줄이기</span><em id="mnv">끔</em></button>
           <div class="mrow"><b>기본 지역</b><span>화면 위쪽 지역 선택에서 바꿔요</span></div>
+          <button type="button" id="mgeo"><b>내 위치 사용</b><span>지도를 열 때 내 주변을 보여줘요 (폰 안에서만 써요)</span><em id="mgeov">끔</em></button>
           <button type="button" id="mfav"><b>즐겨찾기 줄</b><span>홈 맨 위에 즐겨찾기 지역 바로가기를 보여요</span><em id="mfavv">보임</em></button>
           <button type="button" id="mfs"><b>글자 크기</b><span>글자와 숫자를 크게 키워요 (지도 화면은 그대로)</span><em id="mfv">보통</em></button>
         </div>
@@ -706,8 +716,8 @@ async function loadPlace(id){
  const p=PBY[id];if(!p)return false;
  if(!R[id])R[id]=basePlace(p);
  const r=R[id],today=ymdL(now);r.loading=true;
- const [t,w,ob]=await Promise.all([gjc(RAW+'tide/'+p.t+'.json').catch(()=>null),gjc(RAW+'wx/'+p.g+'.json').catch(()=>null),OBS?Promise.resolve(OBS):gjc(RAW+'obs.json').catch(()=>null)]);
- if(ob)OBS=ob;
+ const [t,w,ob,wn]=await Promise.all([gjc(RAW+'tide/'+p.t+'.json').catch(()=>null),gjc(RAW+'wx/'+p.g+'.json').catch(()=>null),OBS?Promise.resolve(OBS):gjc(RAW+'obs.json').catch(()=>null),gjc(RAW+'warn.json').catch(()=>null)]);
+ if(ob)OBS=ob;if(wn&&Array.isArray(wn.list))WARN=wn;
  const o={tideStation:p.tn,tideDist:p.td};
  // 자정 직후엔 새 날짜 자료가 아직 없음(매시 20분 갱신) → 어제 받은 자료를 하루 당겨서 씀
  const yday=ymdL(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
@@ -892,6 +902,35 @@ const PART={
 // 표가 다른 날로 넘어가면 같은 화면 안의 날짜·만조간조·일출몰을 그날 것으로 바꿈
 function stripDayChanged(d,el){const root=el.closest('.nd,.view'),r=R[S.r];if(!root||!r)return;
  root.querySelectorAll('[data-h]').forEach(x=>{const f=PART[x.dataset.h];if(f)x.innerHTML=f(r,d)})}
+// ---- 기상 특보 ----
+let WARN=null;const WSEEN={};
+const WPRE={인천:['인천','경기'],경기:['경기'],충남:['충남'],전북:['전북'],전남:['전남'],경남:['경남'],부산:['부산','경남'],울산:['울산','경북'],경북:['경북'],강원:['강원'],제주:['제주']};
+function areaHit(a,p){
+ if(a.endsWith('앞바다')){if(a.includes('서해')&&p.sea!=='서해')return false;if(a.includes('남해')&&p.sea!=='남해')return false;
+  return (WPRE[p.sido]||[p.sido]).some(x=>a.startsWith(x))}
+ if(a.includes('먼바다'))return false;
+ const g=short(p.sgg);return !!g&&a.includes(g)&&a.includes(short(p.sido)||p.sido)||(!!g&&a.includes(p.sgg));
+}
+function warnFor(r){
+ if(!WARN||!WARN.list||!r.place)return[];const out={};
+ for(const w of WARN.list){const hit=w.a.filter(a=>areaHit(a,r.place));if(hit.length){const t=w.k+w.l;(out[t]||=[]).push(...hit)}}
+ return Object.entries(out).map(([t,a])=>({t,a:[...new Set(a)]}));
+}
+// 첫 화면에는 20분에 한 번만, 새 특보나 단계가 올라간 때는 바로. 그 사이엔 상세 화면에서만
+function warnHomeShow(r,w){
+ const sig=r.place.id+'|'+w.map(x=>x.t).join(',');if(WSEEN[sig]!==undefined)return WSEEN[sig];
+ let st=null;try{st=JSON.parse(localStorage.getItem('bf_warn')||'null')}catch{}
+ const show=!st||st.sig!==sig||Date.now()-st.at>=20*60e3;WSEEN[sig]=show;
+ if(show)try{localStorage.setItem('bf_warn',JSON.stringify({sig,at:Date.now()}))}catch{}
+ return show}
+function warnBox(r,home){
+ const w=warnFor(r);if(!w.length||(home&&!warnHomeShow(r,w)))return'';
+ const al=[...new Set(w.flatMap(x=>x.a))];
+ return`<div class="warnb" role="alert"><b>⚠ ${w.map(x=>x.t).join('·')} 발효 중 · ${esc(al[0])}${al.length>1?` 외 ${al.length-1}곳`:''}</b><span>출조 전 기상청 특보를 확인하는 걸 추천해요.</span></div>`}
+function warnRow(r){
+ if(!WARN||!WARN.list)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
+ const w=warnFor(r);
+ return w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>'}
 function coldBox(r){
  const c=r.live&&r.live.cold;
  if(!c||c.diff==null||c.diff<5||r.water==null)return'';
@@ -919,7 +958,7 @@ function renderHome(){
   ${r.place?`<button type="button" class="favb" data-fav="${r.place.id}" aria-pressed="${isFav(r.place.id)}" aria-label="${isFav(r.place.id)?'즐겨찾기에서 빼기':'즐겨찾기에 넣기'}">${isFav(r.place.id)?'★':'☆'}</button>`:''}
  </div>
  <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>${staleTxt(r)}
- ${coldBox(r)}
+ ${warnBox(r,true)}${coldBox(r)}
  <div class="card">
   <div class="sh"><h3>오늘 꼭 볼 시각</h3><span>해양조사원 · 천문연구원</span></div>
   <div class="key3"><div><span>일출</span><b>${r.sun[0]}</b></div><div><span>일몰</span><b>${r.sun[1]}</b></div><div><span><button type="button" class="tlink" data-term="suon">수온</button></span><b>${r.water!=null?(+r.water).toFixed(1)+'℃':'–'}</b></div></div>
@@ -963,7 +1002,7 @@ function renderHome(){
 
  <div class="card warn">
   <div class="sh"><h3>오늘의 주의</h3><span>해양수산부 · 시군 고시</span></div>
-  <div class="wl"><b>기상 특보</b><p class="sm" style="margin:4px 0 0">풍랑·강풍 같은 특보는 이 앱에 아직 연결되지 않았어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 꼭 확인하는 걸 추천해요.</p></div>
+  <div class="wl"><b>기상 특보</b>${warnRow(r)}</div>
   <div class="wl"><b>지금 금어기</b><div class="now-list">${ban.length?ban.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
   <div class="wl"><b>이 지역 어종 금지체장</b><div class="sizes">${sz.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하는 방류</b></div>`).join('')||'<div><span>해당 없음</span></div>'}</div></div>
   <div class="wl"><b>근처 낚시 금지구역</b>${no.map(([p,i])=>`<div class="nz"><span class="tag no">금지</span><div><b>${esc(p[0])}</b><div class="sm mute">${esc(p[4])}</div></div><button type="button" class="btn ghost" data-np="${i}">지도</button></div>`).join('')}</div>
@@ -1143,6 +1182,7 @@ function mapInit(){
  $('#kmsg').hidden=true;
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
  setTimeout(()=>MAP.map.relayout());
+ if(GEO==='1')getPos().then(q=>{if(q){MY=q;mapToMe()}});
 }
 function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
 // 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
@@ -1391,7 +1431,7 @@ function renderTide(){
  $('#v-tide').innerHTML=`
  <div class="dhd" data-h="vtD">${PART.vtD(r,0)}</div>
  <p class="note" style="text-align:center">${esc(r.name)} · ${upLabel()}</p>
- ${stepBar()}
+ ${warnBox(r,false)}${stepBar()}
  ${strip(r,{k:'vt',cw:44,lw:46,H:160,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
  <p class="shint">곡선과 표를 옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 버튼으로 3시간·1시간 간격을 바꿔요.</p>
  <p class="sm mute">붉은 칸은 낚시하기 힘든 시간(바람 8m/s·파고 1.5m·비 1mm 이상) · 금색 점선은 지금 시각, 회색 바탕은 밤 · 곡선의 빨간 점은 만조, 파란 점은 간조 · 바람 화살표는 바람이 불어가는 방향${r.live&&r.live.tideHr?' · 물 높이는 해양조사원 1시간 예보값':' · 물 높이는 만조·간조 사이를 계산한 값'}</p>
@@ -1419,6 +1459,15 @@ function go(t,noHash){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
 // ---- 지역 고르기 화면: 해역 → 시·군 → 지점, 이름 검색, 최근 본 곳 ----
 const SEAS=['서해','남해','동해','제주'];let PSEA=null;
+let GEO=null,MY=null;try{GEO=localStorage.getItem('bf_geo')}catch{}
+const getPos=()=>new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(q=>res({lat:q.coords.latitude,lon:q.coords.longitude}),()=>res(null),{timeout:8000,maximumAge:600000})});
+function setGeo(v){GEO=v?'1':'0';try{localStorage.setItem('bf_geo',GEO)}catch{}const e=$('#mgeov');if(e)e.textContent=v?'켬':'끔'}
+function mapToMe(){if(GEO!=='1'||!MY||!MAP.map)return;const K=MAP.k;MAP.map.setCenter(new K.LatLng(MY.lat,MY.lon));MAP.map.setLevel(8);
+ if(!MAP.me)MAP.me=new K.CustomOverlay({position:new K.LatLng(MY.lat,MY.lon),content:'<div style="width:16px;height:16px;border-radius:50%;background:#2f6fd0;border:3px solid #fff;box-shadow:0 0 0 2px #2f6fd0"></div>',yAnchor:.5,xAnchor:.5});
+ MAP.me.setPosition(new K.LatLng(MY.lat,MY.lon));MAP.me.setMap(MAP.map)}
+async function askGeo(){if(GEO!==null)return;$('#geoask').hidden=false;
+ const done=async v=>{$('#geoask').hidden=true;setGeo(v);if(!v)return;MY=await getPos();if(!MY)return;const n=nearestPlace(MY);if(n&&n.d<=60&&n.p.id!==S.r)pick(n.p.id);mapToMe()};
+ $('#geoyes').onclick=()=>done(true);$('#geono').onclick=()=>done(false)}
 let FAVROW=true;try{FAVROW=localStorage.getItem('bf_favrow')!=='0'}catch{}
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem('bf_fav')||'[]')}catch{}
 const isFav=id=>FAV.includes(id);
@@ -1488,7 +1537,7 @@ Promise.all([gj('data/places.json'),gjc(RAW+'meta.json')]).then(([pl,meta])=>{
  buildPicker();
  let id=null;try{id=localStorage.getItem('bf_place')}catch{}
  if(!PBY[id])id=(PLACES.find(p=>p.n==='영흥도')||PLACES[0]).id;
- pick(id);
+ pick(id).then(()=>askGeo());
  if(S.t==='map')mapShow();
 }).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요';renderAll()});
 const EMB=document.getElementById('emb').src;
@@ -1569,6 +1618,8 @@ function fitGuide(){const sc=$('#scr'),g=$('#gframe');if(sc&&g&&!$('#v-guide').h
 addEventListener('resize',fitGuide);
 const setFS=lg=>{if(lg)document.documentElement.dataset.fs='lg';else delete document.documentElement.dataset.fs;$('#mfv').textContent=lg?'크게':'보통';try{localStorage.setItem('bf_fs',lg?'lg':'')}catch{}gTheme()};
 const setFavRow=v=>{FAVROW=v;$('#mfavv').textContent=v?'보임':'숨김';try{localStorage.setItem('bf_favrow',v?'1':'0')}catch{}renderHome()};
+$('#mgeov').textContent=GEO==='1'?'켬':'끔';
+$('#mgeo').addEventListener('click',async()=>{if(GEO==='1'){setGeo(false);if(MAP.me)MAP.me.setMap(null);return}setGeo(true);MY=await getPos();mapToMe()});
 $('#mfav').addEventListener('click',()=>setFavRow(!FAVROW));$('#mfavv').textContent=FAVROW?'보임':'숨김';
 $('#mfs').addEventListener('click',()=>setFS(document.documentElement.dataset.fs!=='lg'));
 try{if(localStorage.getItem('bf_fs')==='lg')setFS(true)}catch{}

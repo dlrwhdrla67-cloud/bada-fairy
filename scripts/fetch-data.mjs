@@ -3,6 +3,7 @@
 // 결과는 저장소의 data 브랜치에 기록 없이 덮어써서 저장소가 커지지 않게 합니다.
 //   meta.json        : 갱신 시각, 음력, 수집 결과
 //   obs.json         : 관측소별 최신 수온
+//   warn.json        : 지금 발효 중인 기상 특보 (풍랑·강풍·태풍·호우 등)
 //   tide/<지점>.json : 어제~모레 만조·간조, 1시간 간격 물 높이, 일출·일몰·월출 (하루 한 번)
 //   wx/<격자>.json   : 기상청 단기예보 1시간 값, 어제~모레 (발표 때마다, 3시간 간격. 지난 시각 값은 남겨 둠)
 // 키는 GitHub Secrets 에서 환경변수로만 받고, 파일이나 로그에는 절대 남기지 않습니다.
@@ -15,6 +16,7 @@
 //   - 국립해양조사원 조위관측소 최신 관측   : 수온
 //   - 기상청 단기예보                        : 기온, 하늘, 강수확률, 바람, 파고 (시간별)
 //   - 한국천문연구원 출몰시각 / 음양력      : 일출·일몰, 음력 날짜
+//   - 기상청 기상특보 현황 (data.go.kr 15000415) : 지금 발효 중인 특보
 //
 // 한 곳이 실패해도 지난번 값을 그대로 두고 나머지는 계속 갱신합니다.
 
@@ -216,6 +218,30 @@ if (!KEY) {
   process.exit(1);
 }
 const rd = async (f, d) => { try { return JSON.parse(await readFile(join(OUT_DIR, f), 'utf8')); } catch { return d; } };
+
+// ---------- 기상 특보 ----------
+// 지금 발효 중인 특보를 받아 "종류 + 단계 + 해당 구역" 목록으로 줄입니다. 응답 모양이 조금 달라도 읽도록 모든 글자 값을 훑어요.
+const WARN_RE = /(풍랑|강풍|태풍|폭풍해일|지진해일|해일|호우|대설)\s*(주의보|경보)\s*[:：]\s*(.+)/;
+function parseWarn(items) {
+  const list = [], seen = new Set();
+  const texts = [];
+  const walk = v => { if (v == null) return; if (typeof v === 'string') texts.push(v); else if (typeof v === 'object') Object.values(v).forEach(walk); };
+  walk(items);
+  for (const t of texts) for (const line of t.split(/\r?\n|<br\s*\/?>/)) {
+    if (/해제/.test(line)) continue;
+    const m = line.match(WARN_RE); if (!m) continue;
+    const areas = m[3].split(/[,，、]/).map(x => x.replace(/\(.*?\)/g, '').replace(/^[\s○o·-]+|[\s.]+$/g, '').trim()).filter(Boolean);
+    const key = m[1] + m[2] + areas.join();
+    if (seen.has(key)) continue; seen.add(key);
+    list.push({ k: m[1], l: m[2], a: areas });
+  }
+  return list;
+}
+async function warnings() {
+  const r = await call('https://apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus', { pageNo: 1, numOfRows: 100, dataType: 'JSON' });
+  return { updated: new Date().toISOString(), list: parseWarn(r.items), dbg: JSON.stringify(r.items).slice(0, 700) };
+}
+
 const wr = async (f, v) => { await mkdir(dirname(join(OUT_DIR, f)), { recursive: true }); await writeFile(join(OUT_DIR, f), JSON.stringify(v)); };
 let skipped = 0;
 const CONC = +process.env.CONC || 2; // 공공데이터포털은 동시에 많이 부르면 끊어서 2개씩만
@@ -290,6 +316,10 @@ await pool('기상청 예보', grids, CONC, async g => {
     note('기상청 단기예보', g);
   } catch (e) { note('기상청 단기예보', g, e); }
 });
+
+// 4) 기상 특보 (한 번 호출, 실패하면 지난 파일을 그대로 둠)
+try { await wr('warn.json', await warnings()); note('기상청 기상특보', 'all'); }
+catch (e) { note('기상청 기상특보', 'all', e); }
 
 meta.updated = new Date().toISOString();
 meta.date = today;
