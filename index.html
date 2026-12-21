@@ -129,7 +129,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .key2 b.hi{color:#d64541}.key2 b.lo{color:#2f6fd0}
 .coldb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#e8f2ff;color:#0b3d91;border:1px solid #9cc2f5}
 .warnb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#fdecec;color:#8f1d1d;border:1px solid #f0a8a8}
-.warnb b{display:block;font-size:15px}
+.warnb b{display:block;font-size:15px}.warnb span{display:block;font-size:13px}
 .geoask{position:absolute;inset:0;z-index:60;background:rgba(7,20,45,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .geoask[hidden]{display:none}
 .geobox{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;width:100%;max-width:420px}
@@ -925,8 +925,8 @@ function warnHomeShow(r,w){
  return show}
 function warnBox(r,home){
  const w=warnFor(r);if(!w.length||(home&&!warnHomeShow(r,w)))return'';
- const a=[...new Set(w.flatMap(x=>x.a))].slice(0,2).join(', ');
- return`<div class="warnb" role="alert"><b>⚠ ${w.map(x=>x.t).join('·')} 발효 중</b>${esc(a)} · 출조 전에 기상청 특보를 확인하는 걸 추천해요.</div>`}
+ const al=[...new Set(w.flatMap(x=>x.a))];
+ return`<div class="warnb" role="alert"><b>⚠ ${w.map(x=>x.t).join('·')} 발효 중 · ${esc(al[0])}${al.length>1?` 외 ${al.length-1}곳`:''}</b><span>출조 전 기상청 특보를 확인하는 걸 추천해요.</span></div>`}
 function warnRow(r){
  if(!WARN||!WARN.list)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
  const w=warnFor(r);
