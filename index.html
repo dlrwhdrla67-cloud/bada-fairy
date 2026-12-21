@@ -916,7 +916,7 @@ function renderHome(){
   <div class="sumR"><em style="color:${gc}">${g}</em><small><button type="button" class="tlink" data-term="chuljo">출조지수</button> ${sc.all}</small></div>
   ${r.place?`<button type="button" class="favb" data-fav="${r.place.id}" aria-pressed="${isFav(r.place.id)}" aria-label="${isFav(r.place.id)?'즐겨찾기에서 빼기':'즐겨찾기에 넣기'}">${isFav(r.place.id)?'★':'☆'}</button>`:''}
  </div>
- ${FAV.filter(id=>PBY[id]).length?`<div class="favs">${FAV.filter(id=>PBY[id]).map(id=>`<button type="button" data-favgo="${id}" aria-current="${id===S.r}">${esc(PBY[id].n)}</button>`).join('')}</div>`:''}
+ ${FAV.filter(id=>PBY[id]&&id!==S.r).length?`<div class="favs">${FAV.filter(id=>PBY[id]).map(id=>`<button type="button" data-favgo="${id}" aria-current="${id===S.r}">${esc(PBY[id].n)}</button>`).join('')}</div>`:''}
  <p class="note">${now.getMonth()+1}월 ${now.getDate()}일 · ${upLabel()}</p>${staleTxt(r)}
  ${coldBox(r)}
  <div class="card">
