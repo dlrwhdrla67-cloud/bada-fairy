@@ -128,7 +128,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .key2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:14px}
 .key2 b.hi{color:#d64541}.key2 b.lo{color:#2f6fd0}
 .coldb{border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5;background:#e8f2ff;color:#0b3d91;border:1px solid #9cc2f5}
-.coldb b{display:block;font-size:15px}.coldb a{color:inherit;font-weight:700}
+.coldb b{display:block;font-size:15px}.coldb .coldlk{display:block;margin-top:4px;font-size:12.5px;color:inherit;font-weight:700}
 .coldok{margin:8px 0 0;font-size:13px;color:var(--mute)}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .sh h3{margin:0;font-size:17px}
@@ -894,10 +894,10 @@ function stripDayChanged(d,el){const root=el.closest('.nd,.view'),r=R[S.r];if(!r
  root.querySelectorAll('[data-h]').forEach(x=>{const f=PART[x.dataset.h];if(f)x.innerHTML=f(r,d)})}
 function coldBox(r){
  const c=r.live&&r.live.cold;if(!r.live||r.water==null)return'';
- const link='<a href="https://www.nifs.go.kr/board/actionBoard0023List.do" target="_blank" rel="noopener">수과원 이상수온특보</a>';
- if(c&&c.diff!=null&&c.diff>=5)return`<div class="coldb" role="alert"><b>❄ 냉수대 의심 · 수온이 주변보다 ${c.diff.toFixed(1)}℃ 낮아요</b>이 곳 ${(+r.water).toFixed(1)}℃, 주변 관측소 ${c.n}곳 중간값 ${c.med.toFixed(1)}℃예요. 찬 물이 올라오면 입질이 갑자기 끊기거나 어종이 바뀔 수 있어요. 자리를 옮기거나 ${link}도 확인해 보는 걸 추천해요.</div>`;
- if(c&&c.diff!=null)return`<p class="coldok">냉수대 징후 없음 · 주변 관측소 ${c.n}곳과 비교했어요 (${link})</p>`;
- return`<p class="coldok">냉수대는 비교할 주변 관측소가 부족해서 판단하지 못했어요 (${link})</p>`;
+ const link='<a class="coldlk" href="https://www.nifs.go.kr/board/actionBoard0023List.do" target="_blank" rel="noopener">국립수산과학원 이상수온특보 보기 ›</a>';
+ if(c&&c.diff!=null&&c.diff>=5)return`<div class="coldb" role="alert"><b>❄ 냉수대 의심 · 수온이 주변보다 ${c.diff.toFixed(1)}℃ 낮아요</b>이 곳 ${(+r.water).toFixed(1)}℃, 주변 관측소 ${c.n}곳 중간값 ${c.med.toFixed(1)}℃예요. 찬 물이 올라오면 입질이 갑자기 끊기거나 어종이 바뀔 수 있어요. 자리를 옮기거나 이상수온특보를 확인해 보는 걸 추천해요.${link}</div>`;
+ if(c&&c.diff!=null)return`<p class="coldok">냉수대 징후 없음 · 주변 관측소 ${c.n}곳과 비교했어요</p>`;
+ return`<p class="coldok">냉수대는 비교할 주변 관측소가 부족해서 판단하지 못했어요</p>`;
 }
 function renderHome(){
  if(noData(R[S.r],$('#v-home')))return;
