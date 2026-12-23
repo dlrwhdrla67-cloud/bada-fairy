@@ -874,6 +874,11 @@ new MutationObserver(label).observe(document.documentElement, { attributes: true
 addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
 }
+// 화면 왼쪽 끝에서 오른쪽으로 밀면 앱의 뒤로 가기
+let SW = null;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; SW = e.touches.length === 1 && t.clientX < 28 ? { x: t.clientX, y: t.clientY, t0: Date.now() } : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!SW) return; const t = e.changedTouches[0], dx = t.clientX - SW.x, dy = Math.abs(t.clientY - SW.y), s = SW; SW = null;
+  if (dx > 70 && dy < dx * .6 && Date.now() - s.t0 < 800 && parent !== window) parent.postMessage('bf-back', location.origin); }, { passive: true });
 </script>
 </body>
 </html>
