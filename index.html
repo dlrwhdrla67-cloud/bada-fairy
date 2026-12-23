@@ -1515,7 +1515,7 @@ function go(t,noHash){
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
  $('#subbar').hidden=!TABOF[t];if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
- if(!noHash&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
+ if(!noHash&&location.hash!=='#'+t){try{history.pushState({bf:1},'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
 // ---- 지역 고르기 화면: 해역 → 시·군 → 지점, 이름 검색, 최근 본 곳 ----
@@ -1580,7 +1580,20 @@ $('#pclose').addEventListener('click',closePicker);
 $('#pq').addEventListener('input',drawPicker);
 $('#psheet').addEventListener('click',e=>{const sb=e.target.closest('[data-sea]');if(sb){PSEA=sb.dataset.sea;$('#pq').value='';drawPicker();return}const b=e.target.closest('[data-pid]');if(b){closePicker();pick(b.dataset.pid)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#psheet').hidden)closePicker()});
-window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+// ---- 뒤로 가기: 폰 뒤로 가기 버튼, 화면 왼쪽 끝에서 오른쪽으로 밀기 ----
+// 열려 있는 창(지역 고르기·용어·조과 글)이 있으면 그걸 먼저 닫고, 없으면 바로 전에 보던 화면으로
+let LASTPOP=0;
+function closeTop(){const o=document.querySelector('.phone .sheet:not([hidden])');if(o){o.hidden=true;return true}
+ if(!$('#psheet').hidden){closePicker();return true}if(!$('#geoask').hidden)return false;return false}
+function goBack(){if(closeTop())return;if(S.t==='home')return;
+ if(history.state&&history.state.bf)history.back();else go(TABOF[S.t]||'home')}
+window.addEventListener('hashchange',()=>{LASTPOP=Date.now();if(closeTop()){history.forward();return}go(location.hash.slice(1),true)});
+let SW=null;
+document.addEventListener('touchstart',e=>{const t=e.touches[0],ph=$('.phone').getBoundingClientRect();
+ SW=e.touches.length===1&&t.clientX>=ph.left&&t.clientX-ph.left<28?{x:t.clientX,y:t.clientY,t0:Date.now()}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!SW)return;const t=e.changedTouches[0],dx=t.clientX-SW.x,dy=Math.abs(t.clientY-SW.y),s=SW;SW=null;
+ if(dx>70&&dy<dx*.6&&Date.now()-s.t0<800&&Date.now()-LASTPOP>700)goBack()},{passive:true});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='bf-back')goBack()});
 
 $('#q').value='우럭 선상';
 renderHome();renderMap();renderRes();renderFeed();renderCal();renderGear();renderTide();
