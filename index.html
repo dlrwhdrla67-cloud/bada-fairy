@@ -492,6 +492,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 @media(prefers-reduced-motion:reduce){.scr{scroll-behavior:auto}}
 html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 </style>
+<link rel="stylesheet" href="catch.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -581,6 +582,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
       <button type="button" data-t="more"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>더보기</button>
     </nav>
     <div class="sheet" id="tsheet" hidden><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tt-n"><div class="hrow"><b id="tt-n"></b><button type="button" class="btn ghost" id="tt-x" aria-label="닫기">닫기</button></div><div class="sm mute" id="tt-a"></div><p id="tt-m"></p><div class="tfish"><b>낚시에는?</b><p id="tt-f"></p></div><button type="button" class="btn" id="tt-g">가이드에서 더 보기 ›</button></div></div>
+    <div class="sheet" id="csheet" hidden></div>
     <div class="sheet" id="sheet" hidden>
       <form id="wform">
         <b>조과 올리기</b>
@@ -790,7 +792,8 @@ const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
 
-function score(r){const w=Math.max(0,100-r.wind[2]*8),v=r.wave==null?70:Math.max(0,100-r.wave*35),t=tScore(mulIdx(now));return{w:Math.round(w),v:Math.round(v),t,all:Math.round(r.wave==null?(.4*w+.2*t)/.6:.4*w+.4*v+.2*t)}}
+function scoreParts(ms,wave,d){const w=Math.max(0,100-ms*8),v=wave==null?70:Math.max(0,100-wave*35),t=tScore(mulIdx(d));return{w:Math.round(w),v:Math.round(v),t,all:Math.round(wave==null?(.4*w+.2*t)/.6:.4*w+.4*v+.2*t)}}
+const score=r=>scoreParts(r.wind[2],r.wave,now);
 const grade=s=>s>=75?['좋음','#7dffb6']:s>=55?['보통','#fff']:s>=40?['주의','#ffd36b']:['나쁨','#ffb0a0'];
 
 function tideCurve(t){
@@ -1157,7 +1160,9 @@ function renderMap(){
   $('#v-map').innerHTML=`
   <form class="msrch" id="mform" role="search"><input id="mq" type="search" placeholder="항·방파제·섬 이름 찾기" autocomplete="off" aria-label="낚시터 찾기"><button type="submit">찾기</button></form>
   <div id="mres"></div>
-  <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div><button type="button" class="mebtn" id="mebtn" aria-pressed="false" aria-label="내 위치로 이동"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><div class="metoast" id="metoast" hidden></div></div>
+  <div class="cflt" id="cflt" aria-label="조과 골라 보기" hidden></div>
+  <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div><button type="button" class="mebtn" id="mebtn" aria-pressed="false" aria-label="내 위치로 이동"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button type="button" class="cwrite" id="cwrite" hidden>✎ 조과 올리기</button><div class="metoast" id="metoast" hidden></div></div>
+  <p class="note" id="chint" hidden></p>
   <div class="chips" id="mlay"><button type="button" class="chip" data-lay="z" aria-pressed="true">낚시 금지·제한 구역</button><button type="button" class="chip" data-lay="r" aria-pressed="false">인공어초 (고기 모이는 곳)</button><button type="button" class="chip" data-lay="d" aria-pressed="false">수심선 (물 깊이)</button><button type="button" class="chip" data-lay="w" aria-pressed="false">뒷바람 자리 (바람 피하기)</button></div>
   <p class="note" id="layhint">처음이면 <b>수심선</b>과 <b>뒷바람 자리</b>를 눌러 켜 보는 걸 추천해요. 서 있을 자리의 물 깊이와 바람 방향을 한눈에 볼 수 있어요.</p>
   <p class="note" id="whint" hidden></p>
@@ -1203,6 +1208,7 @@ function mapInit(){
  setTimeout(()=>MAP.map.relayout());
  K.event.addListener(MAP.map,'dragstart',()=>meFollowSet(false));
  if(GEO==='1')mapToMe();
+ if(window.CATCH)CATCH.ready();
 }
 function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){if(GEO==='1')meStart();MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
 // 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
@@ -1675,8 +1681,12 @@ $('#toMore').addEventListener('click',()=>go('more'));
 window.ndSync=()=>{ndR.value=S.r;ndAll()};
 ndAll();
 go(location.hash.slice(1)||'home',true);
+// 조과 지도(catch.js)가 쓰는 도구
+window.BF={$,esc,MAP,R,kmD,nearestPlace,loadPlace,liveRow,dir8,go,places:()=>PLACES,home:()=>PBY[S.r],mul:d=>MUL[mulIdx(d)],scoreOf:(ms,wave,d)=>scoreParts(ms,wave,d).all};
 }
 </script>
+<script src="supabase-config.js?v=1"></script>
+<script src="catch.js?v=1"></script>
 <script>
 // 앱 화면과 자주 쓰는 파일을 폰에 저장해, 전파가 약해도 앱이 열리게 함
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
