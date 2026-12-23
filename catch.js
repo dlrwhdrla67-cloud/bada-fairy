@@ -9,7 +9,7 @@ const ON = !!(CFG.url && CFG.key);
 const LOGIN = { kakao: '카카오로 시작하기', google: '구글로 시작하기' }[CFG.login]; // 없으면 보기만 열려 있음
 const CY = .009, CX = .0112; // 약 1km × 1km
 const FISH = ['감성돔', '벵에돔', '참돔', '돌돔', '우럭', '광어', '볼락', '농어', '노래미', '갑오징어', '주꾸미', '무늬오징어', '문어', '가자미', '고등어', '전갱이', '학꽁치', '숭어', '갈치', '삼치', '도다리', '망둥어'];
-const SCORE_VER = 'sample1'; // 바람 40% · 파고 40% · 물때 20% 시험 계산
+const SCORE_VER = 'sample1'; // 바람 40% · 파고 40% · 물때 20% 참고 점수 (값 'sample1'은 이미 저장된 글과 맞추려고 그대로 둠)
 const C = { days: 7, fish: '', rows: [], ovs: [], st: null, sb: null };
 
 // ---- 저장소 ----
@@ -132,7 +132,7 @@ const WD = '일월화수목금토', p2 = n => String(n).padStart(2, '0');
 const when = s => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()} (${WD[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const daysAgo = s => { const a = new Date(s), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); const n = Math.round((b - a) / 864e5); return n <= 0 ? '오늘' : n === 1 ? '어제' : `${n}일 전`; };
 
-const idx = n => n == null ? '' : `<span class="cidx">출조지수 ${n} <small>시험 계산</small></span>`;
+const idx = n => n == null ? '' : `<span class="cidx">출조지수 ${n} <small>참고 점수</small></span>`;
 function envGrid(e, rig) {
   const has = v => v != null && v !== '' && v !== '–';
   const c = [
