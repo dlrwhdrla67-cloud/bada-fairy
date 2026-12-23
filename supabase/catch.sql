@@ -6,14 +6,15 @@
 --  · 지도 동그라미(건수·어종)는 누구나. 자세한 글은 회원이 open_until_users 명이 될 때까지 누구나,
 --    그 뒤에는 공개 글을 1개 이상 쓴 사람만.
 --  · 정확한 좌표는 저장하지 않습니다. 폰에서 약 1km 칸 번호로 바꾼 값만 받습니다.
+--  · 신고된 글은 자동으로 가리지 않고, 운영자에게 물어본 뒤 운영자가 정합니다.
 --  · 글쓴이를 알 수 있는 값(user_id)은 어떤 함수도 돌려주지 않습니다.
 
 create table if not exists public.catch_settings (
   id               int primary key default 1 check (id = 1),
   open_until_users int not null default 100,  -- 이 회원 수까지는 잠그지 않음
-  posts_per_day    int not null default 10,   -- 한 사람이 하루에 올릴 수 있는 글
-  hide_reports     int not null default 3     -- 서로 다른 사람 신고가 이만큼 쌓이면 가림
+  posts_per_day    int not null default 10    -- 한 사람이 하루에 올릴 수 있는 글
 );
+alter table public.catch_settings drop column if exists hide_reports; -- 신고가 쌓여도 자동으로 가리지 않음
 insert into public.catch_settings (id) values (1) on conflict do nothing;
 
 create table if not exists public.catch_posts (
@@ -54,6 +55,16 @@ create table if not exists public.catch_reports (
   primary key (post_id, user_id)
 );
 
+alter table public.catch_posts add column if not exists reviewed_at timestamptz; -- 운영자가 신고를 보고 정한 때
+
+-- 운영자: 신고된 글을 숨길지 정하는 사람. 로그인한 뒤 Supabase 에서 직접 넣음
+--   insert into public.catch_admins select id from auth.users where id = '운영자 회원 번호';
+create table if not exists public.catch_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.catch_admins enable row level security;
+revoke all on public.catch_admins from anon, authenticated;
+
 alter table public.catch_settings enable row level security;
 alter table public.catch_posts    enable row level security;
 alter table public.catch_reports  enable row level security;
@@ -66,11 +77,25 @@ language sql stable security definer set search_path = '' as $$
       or exists (select 1 from public.catch_posts where user_id = auth.uid() and vis <> 'private' and not hidden);
 $$;
 
+create or replace function public.catch_is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.catch_admins where user_id = auth.uid());
+$$;
+
+-- 아직 운영자가 정하지 않은 신고가 있는 글인지 (정한 뒤 새로 들어온 신고는 다시 물어봄)
+create or replace function public.catch_pending(p public.catch_posts) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.catch_reports r where r.post_id = p.id and r.created_at > coalesce(p.reviewed_at, '-infinity'));
+$$;
+
 create or replace function public.catch_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'unlocked', public.catch_unlocked(),
     'login', auth.uid() is not null,
+    'admin', public.catch_is_admin(),
+    'reported', case when public.catch_is_admin() then
+      (select count(*) from public.catch_posts p where not p.hidden and public.catch_pending(p)) else 0 end,
     'none_today', exists (select 1 from public.catch_posts where user_id = auth.uid() and kind = 'none'
                           and posted_day = (now() at time zone 'Asia/Seoul')::date));
 $$;
@@ -182,9 +207,22 @@ begin
   insert into public.catch_reports (post_id, user_id)
     select id, auth.uid() from public.catch_posts where id = p_id and user_id <> auth.uid() and vis <> 'private'
     on conflict do nothing;
-  update public.catch_posts set hidden = true
-    where id = p_id and (select count(*) from public.catch_reports where post_id = p_id)
-                        >= (select hide_reports from public.catch_settings);
+end $$;
+
+-- 운영자용: 신고된 글과 이미 숨긴 글
+create or replace function public.catch_reported() returns setof jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.catch_json(p) || jsonb_build_object('reports', (select count(*) from public.catch_reports r where r.post_id = p.id))
+  from public.catch_posts p
+  where public.catch_is_admin() and (p.hidden or public.catch_pending(p))
+  order by p.hidden, p.created_at desc limit 100;
+$$;
+-- 운영자용: "이 글을 숨길까요?"에 대한 답
+create or replace function public.catch_decide(p_id bigint, p_hide boolean) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if not public.catch_is_admin() then raise exception 'not_admin'; end if;
+  update public.catch_posts set hidden = p_hide, reviewed_at = clock_timestamp() where id = p_id;
 end $$;
 
 -- 사진 저장 공간: 비공개, 장당 1MB, jpg만
@@ -195,7 +233,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create or replace function public.catch_photo_visible(p_name text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.catch_posts p where p.photos @> array[p_name]
-    and (p.user_id = auth.uid() or (p.vis <> 'private' and not p.hidden and public.catch_unlocked())));
+    and (p.user_id = auth.uid() or (public.catch_is_admin() and (p.hidden or public.catch_pending(p))) or (p.vis <> 'private' and not p.hidden and public.catch_unlocked())));
 $$;
 -- 무료 저장 공간(1GB)이 한 사람에게 차지 않게: 하루 30장까지
 create or replace function public.catch_photo_quota() returns boolean
@@ -218,8 +256,9 @@ create policy "catch photo delete" on storage.objects for delete to authenticate
 revoke execute on function public.catch_unlocked(), public.catch_state(), public.catch_key(public.catch_posts),
   public.catch_summary(int), public.catch_json(public.catch_posts), public.catch_list(text, int), public.catch_mine(),
   public.catch_add(jsonb), public.catch_delete(bigint), public.catch_report(bigint),
+  public.catch_is_admin(), public.catch_pending(public.catch_posts), public.catch_reported(), public.catch_decide(bigint, boolean),
   public.catch_photo_visible(text), public.catch_photo_quota() from public, anon, authenticated;
 grant execute on function public.catch_state(), public.catch_summary(int), public.catch_list(text, int),
   public.catch_photo_visible(text) to anon, authenticated;
 grant execute on function public.catch_mine(), public.catch_add(jsonb), public.catch_delete(bigint),
-  public.catch_report(bigint), public.catch_photo_quota() to authenticated;
+  public.catch_report(bigint), public.catch_reported(), public.catch_decide(bigint, boolean), public.catch_photo_quota() to authenticated;

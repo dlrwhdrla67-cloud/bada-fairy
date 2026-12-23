@@ -82,6 +82,7 @@ function chips() {
   const el = $('#cflt'); el.hidden = false;
   el.innerHTML = chip('data-cd="7"', C.days === 7, '최근 7일') + chip('data-cd="30"', C.days === 30, '최근 30일') +
     chip('data-cs=""', !C.fish, '전체 어종') + top.map(f => chip(`data-cs="${esc(f)}"`, C.fish === f, f)).join('') +
+    (C.st && C.st.admin ? chip('data-ca="1"', C.st.reported > 0, C.st.reported ? `신고 확인 ${C.st.reported}` : '숨긴 글') : '') +
     (C.st && C.st.login ? chip('data-cm="1"', false, '내 기록') : '');
 }
 function draw() {
@@ -138,12 +139,12 @@ function envGrid(e, rig) {
   const h = c.map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join('') + (rig ? `<div class="w"><span>채비</span>${esc(rig)}</div>` : '');
   return h && `<div class="cgrid">${h}</div>`;
 }
-function card(p, u, own) {
+function card(p, u, own, act) {
   const t = p.kind === 'none' ? '😢 꽝이에요' : p.kind === 'ask' ? '💬 질문이에요' :
     `🎣 ${esc(p.fish)}${p.size_cm ? ` ${p.size_cm}cm` : ''}${p.cnt ? (p.size_cm && p.cnt > 1 ? ` 외 ${p.cnt - 1}마리` : ` ${p.cnt}마리`) : ''}`;
   const ph = p.photos.filter(n => u[n]).map(n => `<a href="${esc(u[n])}" target="_blank" rel="noopener"><img src="${esc(u[n])}" alt="조과 사진" loading="lazy"></a>`).join('');
-  const where = own ? `<div class="cmeta" style="margin:0">${esc(own)}${p.vis === 'private' ? ' · 나만 보기' : ''}${p.hidden ? ' · 신고가 쌓여 가려진 글이에요' : ''}</div>` : '';
-  return `<article class="cc k-${p.kind}"><div class="h"><span>${when(p.caught_at)}</span>${idx(p.score)}</div>${where}<div class="cres">${t}</div>${envGrid(p.env, p.rig)}${ph ? `<div class="cph">${ph}</div>` : ''}${p.note ? `<p>${esc(p.note)}</p>` : ''}<div class="cact">${p.mine ? `<button type="button" data-c="del" data-id="${p.id}">지우기</button>` : `<button type="button" data-c="rep" data-id="${p.id}">신고</button>`}</div></article>`;
+  const where = own ? `<div class="cmeta" style="margin:0">${esc(own)}${p.vis === 'private' ? ' · 나만 보기' : ''}${p.hidden ? ' · 운영자가 숨긴 글이에요' : ''}</div>` : '';
+  return `<article class="cc k-${p.kind}"><div class="h"><span>${when(p.caught_at)}</span>${idx(p.score)}</div>${where}<div class="cres">${t}</div>${envGrid(p.env, p.rig)}${ph ? `<div class="cph">${ph}</div>` : ''}${p.note ? `<p>${esc(p.note)}</p>` : ''}<div class="cact">${act != null ? act : p.mine ? `<button type="button" data-c="del" data-id="${p.id}">지우기</button>` : `<button type="button" data-c="rep" data-id="${p.id}">신고</button>`}</div></article>`;
 }
 function pickOne(rs) {
   sheet(head('가까운 구역', '보고 싶은 구역을 골라 보세요.') + rs.map(r => `<button type="button" class="cbtn line" data-c="spot" data-k="${esc(r.key)}">${esc(r.name)} · ${r.n}건</button>`).join(''));
@@ -177,6 +178,21 @@ async function openMine() {
   } catch { html = '<p class="cerr">불러오지 못했어요. 잠시 뒤에 다시 눌러 보세요.</p>'; }
   if (no !== sheetNo) return;
   sheet(head('내 기록', '나만 보기로 올린 글도 여기에서 볼 수 있어요.') + html + '<button type="button" class="cbtn line" data-c="logout">로그아웃</button>');
+}
+// 운영자에게만: 신고된 글마다 숨길지 물어봄. 답하기 전에는 글이 그대로 보임
+async function openReported() {
+  const top = head('이 글을 숨길까요?', '신고가 들어온 글이에요. 정하기 전까지는 다른 사람에게 그대로 보여요.');
+  const no = sheet(top + '<p class="ch">불러오는 중…</p>');
+  let html;
+  try {
+    const ps = await rpc('catch_reported'), u = await urls(ps.flatMap(p => p.photos));
+    const btn = (p, hide, l, c) => `<button type="button" class="cbtn ${c}" data-c="dec" data-id="${p.id}" data-h="${hide}">${l}</button>`;
+    const one = p => card({ ...p, hidden: false }, u, `${(spot(p.key) || { name: p.area }).name} · 신고 ${p.reports}건`, '') +
+      `<div class="cdec">${p.hidden ? btn(p, 0, '다시 보이기', 'line') : btn(p, 1, '숨기기', '') + btn(p, 0, '그대로 두기', 'line')}</div>`;
+    const ask = ps.filter(p => !p.hidden), hid = ps.filter(p => p.hidden);
+    html = (ask.map(one).join('') || '<p class="ch">지금 확인할 신고가 없어요.</p>') + (hid.length ? `<h3 style="margin-top:20px">숨긴 글</h3>${hid.map(one).join('')}` : '');
+  } catch { html = '<p class="cerr">불러오지 못했어요. 잠시 뒤에 다시 눌러 보세요.</p>'; }
+  if (no === sheetNo) sheet(top + html);
 }
 function askLogin() {
   sheet(head('글을 올리려면 로그인해요', '로그인하면 내 조과를 모아 보고, 다른 사람 글도 열어 볼 수 있어요.') +
@@ -299,6 +315,7 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#cwrite')) return void write();
   const fl = e.target.closest('#cflt .chip');
   if (fl) {
+    if (fl.dataset.ca) return void openReported();
     if (fl.dataset.cm) return void openMine();
     if (fl.dataset.cd) { C.days = +fl.dataset.cd; return void load(); }
     C.fish = fl.dataset.cs; chips(); draw(); return;
@@ -314,6 +331,11 @@ document.addEventListener('click', async e => {
   else if (a === 'ph') { URL.revokeObjectURL(F.ph[+b.dataset.i].url); F.ph.splice(+b.dataset.i, 1); form(); }
   else if (a === 'login') { b.disabled = true; try { await login(); } catch { b.disabled = false; err('로그인 화면을 열지 못했어요. 잠시 뒤에 다시 눌러 보세요.'); } }
   else if (a === 'logout') { try { await C.sb.auth.signOut({ scope: 'local' }); } catch {} close(); load(); }
+  else if (a === 'dec') {
+    b.disabled = true;
+    try { await rpc('catch_decide', { p_id: +b.dataset.id, p_hide: b.dataset.h === '1' }); await load(); openReported(); }
+    catch { b.disabled = false; b.textContent = '안 됐어요. 다시 눌러 보세요'; }
+  }
   else if (a === 'del' || a === 'rep') {
     // 실수로 누르지 않게 한 번 더 누르면 실행
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = a === 'del' ? '한 번 더 누르면 지워져요' : '한 번 더 누르면 신고돼요'; return; }
@@ -343,6 +365,7 @@ async function ready() {
   await load();
   let after = null; try { after = JSON.parse(sessionStorage.getItem('bf_catch_after')); sessionStorage.removeItem('bf_catch_after'); } catch {}
   if (after && Date.now() - after.at < 6e5 && C.st && C.st.login) write(after.sel); // 카카오에서 돌아오면 쓰려던 자리로 이어서
+  else if (C.st && C.st.reported && $('#csheet').hidden) openReported(); // 운영자가 지도를 열면 먼저 물어봄
 }
 window.CATCH = { ready };
 // 카카오 로그인에서 돌아온 주소(?code= / ?error=)면 지도 탭을 열어 로그인을 마무리

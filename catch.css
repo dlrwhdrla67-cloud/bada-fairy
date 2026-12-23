@@ -65,3 +65,5 @@
 .cerr{color:var(--no);font-size:14.5px;font-weight:700;margin:10px 0 0}
 .cauto .t{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;margin-bottom:8px}
 [data-cf][hidden]{display:none}
+.cdec{display:flex;gap:8px;margin-bottom:16px}
+.cdec .cbtn{margin-top:8px}
