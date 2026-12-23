@@ -368,16 +368,16 @@ try {
 
 // 3-2) 수온 예보: 국립해양조사원 ROMS 수치예측모델 (시간별 7일, 3km 격자). 하루 두 번만 새로 받음
 //      sst/idx.json : 장소 → 가장 가까운 ROMS 지점 / sst/<지점>.json : {t: 첫 시각(UTC 'YYYYMMDDHH'), v: 수온×10 정수 배열}
-const SST_REFRESH = 11 * 3600e3, SST_KM = 10;
+const SST_REFRESH = 11 * 3600e3, SST_KM = 20;
 try {
   const idx = await rd('sst/idx.json', { m: {}, none: {} });
   const fresh = id => { const a = idx.m[id]?.[2] ?? idx.none[id]; return a && Date.now() - a < SST_REFRESH; };
   const cells = new Map();
   for (const p of use) { if (fresh(p.id)) continue; const k = Math.round(p.lat / 0.03) + '_' + Math.round(p.lon / 0.03); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
-  const roms = async (lat, lon, d) => {
+  const roms = async (lat, lon, d, maxPage = 6) => {
     const q = { type: 'json', ymin: (lat - d).toFixed(5), ymax: (lat + d).toFixed(5), xmin: (lon - d).toFixed(5), xmax: (lon + d).toFixed(5), numOfRows: 300 };
     let all = [], page = 1;
-    for (;;) { const r = await call('https://apis.data.go.kr/1192136/roms/GetRomsApiService', { ...q, pageNo: page }, { tries: 3 }); all = all.concat(r.items); if (!r.items.length || all.length >= (+r.body?.totalCount || 0) || page >= 6) break; page++; }
+    for (;;) { const r = await call('https://apis.data.go.kr/1192136/roms/GetRomsApiService', { ...q, pageNo: page }, { tries: 3 }); all = all.concat(r.items); if (!r.items.length || all.length >= (+r.body?.totalCount || 0) || page >= maxPage) break; page++; }
     return all;
   };
   let wrote = 0;
@@ -386,6 +386,7 @@ try {
     try {
       rows = await roms(c.lat, c.lon, 0.03);
       if (!rows.length) rows = await roms(c.lat, c.lon, 0.07);
+      if (!rows.length) rows = await roms(c.lat, c.lon, 0.15, 10); // 섬·항구라 가까이 격자가 없으면 더 넓게 찾아 가장 가까운 것을 씀
       note('해양조사원 ROMS', c.id);
     } catch (e) { note('해양조사원 ROMS', c.id, e); return; }
     const by = {}; for (const x of rows) (by[x.lat + '_' + x.lot] ||= []).push(x);
