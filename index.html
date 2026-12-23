@@ -113,7 +113,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .ad{border:2px dashed light-dark(#b8c7d1,#3b5568);border-radius:12px;color:var(--mute);text-align:center;font-size:13px;padding:14px 8px;margin:4px 0 12px;background:light-dark(#f9fbfc,#0f2131)}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B3D91;color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:6px}
 .sum b{display:block;font-size:17px}
-.sum span{font-size:14px;opacity:.92}
+.sum>div:first-child{min-width:0;flex:1}
+.sum>div:first-child span{display:block;font-size:14px;opacity:.92;white-space:nowrap}
+.sum b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sumR{text-align:right;flex:none}
 .sumR em{display:block;font:800 24px/1 'Noto Sans KR',sans-serif;font-style:normal}
 .sumR small{font-size:12.5px;opacity:.85}
@@ -354,6 +356,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .mlist i,.mlist em{grid-column:2;grid-row:1/3;font-style:normal;color:var(--sea2);font-weight:700}
 .mlist i{font-size:22px}
 .mlist em{font-size:13px;background:var(--tint);border-radius:10px;padding:3px 9px}
+.fbl{display:grid;gap:4px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.fbl input,.fbl textarea{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
 .mh{font-size:15px;color:var(--mute);margin:18px 4px 8px}
 #subbar{margin-bottom:6px}
 .nd .tides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -535,6 +539,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         <div class="mlist">
           <button type="button" data-go="calendar"><b>해양달력 · 금어기</b><span>날짜별 물때, 지금 금어기, 금지체장</span><i>›</i></button>
           <button type="button" data-go="gear"><b>장비 추천</b><span>어종·낚시 방법별 낚싯대·릴·줄·채비</span><i>›</i></button>
+          <button type="button" data-go="feedback"><b>의견 보내기</b><span>지도 위치, 불편한 점, 가이드에 추가할 내용</span><i>›</i></button>
           <button type="button" data-go="community"><b>커뮤니티</b><span>조과 사진, 추천 낚시터</span><em>다음 버전</em></button>
           <button type="button" data-go="report"><b>조황 모아보기</b><span>블로그·카페 조황 링크</span><em>다음 버전</em></button>
         </div>
@@ -565,6 +570,28 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         </div>
         <div id="feed"></div>
         <button class="fab" id="write" type="button">+ 조과 올리기</button>
+      </section>
+      <section class="view" id="v-feedback" hidden>
+        <div class="card">
+          <h3>의견 보내기</h3>
+          <p class="sm" style="margin:0">알려 주신 내용은 운영자만 볼 수 있어요. 하나하나 확인해서 앱에 반영할게요. 알려 주셔서 감사해요 🙏</p>
+        </div>
+        <div class="card fbf">
+          <b>어떤 내용인가요?</b>
+          <div class="chips" id="fbk" style="margin-top:8px">
+            <button type="button" class="chip" data-k="map" aria-pressed="true">지도</button>
+            <button type="button" class="chip" data-k="app" aria-pressed="false">앱 쓰면서 불편한 점</button>
+            <button type="button" class="chip" data-k="guide" aria-pressed="false">가이드에 추가할 의견</button>
+            <button type="button" class="chip" data-k="etc" aria-pressed="false">기타</button>
+          </div>
+          <p class="sm mute" id="fbh" style="margin:0 0 10px"></p>
+          <label class="fbl" id="fbpw">위치 · 이름 (선택)<input id="fbp" type="text" maxlength="80" placeholder="예: 평택항 서쪽 방파제"></label>
+          <label class="fbl">내용<textarea id="fbt" rows="5" maxlength="1000" placeholder="알고 계신 내용을 편하게 적어 주세요"></textarea></label>
+          <label class="fbl">연락처 (선택)<input id="fbc" type="text" maxlength="80" placeholder="답을 받고 싶을 때만 적어 주세요"></label>
+          <button class="btn" type="button" id="fbs" style="width:100%">보내기</button>
+          <p class="sm" id="fbm" style="margin:10px 0 0" hidden></p>
+        </div>
+        <p class="note">모두에게 보이게 이야기하고 싶다면 커뮤니티가 열린 뒤 그곳에 써도 좋아요. 의견 창구는 운영자에게만 조용히 전달돼요.</p>
       </section>
       <section class="view" id="v-calendar" hidden></section>
       <section class="view" id="v-gear" hidden>
@@ -954,6 +981,11 @@ function warnRow(r){
  if(!WARN||!WARN.list)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
  const w=warnFor(r);
  return w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>'}
+// 파란 요약 카드 둘째 줄이 한 줄에 들어가게 글자 크기를 줄임 (최소 11px, 화면 그릴 때와 폭이 바뀔 때만 한 번 재서 부담이 거의 없음)
+function fitSum(){const el=document.querySelector('#v-home .sum>div:first-child span');if(!el)return;
+ let f=14;el.style.fontSize='';el.style.whiteSpace='';while(el.scrollWidth>el.clientWidth+1&&f>11){f-=.5;el.style.fontSize=f+'px'}
+ if(el.scrollWidth>el.clientWidth+1)el.style.whiteSpace='normal'}
+addEventListener('resize',()=>fitSum());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitSum());
 function coldBox(r){
  const c=r.live&&r.live.cold;
  if(!c||c.diff==null||c.diff<5||r.water==null)return'';
@@ -1032,7 +1064,7 @@ function renderHome(){
   <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
  </div>
  ${LIVE?`<p class="sm mute" style="margin:10px 4px 0">${SRC_NOTE}. 창조·낙조 칸은 간조·만조 시각이에요. 최강 유속은 조류 관측 지점이 있는 곳부터 차례로 붙여요.</p>`:''}`;
- stripInit($('#v-home'));
+ stripInit($('#v-home'));fitSum();
 }
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
 
@@ -1289,7 +1321,8 @@ function zoneNote(s){
  const seen=new Set(),n=zoneNear(s,3).filter(({z})=>!seen.has(z.n)&&seen.add(z.n)),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
  const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
  const msg=n.length?`<p class="sm" style="margin:6px 0 0">이 밖에도 구역이 더 있을 수 있어요. ${ask}</p>`:cov?`<p class="sm" style="margin:6px 0 0">모은 자료에는 근처 구역이 없어요. 자료가 바뀌었을 수 있으니 ${ask}</p>`:`<p class="sm" style="margin:6px 0 0">이 지역은 아직 금지구역 자료를 모으지 못했어요. ${ask}</p>`;
- return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}</div>`;
+ const fb=`<button type="button" class="btn ghost" data-fb="${esc(s.name||(s.p&&s.p.n)||(s.base&&s.base.p&&s.base.p.n)||'')}" style="margin-top:10px;width:100%">이 위치가 달라요 · 알려 주세요</button>`;
+ return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}${fb}</div>`;
 }
 function mapSearch(q){
  q=q.trim();MAP.q=q;const box=$('#mres');if(!q){box.innerHTML='';return}
@@ -1436,6 +1469,7 @@ const INFO={
  more:['더보기','첫 버전','해양달력·금어기, 장비 추천, 설정처럼 매일 열지는 않는 화면을 모아 둔 곳이에요. 커뮤니티와 조황 모아보기는 첫 버전에서 빼고 여기에 다음 버전으로 표시해 두었어요.',[['기기 안에 저장','밤바다 모드, 기본 지역 같은 설정']]],
  map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 전국 1,395곳 낚시 지역을 점으로 보여주고, 항·방파제 이름으로 찾으면 그 자리로 이동해 가장 가까운 지점의 물때·바람·파고·수온을 보여줘요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
  report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
+ feedback:['의견 보내기','첫 버전','지도 위치가 다르거나 앱이 불편할 때, 가이드에 넣고 싶은 내용이 있을 때 운영자에게만 조용히 보내는 창구예요. 지도의 금지구역 안내에서 누르면 그 위치가 미리 적혀서 넘어와요.',[['자체 저장소 (무료 서비스로 준비 중)','보낸 글은 운영자만 볼 수 있게 저장']]],
  community:['커뮤니티','3단계 · 지도와 함께','사용자가 직접 조과 사진과 글을 올리고 추천 낚시터를 공유합니다. 좋아요가 많은 글은 인기 탭에 올라가요. 아래 ‘조과 올리기’를 눌러 사진을 넣어 볼 수 있어요.',[['자체 데이터베이스 (예: Supabase 무료 티어)','글, 사진, 좋아요, 댓글 저장'],['카카오 또는 구글 로그인','글쓴이 확인'],['신고·차단 기능','광고 도배나 금지구역 포인트 공유 관리']]],
  calendar:['해양달력 · 금어기','2~3단계','날짜별 물때(사리·조금)를 달력으로 보고, 날짜를 누르면 그날 만조·간조가 나옵니다. 지금 금어기인 어종과 잡으면 안 되는 크기도 함께 보여줘요.',[['한국천문연구원 음양력 정보','음력 날짜 → 날짜별 물때'],['국립해양조사원 조석예보','고른 날짜의 만조·간조'],['해양수산부 수산자원관리법 시행령','금어기·금지체장 (직접 정리, 개정되면 갱신)']]],
  gear:['장비 추천','5단계 · 장비 추천','어종과 낚시 방법을 고르면 낚싯대·릴·줄·채비를 추천합니다. 직접 판매하지 않고 추천만 하며, 아래 자리는 나중에 제휴 링크나 낚시방 입점 광고로 써요.',[['자체 작성 추천 데이터','어종·방법별 기본 장비 구성'],['추후 제휴·입점','낚시방, 개인 제작 장비 광고']]]
@@ -1466,7 +1500,7 @@ function renderTide(){
 }
 $('#v-tide').addEventListener('click',e=>{if(e.target.id==='tback')go('home')});
 $('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmore')){delete SPOS.vt;go('tide')}});
-const ORDER=['home','tide','map','guide','more','calendar','gear','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
+const ORDER=['home','tide','map','guide','more','feedback','calendar','gear','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
 function renderPanel(){
  const f=INFO[S.t];$('#p-t').textContent=f[0];$('#p-s').textContent=f[1];$('#p-d').textContent=f[2];
  $('#p-src').innerHTML=f[3].map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
@@ -1474,7 +1508,7 @@ function renderPanel(){
 }
 $('#p-all').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
 
-const TABOF={calendar:'more',gear:'more',community:'more',report:'more'};
+const TABOF={calendar:'more',gear:'more',community:'more',report:'more',feedback:'more'};
 function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
@@ -1676,6 +1710,26 @@ $('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;go('guide');co
 const setNight=on=>{$('#phone').classList.toggle('night',on);setTimeout(gTheme);$('#pnight').setAttribute('aria-pressed',on);$('#pnight').textContent=on?'낮':'밤';$('#mnv').textContent=on?'켬':'끔'};
 $('#pnight').addEventListener('click',()=>setNight(!$('#phone').classList.contains('night')));
 $('#mnight').addEventListener('click',()=>setNight(!$('#phone').classList.contains('night')));
+const FBH={map:'금지구역·낚시터 위치나 이름이 실제와 다르면 알려 주세요. 현장 사진 설명도 도움이 돼요.',app:'앱을 쓰다 불편했던 점이나 고쳤으면 하는 점을 적어 주세요.',guide:'가이드에 넣으면 좋을 매듭·채비·미끼 같은 나만의 경험을 남겨 주세요.',etc:'그 밖에 하고 싶은 이야기를 적어 주세요.'};
+let FBK='map';
+function fbKind(k){FBK=k;$('#fbk').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));$('#fbh').textContent=FBH[k];$('#fbpw').hidden=k!=='map'}
+$('#fbk').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)fbKind(c.dataset.k)});
+function openFeedback(kind,place){fbKind(kind||'map');$('#fbp').value=place||'';$('#fbm').hidden=true;go('feedback')}
+// 의견 저장소(Supabase). 주소·공개키를 채우면 켜져요. 공개키(anon)는 보내기만 되는 키라 코드에 넣어도 돼요. 비밀 키(service_role)는 절대 넣지 않아요.
+const FB={url:'https://vxbqtpyjlfjzvkboeqab.supabase.co',key:'sb_publishable_X6H8whkj_zbjoZH7P8todA_fjcsjNcX'};
+$('#fbs').addEventListener('click',async()=>{const m=$('#fbm'),btn=$('#fbs'),t=$('#fbt').value.trim();m.hidden=false;
+ if(!t){m.textContent='내용을 적어 주세요.';return}
+ if(!FB.url||!FB.key){m.textContent='의견 창구는 지금 준비 중이라 아직 받을 수 없어요. 곧 열 테니 조금만 기다려 주세요.';return}
+ btn.disabled=true;m.textContent='보내는 중…';
+ try{
+  const r=await fetch(FB.url+'/rest/v1/feedback',{method:'POST',headers:{apikey:FB.key,Authorization:'Bearer '+FB.key,'Content-Type':'application/json',Prefer:'return=minimal'},
+   body:JSON.stringify({kind:FBK,place:FBK==='map'?($('#fbp').value.trim()||null):null,body:t,contact:$('#fbc').value.trim()||null,app_ver:'web'})});
+  if(!r.ok)throw 0;
+  $('#fbt').value='';$('#fbp').value='';$('#fbc').value='';m.textContent='보냈어요. 알려 주셔서 감사해요 🙏';
+ }catch(_){m.textContent='보내지 못했어요. 잠시 뒤에 다시 보내 주세요.'}
+ btn.disabled=false});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)openFeedback('map',b.dataset.fb)});
+fbKind('map');
 $('#v-more').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#toMore').addEventListener('click',()=>go('more'));
 window.ndSync=()=>{ndR.value=S.r;ndAll()};
