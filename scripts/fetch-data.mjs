@@ -317,6 +317,95 @@ await pool('기상청 예보', grids, CONC, async g => {
   } catch (e) { note('기상청 단기예보', g, e); }
 });
 
+// 3-1) 파고 빈 곳 채우기: 육지 쪽 격자라 파고가 종일 0인 곳 중, 바다 해안선에서 5km 안인 곳만
+//      가까운 바다 격자의 파고를 빌려 쓰도록 짝을 지어 wavefill.json 에 적음 (5km 밖은 그대로 비워 둠)
+const COAST_KM = 5, BORROW_KM = 15;
+function gridCenter(nx, ny) { // 기상청 격자 → 위경도 (격자 변환식의 반대)
+  const D = Math.PI / 180, re = 6371.00877 / 5, s1 = 30 * D, s2 = 60 * D, ol = 126 * D, oa = 38 * D;
+  let sn = Math.log(Math.cos(s1) / Math.cos(s2)) / Math.log(Math.tan(Math.PI / 4 + s2 / 2) / Math.tan(Math.PI / 4 + s1 / 2));
+  const sf = Math.pow(Math.tan(Math.PI / 4 + s1 / 2), sn) * Math.cos(s1) / sn;
+  const ro = re * sf / Math.pow(Math.tan(Math.PI / 4 + oa / 2), sn);
+  const xn = nx - 43, yn = ro - ny + 136; let ra = Math.sqrt(xn * xn + yn * yn); if (sn < 0) ra = -ra;
+  const lat = 2 * Math.atan(Math.pow(re * sf / ra, 1 / sn)) - Math.PI / 2;
+  const th = xn === 0 ? 0 : yn === 0 ? (xn < 0 ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(xn, yn);
+  return [lat / D, (th / sn + ol) / D];
+}
+const kmBetween = (la1, lo1, la2, lo2) => Math.hypot((la1 - la2) * 111.2, (lo1 - lo2) * 111.2 * Math.cos((la1 + la2) * Math.PI / 360));
+const coastTiles = {};
+async function coastKm(lat, lon) { // 바다 해안선(섬 포함)까지 가장 가까운 거리(km). 가까운 칸 ±3칸에 없으면 null
+  const c = 0.05, a = Math.floor(lat / c), bb = Math.floor(lon / c); let best = null;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+    const k = (a + i) + '_' + (bb + j);
+    if (!(k in coastTiles)) { try { coastTiles[k] = JSON.parse(await readFile(join(ROOT, 'data', 'coast', k + '.json'), 'utf8')); } catch { coastTiles[k] = null; } }
+    for (const f of coastTiles[k] || []) {
+      let la = f[3], lo = f[4];
+      for (let q = 5; q + 1 < f.length; q += 2) {
+        la += f[q]; lo += f[q + 1];
+        const d = kmBetween(lat, lon, la / 1e5, lo / 1e5); if (best === null || d < best) best = d;
+      }
+    }
+  }
+  return best;
+}
+try {
+  const valid = [], bad = new Set();
+  for (const g of grids) {
+    const w = await rd(`wx/${g}.json`, null); if (!w?.h?.length) continue;
+    if (w.h.some(h => h[5])) { const [nx, ny] = g.split('_').map(Number); valid.push([g, ...gridCenter(nx, ny)]); } else bad.add(g);
+  }
+  const m = {}; let far = 0, none = 0;
+  for (const p of use) {
+    if (!bad.has(p.g)) continue;
+    const ck = await coastKm(p.lat, p.lon);
+    if (ck === null || ck >= COAST_KM) { far++; continue; }
+    let best = null; for (const v of valid) { const d = kmBetween(p.lat, p.lon, v[1], v[2]); if (d <= BORROW_KM && (!best || d < best[1])) best = [v[0], d]; }
+    if (best) m[p.id] = [best[0], Math.round(best[1] * 10) / 10]; else none++;
+  }
+  await wr('wavefill.json', { u: new Date().toISOString(), coastKm: COAST_KM, m });
+  console.log(`파고 채우기: 채움 ${Object.keys(m).length}, 해안선 ${COAST_KM}km 밖이라 비움 ${far}, 가까운 바다 격자 없음 ${none}`);
+  note('파고 채우기', 'all');
+} catch (e) { note('파고 채우기', 'all', e); }
+
+// 3-2) 수온 예보: 국립해양조사원 ROMS 수치예측모델 (시간별 7일, 3km 격자). 하루 두 번만 새로 받음
+//      sst/idx.json : 장소 → 가장 가까운 ROMS 지점 / sst/<지점>.json : {t: 첫 시각(UTC 'YYYYMMDDHH'), v: 수온×10 정수 배열}
+const SST_REFRESH = 11 * 3600e3, SST_KM = 10;
+try {
+  const idx = await rd('sst/idx.json', { m: {}, none: {} });
+  const fresh = id => { const a = idx.m[id]?.[2] ?? idx.none[id]; return a && Date.now() - a < SST_REFRESH; };
+  const cells = new Map();
+  for (const p of use) { if (fresh(p.id)) continue; const k = Math.round(p.lat / 0.03) + '_' + Math.round(p.lon / 0.03); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
+  const roms = async (lat, lon, d) => {
+    const q = { type: 'json', ymin: (lat - d).toFixed(5), ymax: (lat + d).toFixed(5), xmin: (lon - d).toFixed(5), xmax: (lon + d).toFixed(5), numOfRows: 300 };
+    let all = [], page = 1;
+    for (;;) { const r = await call('https://apis.data.go.kr/1192136/roms/GetRomsApiService', { ...q, pageNo: page }, { tries: 3 }); all = all.concat(r.items); if (!r.items.length || all.length >= (+r.body?.totalCount || 0) || page >= 6) break; page++; }
+    return all;
+  };
+  let wrote = 0;
+  await pool('ROMS 수온', [...cells.values()], CONC, async ps => {
+    const c = ps[0]; let rows = [];
+    try {
+      rows = await roms(c.lat, c.lon, 0.03);
+      if (!rows.length) rows = await roms(c.lat, c.lon, 0.07);
+      note('해양조사원 ROMS', c.id);
+    } catch (e) { note('해양조사원 ROMS', c.id, e); return; }
+    const by = {}; for (const x of rows) (by[x.lat + '_' + x.lot] ||= []).push(x);
+    const pts = Object.entries(by).filter(([, v]) => v.length >= 100).map(([k, v]) => ({ k, v, la: +v[0].lat, lo: +v[0].lot }));
+    for (const p of ps) {
+      let best = null; for (const q of pts) { const d = kmBetween(p.lat, p.lon, q.la, q.lo); if (d <= SST_KM && (!best || d < best.d)) best = { q, d }; }
+      if (!best) { idx.none[p.id] = Date.now(); delete idx.m[p.id]; continue; }
+      const q = best.q;
+      const t0 = String(q.v[0].predcDt).replace(/\D/g, '').slice(0, 10);
+      const v = q.v.map(x => { const n = num(x.wtem); return n === null ? null : Math.round(n * 10); });
+      const key = q.k.replace(/\./g, '').replace('_', '-');
+      await wr(`sst/${key}.json`, { t: t0, v });
+      idx.m[p.id] = [key, Math.round(best.d * 10) / 10, Date.now()]; delete idx.none[p.id]; wrote++;
+    }
+  });
+  idx.u = new Date().toISOString();
+  await wr('sst/idx.json', idx);
+  console.log(`ROMS 수온: 새로 받은 장소 ${wrote}, 지점 없음 ${Object.keys(idx.none).length}`);
+} catch (e) { note('해양조사원 ROMS', 'all', e); }
+
 // 4) 기상 특보 (한 번 호출, 실패하면 지난 파일을 그대로 둠)
 try { await wr('warn.json', await warnings()); note('기상청 기상특보', 'all'); }
 catch (e) { note('기상청 기상특보', 'all', e); }
