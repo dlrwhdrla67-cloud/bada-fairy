@@ -1,107 +1,642 @@
 {
- "영흥도_0.02": {
-  "status": 400,
-  "ms": 1139,
+ "영흥도_0.0145": {
+  "status": 503,
+  "ms": 898,
   "n": 0,
+  "points": [],
   "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+  "last": [],
+  "wtemNull": 0,
+  "times": [
+   "..."
+  ],
+  "keys": null
  },
- "영흥도_0.1": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "영흥도_0.03": {
+  "status": 200,
+  "ms": 15751,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 178,
+  "n": 178,
+  "points": [
+   [
+    "37.24159,126.49467",
+    178
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 37.24159,
+    "lot": 126.49467,
+    "crdir": 40.78,
+    "crsp": 0.42,
+    "wtem": 8.14
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 37.24159,
+    "lot": 126.49467,
+    "crdir": 42.18,
+    "crsp": 0.49,
+    "wtem": 8.27
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 37.24159,
+    "lot": 126.49467,
+    "crdir": 43.35,
+    "crsp": 0.49,
+    "wtem": 8.33
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-30 08:00:00",
+    "lat": 37.24159,
+    "lot": 126.49467,
+    "crdir": 46.74,
+    "crsp": 0.42,
+    "wtem": 6.3
+   },
+   {
+    "predcDt": "2026-12-30 09:00:00",
+    "lat": 37.24159,
+    "lot": 126.49467,
+    "crdir": 51.21,
+    "crsp": 0.22,
+    "wtem": 6.31
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "영흥도_0.3": {
-  "status": 400,
-  "ms": 180,
+ "여수_0.0145": {
+  "status": 200,
+  "ms": 186,
+  "header": {
+   "resultCode": "03",
+   "resultMsg": "NODATA_ERROR"
+  },
   "n": 0,
+  "points": [],
   "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+  "last": [],
+  "wtemNull": 0,
+  "times": [
+   "..."
+  ],
+  "keys": null
  },
- "여수_0.02": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "여수_0.03": {
+  "status": 200,
+  "ms": 521,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 356,
+  "n": 300,
+  "points": [
+   [
+    "34.49146,127.74139",
+    178
+   ],
+   [
+    "34.54912,127.77336",
+    122
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 34.49146,
+    "lot": 127.74139,
+    "crdir": 138.65,
+    "crsp": 0.19,
+    "wtem": 14.37
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 34.49146,
+    "lot": 127.74139,
+    "crdir": 139.44,
+    "crsp": 0.11,
+    "wtem": 14.19
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 34.49146,
+    "lot": 127.74139,
+    "crdir": 310.68,
+    "crsp": 0.04,
+    "wtem": 14.13
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-28 00:00:00",
+    "lat": 34.54912,
+    "lot": 127.77336,
+    "crdir": 116.55,
+    "crsp": 0.09,
+    "wtem": 11.59
+   },
+   {
+    "predcDt": "2026-12-28 01:00:00",
+    "lat": 34.54912,
+    "lot": 127.77336,
+    "crdir": 126.42,
+    "crsp": 0.16,
+    "wtem": 11.6
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "여수_0.1": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "속초_0.0145": {
+  "status": 200,
+  "ms": 366,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 178,
+  "n": 178,
+  "points": [
+   [
+    "38.21027,128.6045",
+    178
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 19.87,
+    "crsp": 0.07,
+    "wtem": 8.64
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 21.6,
+    "crsp": 0.07,
+    "wtem": 8.62
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 21.7,
+    "crsp": 0.06,
+    "wtem": 8.59
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-30 08:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 24.12,
+    "crsp": 0.05,
+    "wtem": 9.36
+   },
+   {
+    "predcDt": "2026-12-30 09:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 42.07,
+    "crsp": 0.05,
+    "wtem": 9.38
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "여수_0.3": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "속초_0.03": {
+  "status": 200,
+  "ms": 530,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 356,
+  "n": 300,
+  "points": [
+   [
+    "38.21027,128.6045",
+    178
+   ],
+   [
+    "38.23776,128.6045",
+    122
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 19.87,
+    "crsp": 0.07,
+    "wtem": 8.64
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 21.6,
+    "crsp": 0.07,
+    "wtem": 8.62
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 38.21027,
+    "lot": 128.6045,
+    "crdir": 21.7,
+    "crsp": 0.06,
+    "wtem": 8.59
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-28 00:00:00",
+    "lat": 38.23776,
+    "lot": 128.6045,
+    "crdir": 155.18,
+    "crsp": 0.12,
+    "wtem": 10.84
+   },
+   {
+    "predcDt": "2026-12-28 01:00:00",
+    "lat": 38.23776,
+    "lot": 128.6045,
+    "crdir": 155.33,
+    "crsp": 0.11,
+    "wtem": 10.8
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "속초_0.02": {
-  "status": 400,
-  "ms": 184,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "제주_0.0145": {
+  "status": 200,
+  "ms": 364,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 178,
+  "n": 178,
+  "points": [
+   [
+    "33.24212,126.5586",
+    178
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.02,
+    "wtem": 17.08
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.02,
+    "wtem": 17.07
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.02,
+    "wtem": 17.06
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-30 08:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.02,
+    "wtem": 16.28
+   },
+   {
+    "predcDt": "2026-12-30 09:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.02,
+    "wtem": 16.29
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "속초_0.1": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "제주_0.03": {
+  "status": 200,
+  "ms": 553,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 534,
+  "n": 300,
+  "points": [
+   [
+    "33.21285,126.5586",
+    178
+   ],
+   [
+    "33.24212,126.5586",
+    122
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 33.21285,
+    "lot": 126.5586,
+    "crdir": 82.13,
+    "crsp": 0.59,
+    "wtem": 17.83
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 33.21285,
+    "lot": 126.5586,
+    "crdir": 83.27,
+    "crsp": 0.75,
+    "wtem": 17.89
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 33.21285,
+    "lot": 126.5586,
+    "crdir": 83.66,
+    "crsp": 0.78,
+    "wtem": 17.99
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-28 00:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.01,
+    "wtem": 15.29
+   },
+   {
+    "predcDt": "2026-12-28 01:00:00",
+    "lat": 33.24212,
+    "lot": 126.5586,
+    "crdir": 0,
+    "crsp": 0.01,
+    "wtem": 15.28
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "속초_0.3": {
-  "status": 400,
-  "ms": 182,
+ "욕지도_0.0145": {
+  "status": 200,
+  "ms": 192,
+  "header": {
+   "resultCode": "03",
+   "resultMsg": "NODATA_ERROR"
+  },
   "n": 0,
+  "points": [],
   "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+  "last": [],
+  "wtemNull": 0,
+  "times": [
+   "..."
+  ],
+  "keys": null
  },
- "제주_0.02": {
-  "status": 400,
-  "ms": 181,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "욕지도_0.03": {
+  "status": 200,
+  "ms": 524,
+  "header": {
+   "resultCode": "00",
+   "resultMsg": "NORMAL_SERVICE"
+  },
+  "total": 356,
+  "n": 300,
+  "points": [
+   [
+    "34.60674,128.25286",
+    178
+   ],
+   [
+    "34.60674,128.28483",
+    122
+   ]
+  ],
+  "first": [
+   {
+    "predcDt": "2026-12-23 00:00:00",
+    "lat": 34.60674,
+    "lot": 128.25286,
+    "crdir": 100.94,
+    "crsp": 0.43,
+    "wtem": 12.76
+   },
+   {
+    "predcDt": "2026-12-23 01:00:00",
+    "lat": 34.60674,
+    "lot": 128.25286,
+    "crdir": 108.36,
+    "crsp": 0.22,
+    "wtem": 12.77
+   },
+   {
+    "predcDt": "2026-12-23 02:00:00",
+    "lat": 34.60674,
+    "lot": 128.25286,
+    "crdir": 230.43,
+    "crsp": 0.09,
+    "wtem": 12.75
+   }
+  ],
+  "last": [
+   {
+    "predcDt": "2026-12-28 00:00:00",
+    "lat": 34.60674,
+    "lot": 128.28483,
+    "crdir": 89.29,
+    "crsp": 0.36,
+    "wtem": 11.96
+   },
+   {
+    "predcDt": "2026-12-28 01:00:00",
+    "lat": 34.60674,
+    "lot": 128.28483,
+    "crdir": 90.36,
+    "crsp": 0.58,
+    "wtem": 11.9
+   }
+  ],
+  "wtemNull": 0,
+  "times": [
+   "2026-12-23 00:00:00",
+   "2026-12-23 01:00:00",
+   "2026-12-23 02:00:00",
+   "...",
+   "2026-12-30 08:00:00",
+   "2026-12-30 09:00:00"
+  ],
+  "keys": [
+   "predcDt",
+   "lat",
+   "lot",
+   "crdir",
+   "crsp",
+   "wtem"
+  ]
  },
- "제주_0.1": {
-  "status": 400,
-  "ms": 180,
+ "육지_용인_0.0145": {
+  "status": 200,
+  "ms": 190,
+  "header": {
+   "resultCode": "03",
+   "resultMsg": "NODATA_ERROR"
+  },
   "n": 0,
+  "points": [],
   "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+  "last": [],
+  "wtemNull": 0,
+  "times": [
+   "..."
+  ],
+  "keys": null
  },
- "제주_0.3": {
-  "status": 400,
-  "ms": 181,
+ "육지_용인_0.03": {
+  "status": 200,
+  "ms": 190,
+  "header": {
+   "resultCode": "03",
+   "resultMsg": "NODATA_ERROR"
+  },
   "n": 0,
+  "points": [],
   "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+  "last": [],
+  "wtemNull": 0,
+  "times": [
+   "..."
+  ],
+  "keys": null
  },
- "욕지도_0.02": {
-  "status": 400,
-  "ms": 185,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
- },
- "욕지도_0.1": {
-  "status": 400,
-  "ms": 180,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
- },
- "욕지도_0.3": {
-  "status": 400,
-  "ms": 180,
-  "n": 0,
-  "first": [],
-  "head": "{\n  \"OpenAPI_ServiceResponse\": {\n    \"cmmMsgHeader\": {\n      \"errMsg\": \"NO_OPENAPI_SERVICE_ERROR\",\n      \"returnAuthMsg\": \"해당 오픈API 서비스가 없거나 폐기됨\",\n      \"returnReasonCode\": \"12\"\n    }\n  }\n}\n"
+ "page2": {
+  "status": 200,
+  "n": 0
  }
 }
