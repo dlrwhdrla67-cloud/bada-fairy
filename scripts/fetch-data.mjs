@@ -319,7 +319,7 @@ await pool('기상청 예보', grids, CONC, async g => {
 
 // 3-1) 파고 빈 곳 채우기: 육지 쪽 격자라 파고가 종일 0인 곳 중, 바다 해안선에서 5km 안인 곳만
 //      가까운 바다 격자의 파고를 빌려 쓰도록 짝을 지어 wavefill.json 에 적음 (5km 밖은 그대로 비워 둠)
-const COAST_KM = 5, BORROW_KM = 15;
+const COAST_KM = 5, BORROW_KM = 20;
 function gridCenter(nx, ny) { // 기상청 격자 → 위경도 (격자 변환식의 반대)
   const D = Math.PI / 180, re = 6371.00877 / 5, s1 = 30 * D, s2 = 60 * D, ol = 126 * D, oa = 38 * D;
   let sn = Math.log(Math.cos(s1) / Math.cos(s2)) / Math.log(Math.tan(Math.PI / 4 + s2 / 2) / Math.tan(Math.PI / 4 + s1 / 2));
