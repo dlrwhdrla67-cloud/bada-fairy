@@ -393,6 +393,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .msrch input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .msrch button{border:0;background:var(--sea);color:var(--bg);font:inherit;font-weight:700;border-radius:12px;padding:0 16px;min-height:44px}
 .mres{margin-bottom:8px}
+.mebtn{position:absolute;left:10px;bottom:34px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#2f6fd0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.25);padding:0}.mebtn[aria-pressed=true]{background:#2f6fd0;color:#fff}.medot{width:16px;height:16px;border-radius:50%;background:#2f6fd0;border:3px solid #fff;box-shadow:0 0 0 2px #2f6fd0,0 1px 6px rgba(0,0,0,.4)}.metoast{position:absolute;left:10px;right:60px;bottom:82px;z-index:6;background:rgba(7,20,45,.88);color:#fff;font-size:13px;line-height:1.4;padding:8px 12px;border-radius:12px}.metoast[hidden]{display:none}
 .kmapw{position:relative;border-radius:18px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
 .kmap{width:100%;height:clamp(230px,40dvh,360px);background:var(--tint)}
 .kmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:14px;color:var(--mute);background:var(--tint)}
@@ -1137,7 +1138,7 @@ function renderMap(){
   $('#v-map').innerHTML=`
   <form class="msrch" id="mform" role="search"><input id="mq" type="search" placeholder="항·방파제·섬 이름 찾기" autocomplete="off" aria-label="낚시터 찾기"><button type="submit">찾기</button></form>
   <div id="mres"></div>
-  <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div></div>
+  <div class="kmapw"><div class="kmap" id="kmap" aria-label="낚시터 지도"></div><div class="kmsg" id="kmsg">지도를 불러오는 중…</div><button type="button" class="mebtn" id="mebtn" aria-pressed="false" aria-label="내 위치로 이동"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><div class="metoast" id="metoast" hidden></div></div>
   <div class="chips" id="mlay"><button type="button" class="chip" data-lay="z" aria-pressed="true">낚시 금지·제한 구역</button><button type="button" class="chip" data-lay="r" aria-pressed="false">인공어초 (고기 모이는 곳)</button><button type="button" class="chip" data-lay="d" aria-pressed="false">수심선 (물 깊이)</button><button type="button" class="chip" data-lay="w" aria-pressed="false">뒷바람 자리 (바람 피하기)</button></div>
   <p class="note" id="layhint">처음이면 <b>수심선</b>과 <b>뒷바람 자리</b>를 눌러 켜 보는 걸 추천해요. 서 있을 자리의 물 깊이와 바람 방향을 한눈에 볼 수 있어요.</p>
   <p class="note" id="whint" hidden></p>
@@ -1182,9 +1183,10 @@ function mapInit(){
  $('#kmsg').hidden=true;
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
  setTimeout(()=>MAP.map.relayout());
- if(GEO==='1')getPos().then(q=>{if(q){MY=q;mapToMe()}});
+ K.event.addListener(MAP.map,'dragstart',()=>meFollowSet(false));
+ if(GEO==='1')mapToMe();
 }
-function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
+function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){if(GEO==='1')meStart();MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
 // 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
 function drawZones(){
  const K=MAP.k;if(!K)return;MAP.zl.forEach(o=>o.setMap(null));MAP.zl=[];
@@ -1453,7 +1455,7 @@ function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
- $('#subbar').hidden=!TABOF[t];if(t==='map')setTimeout(mapShow);setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
+ $('#subbar').hidden=!TABOF[t];if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
  if(!noHash&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
@@ -1462,11 +1464,28 @@ const SEAS=['서해','남해','동해','제주'];let PSEA=null;
 let GEO=null,MY=null;try{GEO=localStorage.getItem('bf_geo')}catch{}
 const getPos=()=>new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(q=>res({lat:q.coords.latitude,lon:q.coords.longitude}),()=>res(null),{timeout:8000,maximumAge:600000})});
 function setGeo(v){GEO=v?'1':'0';try{localStorage.setItem('bf_geo',GEO)}catch{}const e=$('#mgeov');if(e)e.textContent=v?'켬':'끔'}
-function mapToMe(){if(GEO!=='1'||!MY||!MAP.map)return;const K=MAP.k;MAP.map.setCenter(new K.LatLng(MY.lat,MY.lon));MAP.map.setLevel(8);
- if(!MAP.me)MAP.me=new K.CustomOverlay({position:new K.LatLng(MY.lat,MY.lon),content:'<div style="width:16px;height:16px;border-radius:50%;background:#2f6fd0;border:3px solid #fff;box-shadow:0 0 0 2px #2f6fd0"></div>',yAnchor:.5,xAnchor:.5});
- MAP.me.setPosition(new K.LatLng(MY.lat,MY.lon));MAP.me.setMap(MAP.map)}
+// 지도 위 내 위치(파란 점): 폰 안에서만 쓰고 저장·전송 없음. 지도 탭이 열려 있을 때만 따라가요
+function meToast(t){const e=$('#metoast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(meToast.t);meToast.t=setTimeout(()=>{e.hidden=true},4000)}
+function meDraw(q){const K=MAP.k;if(!K||!MAP.map)return;const ll=new K.LatLng(q.lat,q.lon);
+ if(!MAP.me)MAP.me=new K.CustomOverlay({position:ll,content:'<div class="medot"></div>',yAnchor:.5,xAnchor:.5,zIndex:5});
+ MAP.me.setPosition(ll);MAP.me.setMap(MAP.map);
+ if(q.acc>0){if(!MAP.meC)MAP.meC=new K.Circle({center:ll,radius:q.acc,strokeWeight:1,strokeColor:'#2f6fd0',strokeOpacity:.4,fillColor:'#2f6fd0',fillOpacity:.12,zIndex:1});
+  MAP.meC.setPosition(ll);MAP.meC.setRadius(Math.min(q.acc,500));MAP.meC.setMap(MAP.map)}}
+function meFollowSet(v){MAP.meFollow=v;const b=$('#mebtn');if(b)b.setAttribute('aria-pressed',v?'true':'false')}
+function meStop(clear){if(MAP.meW!=null&&navigator.geolocation)navigator.geolocation.clearWatch(MAP.meW);MAP.meW=null;
+ if(clear){if(MAP.me)MAP.me.setMap(null);if(MAP.meC)MAP.meC.setMap(null);meFollowSet(false)}}
+function meStart(){if(GEO!=='1'||!MAP.map||!navigator.geolocation||MAP.meW!=null)return;
+ MAP.meW=navigator.geolocation.watchPosition(p=>{const q={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};const first=!MY;MY=q;meDraw(q);
+  if(MAP.meFollow||(first&&MAP.meWant)){MAP.meWant=false;MAP.map.setCenter(new MAP.k.LatLng(q.lat,q.lon));if(first)MAP.map.setLevel(5)}},
+  e=>{meStop(true);MAP.meWant=false;meToast(e&&e.code===1?'위치 권한이 꺼져 있어요. 폰 설정에서 이 앱의 위치를 허용하면 쓸 수 있어요.':'지금은 내 위치를 잡지 못했어요. 잠시 뒤에 다시 눌러 보세요.')},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function mapToMe(){if(GEO!=='1'||!MAP.map)return;meStart();if(MY){meDraw(MY);MAP.map.setCenter(new MAP.k.LatLng(MY.lat,MY.lon));MAP.map.setLevel(5);meFollowSet(true)}else{MAP.meWant=true;meFollowSet(true)}}
+async function meBtn(){if(GEO===null){await askGeo();return}
+ if(GEO!=='1'){meToast("더보기 설정에서 '내 위치 사용'을 켜면 지도에 내 위치가 보여요.");return}
+ if(!MAP.map)return;if(MAP.meFollow&&MY){meFollowSet(false);return}mapToMe()}
+document.addEventListener('click',e=>{if(e.target.closest('#mebtn'))meBtn()});
 async function askGeo(){if(GEO!==null)return;$('#geoask').hidden=false;
- const done=async v=>{$('#geoask').hidden=true;setGeo(v);if(!v)return;MY=await getPos();if(!MY)return;const n=nearestPlace(MY);if(n&&n.d<=60&&n.p.id!==S.r)pick(n.p.id);mapToMe()};
+ const done=async v=>{$('#geoask').hidden=true;setGeo(v);if(!v)return;MY=await getPos();if(!MY)return;const n=nearestPlace(MY);if(n&&n.d<=60&&n.p.id!==S.r)pick(n.p.id);if(!$('#v-map').hidden)mapToMe()};
  $('#geoyes').onclick=()=>done(true);$('#geono').onclick=()=>done(false)}
 let FAVROW=true;try{FAVROW=localStorage.getItem('bf_favrow')!=='0'}catch{}
 let FAV=[];try{FAV=JSON.parse(localStorage.getItem('bf_fav')||'[]')}catch{}
@@ -1619,7 +1638,7 @@ addEventListener('resize',fitGuide);
 const setFS=lg=>{if(lg)document.documentElement.dataset.fs='lg';else delete document.documentElement.dataset.fs;$('#mfv').textContent=lg?'크게':'보통';try{localStorage.setItem('bf_fs',lg?'lg':'')}catch{}gTheme()};
 const setFavRow=v=>{FAVROW=v;$('#mfavv').textContent=v?'보임':'숨김';try{localStorage.setItem('bf_favrow',v?'1':'0')}catch{}renderHome()};
 $('#mgeov').textContent=GEO==='1'?'켬':'끔';
-$('#mgeo').addEventListener('click',async()=>{if(GEO==='1'){setGeo(false);if(MAP.me)MAP.me.setMap(null);return}setGeo(true);MY=await getPos();mapToMe()});
+$('#mgeo').addEventListener('click',async()=>{if(GEO==='1'){setGeo(false);meStop(true);MY=null;return}setGeo(true);MY=await getPos();if(MY&&MAP.map&&!$('#v-map').hidden)mapToMe()});
 $('#mfav').addEventListener('click',()=>setFavRow(!FAVROW));$('#mfavv').textContent=FAVROW?'보임':'숨김';
 $('#mfs').addEventListener('click',()=>setFS(document.documentElement.dataset.fs!=='lg'));
 try{if(localStorage.getItem('bf_fs')==='lg')setFS(true)}catch{}
