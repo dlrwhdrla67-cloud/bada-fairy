@@ -116,8 +116,8 @@ nav.tabs button{flex:none;padding:0 14px;min-height:46px;font-size:15px}
 .replay,.auto{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--deep)}
 .replay{margin-top:8px}.pager .auto{font-size:15px;min-width:0}.pager .mid{display:flex;align-items:center;gap:10px}
 /* rigs-css */
-.flow ol{flex-wrap:nowrap!important;gap:0 2px!important;overflow-x:auto;scrollbar-width:none}
-.flow li{font-size:14px!important;flex:none}.flow li b{font-size:13.5px!important;padding:3px 8px!important;border-radius:9px!important}
+.flow ol{flex-wrap:nowrap!important;gap:0 1px!important;overflow:hidden}
+.flow li{font-size:clamp(11px,3.3vw,14px)!important;flex:0 1 auto;min-width:0}.flow li b{font-size:clamp(11px,3.3vw,13.5px)!important;padding:3px clamp(4px,1.8vw,8px)!important;border-radius:9px!important}.flow li+li::before{margin-right:1px!important}
 .flow li+li::before{margin:0 2px!important}
 nav.tabs{display:flex!important;flex-wrap:nowrap!important;gap:5px;overflow-x:auto;scrollbar-width:none}
 nav.tabs button{flex:1 0 auto!important;white-space:nowrap;padding:0 9px!important;font-size:14px!important;letter-spacing:-.3px;min-height:46px}
