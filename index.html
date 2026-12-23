@@ -670,7 +670,8 @@ function liveRow(r,dd,h){
  if(!r.live)return null;
  const d=ymdL(new Date(now.getFullYear(),now.getMonth(),now.getDate()+dd));
  const x=(r.live.hours||[]).find(q=>q.date===d&&q.h===h);
- const wt=dd===0&&r.water!=null&&now.getHours()===h?(+r.water).toFixed(1):'–';
+ const sv=r.live.sst&&r.live.sst[d+String(h).padStart(2,'0')];
+ const wt=dd===0&&r.water!=null&&now.getHours()===h?(+r.water).toFixed(1):sv!=null?sv.toFixed(1):'–';
  if(!x)return{ic:'cloud',sky:'–',t:'–',ms:'–',deg:null,wave:'–',wt,rn:'–'};
  return{ic:skyIc(x.sky),sky:x.sky==='구름 많음'?'구름':x.sky,t:x.t,ms:x.ms??'–',deg:x.deg,wave:W1(x.wave),wt,rn:x.pcp==null?'–':String(x.pcp)};
 }
@@ -728,12 +729,30 @@ async function loadPlace(id){
  if(o.tideDays&&!(o.tideDays['0']&&o.tideDays['0'].length>=2))o.tideDays=null;
  if(w&&w.h&&w.h.some(x=>x[0]===today)){o.hours=w.h.map(x=>({date:x[0],h:x[1],t:x[2],ms:x[3],deg:x[4],wave:x[5],pop:x[6],pcp:x[7],sky:x[8]}));if(w.d===today){o.tmn=w.tmn;o.tmx=w.tmx}o.wxB=w.b;
   // 파고가 하루 종일 0이면 바다 칸이 아니라 예보가 없는 지점 → 0.0m 대신 '자료 없음'
-  if(o.hours.every(h=>!h.wave)){o.hours.forEach(h=>h.wave=null);o.noWave=true}}
+  if(o.hours.every(h=>!h.wave)){
+   // 육지 쪽 격자: 바다 해안선 5km 안이면 가까운 바다 격자 파고를 빌려옴(수집기가 짝을 지어 둠)
+   const wf=await gjc(RAW+'wavefill.json').catch(()=>null),m=wf&&wf.m&&wf.m[p.id];
+   const sw=m?await gjc(RAW+'wx/'+m[0]+'.json').catch(()=>null):null;
+   const bm={};if(sw&&sw.h)for(const x of sw.h)if(x[5]!=null)bm[x[0]+x[1]]=x[5];
+   if(Object.values(bm).some(v=>v)){o.hours.forEach(h=>{h.wave=bm[h.date+h.h]??null});o.waveFrom=m[1]}
+   else{o.hours.forEach(h=>h.wave=null);o.noWave=true}}}
+ // 시간별 수온 예보(해양조사원 수치예측모델). 시각은 협정세계시라 한국 시각으로 +9시간
+ try{
+  const si=await gjc(RAW+'sst/idx.json').catch(()=>null),e=si&&si.m&&si.m[p.id];
+  const sf=e?await gjc(RAW+'sst/'+e[0]+'.json').catch(()=>null):null;
+  if(sf&&sf.v){
+   const t0=Date.UTC(+sf.t.slice(0,4),+sf.t.slice(4,6)-1,+sf.t.slice(6,8),+sf.t.slice(8,10))+9*36e5,sst={};
+   sf.v.forEach((v,i)=>{if(v==null)return;const d=new Date(t0+i*36e5);sst[d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0')+String(d.getUTCHours()).padStart(2,'0')]=v/10});
+   o.sst=sst;o.sstKm=e[1]}
+ }catch(_){}
  let ow=OBS&&p.o&&OBS[p.o],wd=0;
  // 이 지점 관측소에 수온이 없으면 가까운 다른 관측소 값을 씀 (60km 안)
  const okO=okOb;
  if(OBS&&!okO(ow)){let bd=1e9,bo=null;for(const q of PLACES){const x=q.o&&OBS[q.o];if(okO(x)){const d=kmD(p,q);if(d<bd){bd=d;bo=x}}}if(bo&&bd<60){ow=bo;wd=bd}}
  if(okO(ow)){o.water=ow.w;o.waterAt=(dayAgo(ow.d)>0?'어제 ':'')+ow.at;o.obsName=ow.n;o.obsDist=wd}
+ if(o.sst&&o.water!=null&&wd===0){ // 이 지점 관측소 실측이 있으면 모델 값을 실측에 맞춰 평행이동(모델은 관측과 최대 3℃쯤 어긋남)
+  const c=o.sst[ymdL(now)+String(now.getHours()).padStart(2,'0')];
+  if(c!=null&&Math.abs(o.water-c)<=4){const k=o.water-c;for(const q in o.sst)o.sst[q]+=k;o.sstAdj=k}}
  o.cold=coldCheck(p,o);
  o.ok={tide:!!o.tideDays,wx:!!o.hours,obs:o.water!=null};r.loading=false;
  if(!o.ok.tide&&!o.ok.wx){r.live=null;return false}
@@ -765,8 +784,8 @@ const upLabel=()=>{
 const staleTxt=r=>{if(!r.live)return'';const o=r.live,out=[];
  if(!o.ok.tide)out.push('물때');if(!o.ok.wx)out.push('기상청 예보');
  if(o.wxB){const b=o.wxB,bt=new Date(+b.slice(0,4),+b.slice(4,6)-1,+b.slice(6,8),+b.slice(8,10));if(Date.now()-bt>7*36e5)out.push(`기상청 예보(${agoTxt(Date.now()-bt)} 발표분)`)}
- return (out.length?`<p class="sm" style="margin:6px 0 0;color:#d64541">못 받았거나 늦어진 데이터: ${out.join(', ')}</p>`:'')+(o.noWave?`<p class="sm mute" style="margin:6px 0 0">이 지점은 파고 예보가 없어요. 출조지수는 바람·물때로만 계산했으니 바다 상태는 직접 확인하는 걸 추천해요.</p>`:'')};
-const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
+ return (out.length?`<p class="sm" style="margin:6px 0 0;color:#d64541">못 받았거나 늦어진 데이터: ${out.join(', ')}</p>`:'')+(o.waveFrom!=null?`<p class="sm mute" style="margin:6px 0 0">이 지점은 육지 쪽이라 파고는 가까운 바다(약 ${Math.round(o.waveFrom)}km) 예보를 빌려 왔어요. 실제 파도와 조금 다를 수 있어요.</p>`:'')+(o.noWave?`<p class="sm mute" style="margin:6px 0 0">이 지점은 파고 예보가 없어요. 출조지수는 바람·물때로만 계산했으니 바다 상태는 직접 확인하는 걸 추천해요.</p>`:'')};
+const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측·수치예측모델 수온), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
@@ -984,7 +1003,7 @@ function renderHome(){
   ${stepBar()}
   ${strip(r,{k:'vh2',sync:'vh',cw:44,lw:46,H:0,rows:['날씨','기온','바람','파고','수온','강수']})}
   <p class="shint">표를 옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 물때 표도 같이 움직여요. 위 버튼으로 3시간·1시간 간격을 바꿔요.</p>
-  <p class="sm mute" style="margin:6px 0 0">바람 화살표는 바람이 불어가는 방향 · 노란 칸이 지금 시각${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측${r.live.obsDist>3?`(여기서 약 ${Math.round(r.live.obsDist)}km 떨어진 곳)`:''}`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
+  <p class="sm mute" style="margin:6px 0 0">바람 화살표는 바람이 불어가는 방향 · 노란 칸이 지금 시각${r.live&&r.live.sst?' · 수온 시간별 값은 해양조사원 수치예측모델 예측'+(r.live.sstAdj!=null?'(관측에 맞춰 보정)':'')+'이고 오차가 있을 수 있어요':''}${r.live&&r.live.waterAt?` · 수온은 ${esc(r.live.obsName||'')} 관측소 ${r.live.waterAt} 실측${r.live.obsDist>3?`(여기서 약 ${Math.round(r.live.obsDist)}km 떨어진 곳)`:''}`:r.live?(r.place&&r.place.o?' · 근처 관측소 수온 값이 지금 안 들어와요':' · 가까운 수온 관측소가 없어요'):''}${r.live&&r.hours.every(h=>h[4]==null)?' · 이 지역은 파고 예보가 없어요':''}</p>
  </div>
 
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
