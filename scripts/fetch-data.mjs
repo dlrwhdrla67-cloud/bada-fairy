@@ -371,6 +371,7 @@ try {
 const SST_REFRESH = 11 * 3600e3, SST_KM = 20;
 try {
   const idx = await rd('sst/idx.json', { m: {}, none: {} });
+  if (idx.v !== 2) { idx.none = {}; idx.v = 2; } // 찾는 범위를 넓혔으니 '없음'이던 곳을 한 번 다시 찾음
   const fresh = id => { const a = idx.m[id]?.[2] ?? idx.none[id]; return a && Date.now() - a < SST_REFRESH; };
   const cells = new Map();
   for (const p of use) { if (fresh(p.id)) continue; const k = Math.round(p.lat / 0.03) + '_' + Math.round(p.lon / 0.03); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
