@@ -113,7 +113,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .ad{border:2px dashed light-dark(#b8c7d1,#3b5568);border-radius:12px;color:var(--mute);text-align:center;font-size:13px;padding:14px 8px;margin:4px 0 12px;background:light-dark(#f9fbfc,#0f2131)}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B3D91;color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:6px}
 .sum b{display:block;font-size:17px}
-.sum span{font-size:14px;opacity:.92}
+.sum>div:first-child{min-width:0;flex:1}
+.sum>div:first-child span{display:block;font-size:14px;opacity:.92;white-space:nowrap}
+.sum b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sumR{text-align:right;flex:none}
 .sumR em{display:block;font:800 24px/1 'Noto Sans KR',sans-serif;font-style:normal}
 .sumR small{font-size:12.5px;opacity:.85}
@@ -976,6 +978,11 @@ function warnRow(r){
  if(!WARN||!WARN.list)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
  const w=warnFor(r);
  return w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>'}
+// 파란 요약 카드 둘째 줄이 한 줄에 들어가게 글자 크기를 줄임 (최소 11px, 화면 그릴 때와 폭이 바뀔 때만 한 번 재서 부담이 거의 없음)
+function fitSum(){const el=document.querySelector('#v-home .sum>div:first-child span');if(!el)return;
+ let f=14;el.style.fontSize='';el.style.whiteSpace='';while(el.scrollWidth>el.clientWidth+1&&f>11){f-=.5;el.style.fontSize=f+'px'}
+ if(el.scrollWidth>el.clientWidth+1)el.style.whiteSpace='normal'}
+addEventListener('resize',()=>fitSum());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitSum());
 function coldBox(r){
  const c=r.live&&r.live.cold;
  if(!c||c.diff==null||c.diff<5||r.water==null)return'';
@@ -1054,7 +1061,7 @@ function renderHome(){
   <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
  </div>
  ${LIVE?`<p class="sm mute" style="margin:10px 4px 0">${SRC_NOTE}. 창조·낙조 칸은 간조·만조 시각이에요. 최강 유속은 조류 관측 지점이 있는 곳부터 차례로 붙여요.</p>`:''}`;
- stripInit($('#v-home'));
+ stripInit($('#v-home'));fitSum();
 }
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){S.pt=+b.dataset.np;renderMap();go('map')}});
 

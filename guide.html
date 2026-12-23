@@ -116,8 +116,8 @@ nav.tabs button{flex:none;padding:0 14px;min-height:46px;font-size:15px}
 .replay,.auto{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--deep)}
 .replay{margin-top:8px}.pager .auto{font-size:15px;min-width:0}.pager .mid{display:flex;align-items:center;gap:10px}
 /* rigs-css */
-.flow ol{flex-wrap:nowrap!important;gap:0 2px!important;overflow-x:auto;scrollbar-width:none}
-.flow li{font-size:14px!important;flex:none}.flow li b{font-size:13.5px!important;padding:3px 8px!important;border-radius:9px!important}
+.flow ol{flex-wrap:nowrap!important;gap:0 1px!important;overflow:hidden}
+.flow li{font-size:clamp(11px,3.3vw,14px)!important;flex:0 1 auto;min-width:0}.flow li b{font-size:clamp(11px,3.3vw,13.5px)!important;padding:3px clamp(4px,1.8vw,8px)!important;border-radius:9px!important}.flow li+li::before{margin-right:1px!important}
 .flow li+li::before{margin:0 2px!important}
 nav.tabs{display:flex!important;flex-wrap:nowrap!important;gap:5px;overflow-x:auto;scrollbar-width:none}
 nav.tabs button{flex:1 0 auto!important;white-space:nowrap;padding:0 9px!important;font-size:14px!important;letter-spacing:-.3px;min-height:46px}
@@ -145,7 +145,7 @@ nav.tabs button{flex:1 0 auto!important;white-space:nowrap;padding:0 9px!importa
 .tide .tt{font:700 14px "IBM Plex Sans KR",sans-serif;fill:var(--ink);text-anchor:middle}.tide .tt.s{font-size:12.5px;font-weight:500;fill:var(--mute)}
 .tide .tdot{cursor:pointer}.tide .tdot circle{fill:var(--deep);stroke:var(--bg);stroke-width:2.5}.tide .tdot text{font:700 12px sans-serif;fill:var(--on);text-anchor:middle;pointer-events:none}
 .tide .tmove{fill:var(--bg);stroke:var(--ocean);stroke-width:3;pointer-events:none}
-.phg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.phg .chip{padding:0 6px;font-size:14px}
+.phg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.phg .chip{padding:0 2px;font-size:clamp(11px,3.4vw,14px);white-space:nowrap;letter-spacing:-.02em}
 .phd{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}.phd p{margin:6px 0 8px}
 .phn{font-size:19px;color:var(--deep)}.ptag{margin-left:auto;font-size:13px;font-weight:700;border-radius:10px;padding:2px 9px;background:var(--sky);color:var(--deep);flex:none}.ptag.rest{background:var(--line);color:var(--mute)}
 h3.tg{font-size:17px;color:var(--mute);margin:18px 0 0}
