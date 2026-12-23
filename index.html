@@ -1702,9 +1702,19 @@ let FBK='map';
 function fbKind(k){FBK=k;$('#fbk').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));$('#fbh').textContent=FBH[k];$('#fbpw').hidden=k!=='map'}
 $('#fbk').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)fbKind(c.dataset.k)});
 function openFeedback(kind,place){fbKind(kind||'map');$('#fbp').value=place||'';$('#fbm').hidden=true;go('feedback')}
-$('#fbs').addEventListener('click',()=>{const m=$('#fbm');m.hidden=false;
- if(!$('#fbt').value.trim()){m.textContent='내용을 적어 주세요.';return}
- m.textContent='의견 창구는 지금 준비 중이라 아직 받을 수 없어요. 곧 열 테니 조금만 기다려 주세요.'});
+// 의견 저장소(Supabase). 주소·공개키를 채우면 켜져요. 공개키(anon)는 보내기만 되는 키라 코드에 넣어도 돼요. 비밀 키(service_role)는 절대 넣지 않아요.
+const FB={url:'',key:''};
+$('#fbs').addEventListener('click',async()=>{const m=$('#fbm'),btn=$('#fbs'),t=$('#fbt').value.trim();m.hidden=false;
+ if(!t){m.textContent='내용을 적어 주세요.';return}
+ if(!FB.url||!FB.key){m.textContent='의견 창구는 지금 준비 중이라 아직 받을 수 없어요. 곧 열 테니 조금만 기다려 주세요.';return}
+ btn.disabled=true;m.textContent='보내는 중…';
+ try{
+  const r=await fetch(FB.url+'/rest/v1/feedback',{method:'POST',headers:{apikey:FB.key,Authorization:'Bearer '+FB.key,'Content-Type':'application/json',Prefer:'return=minimal'},
+   body:JSON.stringify({kind:FBK,place:FBK==='map'?($('#fbp').value.trim()||null):null,body:t,contact:$('#fbc').value.trim()||null,app_ver:'web'})});
+  if(!r.ok)throw 0;
+  $('#fbt').value='';$('#fbp').value='';$('#fbc').value='';m.textContent='보냈어요. 알려 주셔서 감사해요 🙏';
+ }catch(_){m.textContent='보내지 못했어요. 잠시 뒤에 다시 보내 주세요.'}
+ btn.disabled=false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)openFeedback('map',b.dataset.fb)});
 fbKind('map');
 $('#v-more').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
