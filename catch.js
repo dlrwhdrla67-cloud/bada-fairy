@@ -6,6 +6,7 @@ if (!B) return;
 const { $, esc, MAP } = B;
 const CFG = window.BF_SB || {};
 const ON = !!(CFG.url && CFG.key);
+const LOGIN = { kakao: '카카오로 시작하기', google: '구글로 시작하기' }[CFG.login]; // 없으면 보기만 열려 있음
 const CY = .009, CX = .0112; // 약 1km × 1km
 const FISH = ['감성돔', '벵에돔', '참돔', '돌돔', '우럭', '광어', '볼락', '농어', '노래미', '갑오징어', '주꾸미', '무늬오징어', '문어', '가자미', '고등어', '전갱이', '학꽁치', '숭어', '갈치', '삼치', '도다리', '망둥어'];
 const SCORE_VER = 'sample1'; // 바람 40% · 파고 40% · 물때 20% 시험 계산
@@ -27,7 +28,7 @@ async function rpc(fn, args) {
 }
 async function login() {
   try { sessionStorage.setItem('bf_catch_after', JSON.stringify({ at: Date.now(), sel: C.want })); } catch {}
-  const { error } = await (await client()).auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname } });
+  const { error } = await (await client()).auth.signInWithOAuth({ provider: CFG.login, options: { redirectTo: location.origin + location.pathname } });
   if (error) throw error;
 }
 const loadState = async () => C.st = await rpc('catch_state');
@@ -67,10 +68,12 @@ function say(t) { const e = $('#chint'); if (e) { e.textContent = t; e.hidden = 
 async function load() {
   if (!ON || !MAP.map) return;
   try {
-    const [rows] = await Promise.all([rpc('catch_summary', { p_days: C.days }), loadState()]);
+    let [rows] = await Promise.all([rpc('catch_summary', { p_days: C.days }), loadState()]);
+    if (!rows.length && C.days === 7 && !C.seen) { const m = await rpc('catch_summary', { p_days: 30 }); if (m.length) { C.days = 30; rows = m; } } // 처음 열 때 7일이 비면 30일로
+    C.seen = true; C.any ||= rows.length > 0;
     C.rows = rows.map(r => ({ ...r, n: +r.n, ...spot(r.key) })).filter(r => r.lat);
     chips(); draw();
-    say(C.rows.length ? '동그라미는 약 1km 구역이에요. 금색은 오늘 새 글, 점선은 수역 이름만 공개한 글이에요.' : `최근 ${C.days}일 동안 올라온 조과가 아직 없어요. 첫 글을 남겨 보세요.`);
+    say(C.rows.length ? '동그라미는 약 1km 구역이에요. 금색은 오늘 새 글, 점선은 수역 이름만 공개한 글이에요.' : LOGIN ? '아직 올라온 조과가 없어요. 첫 글을 남겨 보세요.' : '아직 올라온 조과가 없어요. 글쓰기가 열리면 약 1km 동그라미로 여기에 모여요.');
   } catch { say('조과 글을 지금 불러오지 못했어요. 잠시 뒤에 다시 열어 보세요.'); }
 }
 function chips() {
@@ -79,7 +82,7 @@ function chips() {
   const top = Object.keys(t).sort((a, b) => t[b] - t[a]).slice(0, 8);
   if (C.fish && !top.includes(C.fish)) top.unshift(C.fish);
   const chip = (a, on, l) => `<button type="button" class="chip" ${a} aria-pressed="${on}">${esc(l)}</button>`;
-  const el = $('#cflt'); el.hidden = false;
+  const el = $('#cflt'); el.hidden = !C.any && !(C.st && C.st.login); // 고를 글이 없으면 줄도 숨김
   el.innerHTML = chip('data-cd="7"', C.days === 7, '최근 7일') + chip('data-cd="30"', C.days === 30, '최근 30일') +
     chip('data-cs=""', !C.fish, '전체 어종') + top.map(f => chip(`data-cs="${esc(f)}"`, C.fish === f, f)).join('') +
     (C.st && C.st.admin ? chip('data-ca="1"', C.st.reported > 0, C.st.reported ? `신고 확인 ${C.st.reported}` : '숨긴 글') : '') +
@@ -194,9 +197,14 @@ async function openReported() {
   } catch { html = '<p class="cerr">불러오지 못했어요. 잠시 뒤에 다시 눌러 보세요.</p>'; }
   if (no === sheetNo) sheet(top + html);
 }
-function askLogin() {
+function askLogin(rep) {
+  if (!LOGIN) {
+    sheet(rep ? head('신고는 준비 중이에요', '로그인이 열리면 여기서 바로 신고할 수 있어요. 그 전에는 더보기의 "의견 보내기"로 알려 주시면 확인할게요.')
+      : head('글쓰기는 준비 중이에요', '곧 내 조과와 "꽝이에요" 글을 올릴 수 있어요. 올라온 조과는 지금도 로그인 없이 볼 수 있어요.') + '<button type="button" class="cbtn line" data-c="close">지도로 돌아가기</button>');
+    return;
+  }
   sheet(head('글을 올리려면 로그인해요', '로그인하면 내 조과를 모아 보고, 다른 사람 글도 열어 볼 수 있어요.') +
-    `<button type="button" class="cbtn kk" data-c="login">카카오로 시작하기</button><button type="button" class="cbtn line" data-c="close">나중에 할게요</button>
+    `<button type="button" class="cbtn${CFG.login === 'kakao' ? ' kk' : ''}" data-c="login">${LOGIN}</button><button type="button" class="cbtn line" data-c="close">나중에 할게요</button>
     <p class="cerr" id="cerr" hidden></p><p class="ch" style="text-align:center">다른 사람에게는 이름이 보이지 않아요. 물때·날씨는 로그인 없이 계속 볼 수 있어요.</p>`);
 }
 
@@ -224,6 +232,7 @@ let F = null;
 const local = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
 function dropPhotos() { if (F) F.ph.forEach(p => URL.revokeObjectURL(p.url)); F = null; }
 async function write(at) {
+  if (!LOGIN) return askLogin();
   try { await loadState(); } catch { sheet(head('조과 올리기', '') + '<p class="cerr">지금은 연결이 어려워요. 잠시 뒤에 다시 눌러 보세요.</p>'); return; }
   const sel = at || (MAP.sel && MAP.sel.lat ? MAP.sel : B.home());
   C.want = sel && { lat: sel.lat, lon: sel.lon }; // 로그인하고 돌아와서 이어 쓸 자리
@@ -339,7 +348,7 @@ document.addEventListener('click', async e => {
   else if (a === 'del' || a === 'rep') {
     // 실수로 누르지 않게 한 번 더 누르면 실행
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = a === 'del' ? '한 번 더 누르면 지워져요' : '한 번 더 누르면 신고돼요'; return; }
-    if (a === 'rep' && !C.st.login) return askLogin();
+    if (a === 'rep' && !C.st.login) return askLogin(true);
     b.disabled = true;
     try {
       if (a === 'del') { const ph = await rpc('catch_delete', { p_id: +b.dataset.id }); if (ph && ph.length) C.sb.storage.from('catch').remove(ph).catch(() => {}); b.closest('.cc').remove(); load(); }
