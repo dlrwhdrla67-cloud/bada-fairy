@@ -69,6 +69,14 @@ h2{font-size:24px;line-height:1.2;margin:22px 0 4px;color:var(--deep)}
 .kvid{display:block;width:auto;max-width:100%;max-height:min(64vh,460px);margin:12px auto 0;border-radius:14px;background:#000}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;min-height:40px;padding:0 14px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--deep);color:var(--on);border-color:var(--deep)}
+.pbtn{all:unset;display:block;width:100%;cursor:pointer;box-sizing:border-box}.pbtn:focus-visible{outline:2px solid var(--sea2,var(--ocean));border-radius:6px}
+.pbtn .more{display:inline-block;margin-top:4px;color:var(--ocean);font-size:13.5px;font-weight:700}
+.ptag{cursor:pointer}.ptag text{text-decoration:underline dotted;text-underline-offset:3px}
+.pdet{display:flex;gap:12px;align-items:center;margin-bottom:6px}.pth svg{width:64px;height:auto;display:block;background:var(--kb);border-radius:12px}
+.pctx{background:var(--tint);border-radius:12px;padding:8px 12px;margin:8px 0}.pctx p{margin:2px 0 0;font-size:15px}.pwhat{margin:8px 0 4px}
+#panel p{word-break:keep-all}
+.mflow{margin-top:12px;background:var(--tint);border-radius:14px;padding:10px 12px}.mflow>b{font-size:14.5px}.mchain{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0}.mchain i{color:var(--mute);font-style:normal}
+.chip.sm{min-height:34px;padding:0 10px;font-size:14px}.chip.go{background:var(--deep);color:var(--on);border-color:var(--deep);font-weight:700}
 .method h3{margin:0;font-size:22px;color:var(--deep)}
 .method .short{font-weight:600;margin:2px 0 6px}
 .method p{margin:0}
@@ -525,9 +533,16 @@ const inSeason = f => {
   while ((x = re.exec(t))) { const a = +x[1], b = +x[2]; if (a <= b ? (m >= a && m <= b) : (m >= a || m <= b)) ok = true; }
   return ok;
 };
+function methodFlow(id) {
+  const r = RG[id]; if (!r) return '';
+  const parts = r.vars[0].parts.filter(p => partInfo(p[0]));
+  return `<div class="mflow"><b>채비는 이렇게 이어져요 (위 → 아래)</b><div class="mchain">${parts.map(([k, n]) => `<button type="button" class="chip sm" data-part="${k}">${esc(n.replace(/ ?[(（].*$/, ''))}</button>`).join('<i aria-hidden="true">›</i>')}</div>
+    <button type="button" class="chip go" data-rigjump="${id}">${esc(r.name)} 그림으로 보기 ›</button></div>`;
+}
 function viewMethods() {
   return `<h2>어떤 낚시를 해 볼까요?</h2><p class="lead">낚시 방법마다 장비와 잡히는 물고기가 달라요.</p>` + D.methods.map(m => `<article class="card method"><div class="row"><h3>${esc(m.name)}</h3>${lv(m.easy)}</div>
     <div class="short">${esc(m.short)}</div><p>${esc(m.desc)}</p><div class="meta"><span>장소 · ${esc(m.where)}</span></div>
+    ${methodFlow(m.id)}
     <div class="chips">${m.fish.map(f => `<button class="chip" type="button" data-fish="${f}">${esc(F[f].name)}</button>`).join('')}</div></article>`).join('');
 }
 const fishIcon = f => {
@@ -784,8 +799,10 @@ const C = { main: 'var(--lo)', ld: 'var(--bf)', pe: 'var(--lf)', gray: 'var(--hk
 function rigSvg(parts) {
   const X = 70; let y = 16, s = '', col = C.main, lab = '';
   const seg = h => { s += `<path d="M${X} ${y} L${X} ${y + h}" stroke="${col}" stroke-width="3" fill="none"/>`; y += h; };
-  const tag = (t, yy) => { lab += `<path d="M${X + 26} ${yy} L128 ${yy}" stroke="var(--line)" stroke-width="1.5"/><text x="134" y="${yy + 5}" font-size="15" font-weight="700" fill="var(--ink)">${esc(t)}</text>`; };
+  let curK = '';
+  const tag = (t, yy) => { lab += `<path d="M${X + 26} ${yy} L128 ${yy}" stroke="var(--line)" stroke-width="1.5"/><g class="ptag" data-part="${curK}"><text x="134" y="${yy + 5}" font-size="15" font-weight="700" fill="var(--ink)">${esc(t)}</text></g>`; };
   parts.forEach(([k, n]) => {
+    curK = k;
     const short = n.replace(/ \(.*\)/, '');
     if (k === 'line' || k === 'pe' || k === 'line2' || k === 'leader') {
       col = k === 'leader' ? C.ld : k === 'pe' ? C.pe : C.main; const y0 = y; seg(k === 'line2' ? 30 : 40);
@@ -823,11 +840,97 @@ function rigSvg(parts) {
   return `<svg viewBox="0 0 320 ${H}" role="img" aria-label="채비 그림">${s}${lab}</svg>`;
 }
 let rigCur = 'jji', rigVar = {}, knotCur = 'hook';
+const GEAR = [
+  { name: '줄', lead: '낚싯대와 릴에서 바늘까지 이어지는 줄이에요. 어디에 쓰는지에 따라 이름이 달라요.', items: [
+    ['line', '원줄', '릴에 감는 가장 굵은 줄', '낚싯대와 릴에서 채비까지 이어지는 줄이에요.',
+      '나일론, 카본, 합사 중에서 골라요. 나일론은 잘 늘어나고 값이 싸서 처음 쓰기 좋아요. 카본은 물속에서 덜 보이고 단단해요. 합사는 거의 늘어나지 않고 가늘면서도 강해요.',
+      '호수는 굵기예요. 숫자가 클수록 굵어요. 처음엔 낚시점에서 어종에 맞는 줄을 추천받는 게 좋아요.'],
+    ['pe', '합사', '여러 가닥을 엮어 만든 줄', '늘어나지 않아서 입질이 손에 잘 전해지는 줄이에요.',
+      '같은 굵기에서 나일론보다 훨씬 강해서 루어낚시에 많이 써요. 대신 바위에 쓸리면 쉽게 끊어져서 끝에 목줄(리더)을 이어 써요.',
+      '합사와 목줄을 잇는 방법은 매듭 탭의 FG·PR 노트에서 볼 수 있어요.'],
+    ['leader', '목줄', '원줄 끝에서 바늘까지 · 쇼크리더, 하리스라고도 불러요', '물고기와 가장 가까운 줄이에요.',
+      '물고기 눈에 덜 띄고 바위나 이빨에 쓸려도 버티도록 투명하고 단단한 카본을 많이 써요. 찌낚시에서는 보통 원줄보다 가늘게 맞춰요.',
+      '너무 굵으면 입질이 줄고, 너무 가늘면 쉽게 끊어져요. 어종별 탭의 줄 굵기를 참고하는 걸 추천해요.']
+  ] },
+  { name: '찌 채비 부품', lead: '찌낚시 채비의 위쪽 부품이에요. 채비 탭 그림에서 위에서 아래 순서로 나와요.', items: [
+    ['float', '구멍찌', '가운데 구멍으로 원줄이 지나가는 찌', '입질을 눈으로 보게 해 주고, 미끼를 원하는 깊이에 띄워 줘요.',
+      '찌에 적힌 호수(0.5호, 1호 등)는 가라앉히는 무게예요. 그만큼 아래에 무게를 달아야 균형이 맞아요. 호수별 무게는 채비 탭 표에 있어요.',
+      '바람과 파도가 센 날은 큰 호수, 잔잔한 날은 작은 호수가 다루기 쉬워요.'],
+    ['stopper', '찌멈춤고무', '원줄에 끼우는 작은 고무', '찌가 더 내려가지 않게 막아 줘요.',
+      '원줄에 끼워서 위치를 옮기면 찌가 멈추는 곳이 바뀌어요. 찌가 아래의 수중찌나 도래까지 내려오는 것도 막아 줘요.',
+      '줄에 침을 묻혀 천천히 밀어 넣으면 줄이 덜 상해요.'],
+    ['cushion', '쿠션고무', '작은 완충 고무', '수중찌나 봉돌이 매듭과 도래를 때리지 않게 받쳐 줘요.',
+      '도래 위에 끼워요. 던질 때 충격으로 매듭이 상하는 걸 줄여 줘요.',
+      '닳거나 갈라졌다면 바꾸는 걸 추천해요.'],
+    ['knot', '면사매듭', '찌가 올라갈 수 있는 끝', '면사(무명실)를 원줄에 묶은 작은 매듭이에요.',
+      '찌가 물속에서 이 매듭까지만 올라가요. 매듭 위치를 옮기면 미끼가 머무는 수심이 바뀌어요. 반유동 채비에서 써요. 면사 대신 고무 멈춤을 쓰기도 해요.',
+      '처음엔 낚시점에서 묶어 달라고 하는 것도 좋은 방법이에요.'],
+    ['bead', '구슬', '반달구슬 · 원형구슬', '매듭이 찌 구멍으로 빠져나가지 않게 막아 줘요.',
+      '면사매듭과 찌 사이에 끼워요. 구슬이 있으면 매듭이 구멍에 끼지 않아서 찌가 부드럽게 움직여요.',
+      '찌 구멍보다 큰 구슬을 고르는 게 좋아요.']
+  ] },
+  { name: '무게(봉돌)', lead: '채비를 가라앉히고 멀리 던지게 해 주는 무게예요. 봉돌, 추라고도 불러요.', items: [
+    ['sink', '수중찌', '찌 아래에 다는 무게', '채비를 가라앉히고 찌가 바르게 서게 해 줘요.',
+      '보통 찌와 같은 호수를 써요. 예를 들어 1호 찌에는 1호(약 3.75g) 수중찌를 달아요.',
+      '찌와 호수를 맞추면 균형을 잡기 쉬워요.'],
+    ['shot', '좁쌀봉돌', '아주 작은 알갱이 봉돌 · 가니다마', '찌의 남은 부력을 맞추는 마지막 미세 조절 무게예요.',
+      '목줄에 물려 붙여요. 붙이는 위치와 개수에 따라 미끼가 가라앉는 속도가 달라져요. 크기는 G2, B처럼 기호로 표시돼요.',
+      '포장에 적힌 무게를 확인하고, 조금씩 달아 가며 맞추는 걸 추천해요.'],
+    ['sinker', '구멍봉돌', '가운데 구멍으로 줄이 지나가는 추', '원투낚시에서 미끼를 멀리 던지고 바닥에 가라앉히는 추예요.',
+      '원줄이 구멍을 지나가서, 물고기가 물었을 때 추의 무게를 덜 느껴요. 추 아래에 도래를 달아 빠지지 않게 해요.',
+      '낚싯대에 적힌 허용 무게를 넘지 않는 걸 추천해요.']
+  ] },
+  { name: '연결·바늘', lead: '줄을 잇고 물고기를 거는 부품이에요.', items: [
+    ['swivel', '도래', '빙글 도는 연결 고리', '줄과 줄을 잇고, 줄이 꼬이는 걸 막아 줘요.',
+      '원줄과 목줄 사이에 달아요. 크기가 클수록 튼튼하지만 무거워요. 핀이 달린 스냅도래는 매듭 없이 채비를 바로 바꿔 끼울 수 있어요.',
+      '채비에 맞게 작은 크기를 쓰는 걸 추천해요.'],
+    ['hook', '바늘', '크기와 모양이 어종마다 달라요', '미끼를 꿰어 물고기를 거는 곳이에요.',
+      '머리에 구멍(귀)이 있는 바늘과 없는 바늘이 있어요. 줄을 묶는 매듭이 달라지니 매듭 탭에서 확인해요. 호수 숫자는 제조사마다 기준이 달라서, 포장에 적힌 어종 이름을 같이 보는 게 좋아요.',
+      '미끼 크기에 맞는 바늘을 고르는 걸 추천해요. 너무 크면 물고기 입에 들어가지 않아요.']
+  ] },
+  { name: '원투·루어에서 보이는 부품', lead: '원투낚시와 루어낚시 채비에서 자주 보는 부품이에요.', items: [
+    ['branch1', '가지줄', '원줄 옆으로 뺀 짧은 줄', '바늘을 여러 개 달 수 있게 한 짧은 곁줄이에요.',
+      '원투 채비나 카드채비에서 원줄 옆으로 뻗어 바늘을 달아요. 한 번에 여러 곳에 미끼를 놓을 수 있어요.',
+      '줄이 엉키지 않게 짧게 쓰는 게 좋아요. 완성 채비를 쓰면 편해요.'],
+    ['jig', '지그헤드', '봉돌과 바늘이 한 몸인 루어 바늘', '머리가 무겁고 바늘이 달린 루어용 바늘이에요.',
+      '부드러운 인조 미끼(웜)를 꿰어 써요. 머리 무게로 가라앉는 속도와 깊이가 정해져요.',
+      '처음엔 가벼운 것부터 써 보고, 바닥이 느껴지지 않으면 무거운 것으로 바꾸는 걸 추천해요.'],
+    ['metal', '메탈지그', '금속으로 만든 물고기 모양 루어', '무겁고 반짝이는 금속 루어예요.',
+      '멀리 던져 깊이 가라앉힌 뒤 빠르게 감거나 끌어올려 물고기를 불러요. 부시리나 방어 같은 큰 물고기에 많이 써요.',
+      '바늘이 무뎌지면 바꿔 주는 걸 추천해요.']
+  ] }
+];
+const PARTS_X = [
+  ['line2', '힘줄 (쇼크리더)', '원줄보다 굵은 줄 · 원투낚시', '세게 던질 때 원줄이 끊어지지 않게 줄 끝에 이어 주는 굵은 줄이에요.',
+    '원투낚시는 봉돌이 무거워서 던질 때 줄 끝에 힘이 크게 걸려요. 그 끝에 원줄보다 굵은 줄을 이어서 충격을 받아 줘요.',
+    '던지기 전에 줄에 흠이 나거나 매듭이 상하지 않았는지 보는 걸 추천해요.'],
+  ['cage', '밑밥통 (카고)', '밑밥을 담아 던지는 통', '물고기를 모으는 미끼(밑밥)를 담아 원하는 자리에 흩어 주는 통이에요.',
+    '채비 위나 아래에 달아 써요. 통에 난 구멍으로 밑밥이 흘러나가 물속에 퍼져요.',
+    '밑밥은 많이 넣는다고 좋은 게 아니라, 자리와 물살에 맞춰 양을 조절하는 걸 추천해요.'],
+  ['ring', '솔리드링 · 스플릿링', '지그와 바늘을 다는 작은 고리', '메탈지그와 바늘(어시스트훅)을 이어 주는 고리예요.',
+    '스플릿링은 열쇠고리처럼 두 겹으로 감긴 고리이고, 솔리드링은 이음매가 없어 더 튼튼해요.',
+    '지그 무게와 물고기 크기에 맞는 굵기를 고르는 걸 추천해요.']
+];
+const PARTS = {};
+GEAR.forEach(g => g.items.forEach(([k, name, sp, what, use, tip]) => PARTS[k] = { name, sp, what, use, tip }));
+PARTS_X.forEach(([k, name, sp, what, use, tip]) => PARTS[k] = { name, sp, what, use, tip });
+const PART_ALIAS = { branch: 'branch1' };
+const partInfo = k => PARTS[k] || PARTS[PART_ALIAS[k]];
+const gearThumb = k => rigSvg([[k, '']]).replace(/<path d="M96 [^"]*" stroke="var\(--line\)"[^>]*\/>/g, '').replace(/viewBox="0 0 320 (\d+)"/, 'viewBox="30 0 80 $1"');
+function openPart(k, ctx) {
+  const p = partInfo(k); if (!p) return;
+  $('#panel').innerHTML = `<button class="close" type="button" id="x" aria-label="닫기">×</button>
+    <div class="pdet"><div class="pth">${gearThumb(PARTS[k] ? k : PART_ALIAS[k])}</div><div><h2 id="fname" style="margin:0">${esc(p.name)}</h2><div class="for">${esc(p.sp)}</div></div></div>
+    ${ctx ? `<div class="pctx"><b>이 채비에서는</b><p>${esc(ctx)}</p></div>` : ''}
+    <p class="pwhat"><b>${esc(p.what)}</b></p><p>${esc(p.use)}</p><div class="tfish"><b>고르는 팁</b><p>${esc(p.tip)}</p></div>
+    <div class="src">부품 이름과 크기 표기는 낚시점·제조사마다 조금씩 달라요.</div>`;
+  $('#sheet').classList.add('show'); $('#x').focus();
+}
 function rigCard(v) {
   return `<article class="card rig"><div class="row"><h3 style="margin:0;font-size:21px;color:var(--deep)">${esc(v.name)}</h3>${lv(v.lv)}</div>
   <div class="for">${esc(v.for)}</div><p style="margin:8px 0 10px">${esc(v.desc)}</p>${rigSvg(v.parts)}
-  <p class="for" style="margin:6px 2px 0">위에서 아래 순서예요 · 진한 남색=원줄, 청록=목줄·가지줄, 파랑=합사</p>
-  <ol class="parts">${v.parts.map(([, n, sp, d]) => `<li><div><b>${esc(n)}</b>${sp ? `<span class="sp">${esc(sp)}</span>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>
+  <p class="for" style="margin:6px 2px 0">위에서 아래 순서예요 · 진한 남색=원줄, 청록=목줄·가지줄, 파랑=합사 · 부품 이름을 누르면 자세한 설명이 열려요</p>
+  <ol class="parts">${v.parts.map(([k, n, sp, d]) => partInfo(k) ? `<li><button type="button" class="pbtn" data-part="${k}" data-ctx="${esc([n, sp, d].filter(Boolean).join(' · '))}"><b>${esc(n)}</b>${sp ? `<span class="sp">${esc(sp)}</span>` : ''}${d ? `<p>${esc(d)}</p>` : ''}<span class="more">자세히 보기 ›</span></button></li>` : `<li><div><b>${esc(n)}</b>${sp ? `<span class="sp">${esc(sp)}</span>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>
   <div class="diy"><span aria-hidden="true">🧰</span><p>낚시점에 <b>원터치 완성 채비</b>로도 팔아요. 직접 만들 땐 위 목록이 그대로 준비물이에요.</p></div></article>`;
 }
 function vRigs() {
@@ -848,8 +951,10 @@ function vKnots() {
   return `<div class="sub" role="group" aria-label="매듭 종류">${KSUB.map(([id, n]) => `<button class="chip" type="button" data-ks="${id}" aria-pressed="${id === knotCur}">${n}</button>`).join('')}</div>` + ({ hook: vHook, line: vLine, spool: vSpool })[knotCur]();
 }
 document.addEventListener('click', e => {
+  const pt = e.target.closest('[data-part]'); if (pt) { e.stopImmediatePropagation(); openPart(pt.dataset.part, pt.dataset.ctx); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.rig) { e.stopImmediatePropagation(); rigCur = b.dataset.rig; show('rigs'); }
+  if (b.dataset.rigjump) { e.stopImmediatePropagation(); show(b.dataset.rigjump); scrollTo(0, 0); }
+  else if (b.dataset.rig) { e.stopImmediatePropagation(); rigCur = b.dataset.rig; show('rigs'); }
   else if (b.dataset.rv) { e.stopImmediatePropagation(); rigVar[rigCur] = b.dataset.rv; show('rigs'); }
   else if (b.dataset.ks) { e.stopImmediatePropagation(); knotCur = b.dataset.ks; knotSel = null; show('knots'); }
   else if (b.dataset.kopen) { e.stopImmediatePropagation(); knotSel = b.dataset.kopen; show('knots'); scrollTo(0, 0); }
