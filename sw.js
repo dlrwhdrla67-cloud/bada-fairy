@@ -1,6 +1,6 @@
 // 바다요정 서비스 워커: 전파가 약한 곳에서도 앱이 열리게, 앱 화면·지역 목록·글꼴을 폰에 저장해 둔다.
 // (물때·날씨 자료는 앱이 따로 localStorage에 저장하고, 영상은 크기가 커서 여기서 저장하지 않는다)
-const V = 'bf-v2';
+const V = 'bf-v3';
 const SHELL = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'emblem.webp', 'catch.css?v=1', 'supabase-config.js?v=1', 'catch.js?v=1', 'data/places.json', 'data/fishing-zones.json'];
 
 self.addEventListener('install', e => {
@@ -36,7 +36,9 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin) {
     if (/\.mp4$/.test(u.pathname)) return;
     if (req.mode === 'navigate' || /\.(html)$/.test(u.pathname) || /sw\.js$/.test(u.pathname)) return void e.respondWith(networkFirst(req));
-    if (/\/data\/(coast|depth)\//.test(u.pathname)) return void e.respondWith(swr(req)); // 지도 타일 자료
+    if (/\/data\/(coast|depth)\//.test(u.pathname)) return void e.respondWith(swr(req)); // 지도 타일 자료(크고 거의 안 바뀜)
+    // 스크립트·스타일·설정·목록은 새 버전이 바로 보이게 네트워크 먼저 (업데이트 직후 옛 화면이 한 번 나오던 문제)
+    if (/\.(js|css|json|webmanifest)$/.test(u.pathname)) return void e.respondWith(networkFirst(req));
     return void e.respondWith(swr(req));
   }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') return void e.respondWith(swr(req));

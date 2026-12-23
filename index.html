@@ -398,6 +398,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .msrch input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .msrch button{border:0;background:var(--sea);color:var(--bg);font:inherit;font-weight:700;border-radius:12px;padding:0 16px;min-height:44px}
 .mres{margin-bottom:8px}
+.kmapw:not(.ready) .mebtn{display:none}
 .mebtn{position:absolute;left:10px;bottom:34px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#2f6fd0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.25);padding:0}.mebtn[aria-pressed=true]{background:#2f6fd0;color:#fff}.medot{width:16px;height:16px;border-radius:50%;background:#2f6fd0;border:3px solid #fff;box-shadow:0 0 0 2px #2f6fd0,0 1px 6px rgba(0,0,0,.4)}.metoast{position:absolute;left:10px;right:60px;bottom:82px;z-index:6;background:rgba(7,20,45,.88);color:#fff;font-size:13px;line-height:1.4;padding:8px 12px;border-radius:12px}.metoast[hidden]{display:none}
 .kmapw{position:relative;border-radius:18px;overflow:hidden;margin-bottom:10px;border:1px solid var(--line)}
 .kmap{width:100%;height:clamp(230px,40dvh,360px);background:var(--tint)}
@@ -1218,7 +1219,7 @@ async function mapBoot(){
  s.onload=()=>{try{kakao.maps.load(mapInit)}catch(e){mapFail('카카오 지도를 불러오지 못했어요.')}};
  document.head.appendChild(s);
 }
-function mapFail(t){MAP.err=t;const m=$('#kmsg');if(m){m.hidden=false;m.textContent=t}mapInfo()}
+function mapFail(t){MAP.err=t;{const w=document.querySelector('.kmapw');if(w)w.classList.remove('ready')}const m=$('#kmsg');if(m){m.hidden=false;m.textContent=t}mapInfo()}
 function mapInit(){
  const K=kakao.maps;MAP.k=K;
  const start=PBY[S.r]||{lat:36.3,lon:127.6};
@@ -1236,7 +1237,7 @@ function mapInit(){
  K.event.addListener(MAP.map,'idle',depDraw);
  K.event.addListener(MAP.map,'idle',wndDraw);
  K.event.addListener(MAP.map,'click',e=>{const ll=e.latLng;mapSelect({kind:'pt',lat:ll.getLat(),lon:ll.getLng()})});
- $('#kmsg').hidden=true;
+ $('#kmsg').hidden=true;{const w=document.querySelector('.kmapw');if(w)w.classList.add('ready')}
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
  setTimeout(()=>MAP.map.relayout());
  K.event.addListener(MAP.map,'dragstart',()=>meFollowSet(false));
@@ -1587,7 +1588,14 @@ function closeTop(){const o=document.querySelector('.phone .sheet:not([hidden])'
  if(!$('#psheet').hidden){closePicker();return true}if(!$('#geoask').hidden)return false;return false}
 function goBack(){if(closeTop())return;if(S.t==='home')return;
  if(history.state&&history.state.bf)history.back();else go(TABOF[S.t]||'home')}
-window.addEventListener('hashchange',()=>{LASTPOP=Date.now();if(closeTop()){history.forward();return}go(location.hash.slice(1),true)});
+window.addEventListener('hashchange',()=>{LASTPOP=Date.now();closeTop();go(location.hash.slice(1),true)});
+// 창(지역 고르기·용어·조과 글)을 열면 기록을 한 칸 만들어 두고, 폰 뒤로 가기는 앱을 나가지 않고 창만 닫음. 창을 버튼으로 닫으면 그 칸을 되돌림
+addEventListener('popstate',()=>{LASTPOP=Date.now();closeTop()});
+{const ovs=[...document.querySelectorAll('.phone .sheet,#psheet')],was=new Map(ovs.map(o=>[o,!o.hidden]));
+ const mo=new MutationObserver(ms=>{for(const m of ms){const o=m.target,open=!o.hidden;if(open===was.get(o))continue;was.set(o,open);
+  if(open){try{history.pushState({bf:1,ov:1},'',location.href)}catch{}}
+  else if(history.state&&history.state.ov)history.back()}});
+ ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['hidden']}))}
 let SW=null;
 document.addEventListener('touchstart',e=>{const t=e.touches[0],ph=$('.phone').getBoundingClientRect();
  SW=e.touches.length===1&&t.clientX>=ph.left&&t.clientX-ph.left<28?{x:t.clientX,y:t.clientY,t0:Date.now()}:null},{passive:true});
