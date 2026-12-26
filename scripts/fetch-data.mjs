@@ -231,15 +231,17 @@ function parseWarn(items) {
     if (/해제/.test(line)) continue;
     const m = line.match(WARN_RE); if (!m) continue;
     const areas = m[3].split(/[,，、]/).map(x => x.replace(/\(.*?\)/g, '').replace(/^[\s○o·-]+|[\s.]+$/g, '').trim()).filter(Boolean);
-    const key = m[1] + m[2] + areas.join();
+    const key = m[1] + m[2] + m[3].trim();
     if (seen.has(key)) continue; seen.add(key);
-    list.push({ k: m[1], l: m[2], a: areas });
+    list.push({ k: m[1], l: m[2], s: m[3].trim(), a: areas }); // s: 구역 원문(괄호·제외 표시까지, 앱의 warn.js 가 읽음)
   }
   return list;
 }
 async function warnings() {
   const r = await call('https://apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus', { pageNo: 1, numOfRows: 100, dataType: 'JSON' });
-  return { updated: new Date().toISOString(), list: parseWarn(r.items), dbg: JSON.stringify(r.items).slice(0, 700) };
+  // 여러 시각의 발표가 함께 오면 가장 최근 발표만 (풀린 특보가 남아 보이지 않게)
+  const last = Math.max(...r.items.map(x => +x.tmFc || 0));
+  return { updated: new Date().toISOString(), list: parseWarn(r.items.filter(x => (+x.tmFc || 0) === last)), dbg: JSON.stringify(r.items).slice(0, 700) };
 }
 
 const wr = async (f, v) => { await mkdir(dirname(join(OUT_DIR, f)), { recursive: true }); await writeFile(join(OUT_DIR, f), JSON.stringify(v)); };
