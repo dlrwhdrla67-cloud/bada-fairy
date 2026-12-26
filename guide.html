@@ -44,9 +44,6 @@ h2{font-size:24px;line-height:1.2;margin:22px 0 4px;color:var(--deep)}
 .knot>button.head:focus-visible{outline:3px solid var(--ocean);border-radius:10px}
 .knot h3,.fishcard h3{margin:0;font-size:20px}
 .for{color:var(--mute);font-size:15px}
-.lv{display:inline-flex;gap:3px;margin-left:auto;flex:none;font-size:14px;color:var(--mute);align-items:center}
-.lv i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
-.lv i.on{background:var(--deep)}
 .chev{flex:none;transition:transform .2s;color:var(--mute)}
 .open .chev{transform:rotate(90deg)}
 .body{display:none;margin-top:12px}.open .body{display:block}
@@ -124,6 +121,13 @@ nav.tabs button{flex:none;padding:0 14px;min-height:46px;font-size:15px}
 .replay,.auto{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--deep)}
 .replay{margin-top:8px}.pager .auto{font-size:15px;min-width:0}.pager .mid{display:flex;align-items:center;gap:10px}
 /* rigs-css */
+.sech{font-size:18px;color:var(--deep);margin:20px 0 6px}
+.mchain{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.mchain .chip{flex:none}
+.chips.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.one .chip{flex:none}
+.gitem{padding:0}.gitem summary{list-style:none;cursor:pointer;padding:12px 40px 12px 14px;position:relative;min-height:60px}.gitem summary::-webkit-details-marker{display:none}
+.gitem summary::after{content:"‹";position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-90deg);font-size:22px;color:var(--mute)}.gitem[open] summary::after{transform:translateY(-50%) rotate(90deg)}
+.gitem summary h3{margin:0;font-size:19px}.gitem summary .for{display:block;margin-top:2px}.gitem p{margin:0;padding:0 14px 10px;font-size:16px}.gitem .chip{margin:0 14px 12px}
+
 .flow ol{flex-wrap:nowrap!important;gap:0 1px!important;overflow:hidden}
 .flow li{font-size:clamp(11px,3.3vw,14px)!important;flex:0 1 auto;min-width:0}.flow li b{font-size:clamp(11px,3.3vw,13.5px)!important;padding:3px clamp(4px,1.8vw,8px)!important;border-radius:9px!important}.flow li+li::before{margin-right:1px!important}
 .flow li+li::before{margin:0 2px!important}
@@ -186,9 +190,9 @@ h3.tg{font-size:17px;color:var(--mute);margin:18px 0 0}
   <p>어디서 낚시할지 정하고, 방법과 잡을 물고기를 고르면 필요한 장비와 미끼가 나와요.</p>
 </section>
 <nav class="tabs" role="tablist">
-  <button role="tab" id="t-knots" data-v="knots">매듭</button>
-  <button role="tab" id="t-rigs" data-v="rigs">채비</button>
   <button role="tab" id="t-methods" data-v="methods">낚시 종류</button>
+  <button role="tab" id="t-knots" data-v="knots">매듭</button>
+  <button role="tab" id="t-gear" data-v="gear">용품</button>
   <button role="tab" id="t-fish" data-v="fish">어종별</button>
   <button role="tab" id="t-terms" data-v="terms">물때·용어</button>
 </nav>
@@ -501,7 +505,6 @@ const K2 = (() => {
 })();
 
 /* ---------- 화면 ---------- */
-const lv = n => `<span class="lv" aria-label="난이도 ${n}/3">${[1,2,3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 const srcs = ids => (ids || []).map(id => D.sources[id]).filter(Boolean).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ');
 const chev = `<svg class="chev" width="20" height="20" viewBox="0 0 20 20"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const videoSlot = `<div class="video"><svg width="34" height="24" viewBox="0 0 34 24"><rect width="34" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 7l8 5-8 5z" fill="currentColor"/></svg>실제 영상은 유튜브 “요정” 채널로 연결할 예정이에요</div>`;
@@ -512,7 +515,7 @@ function stepsBlock(id, items) {
 }
 function knotCard(k) {
   return `<article class="card knot" id="k-${k.id}"><button class="head" type="button" data-toggle="k-${k.id}" aria-expanded="false">
-    <div><h3>${esc(k.name)}</h3><div class="for">${esc(k.for)}</div></div>${lv(k.level)}${chev}</button>
+    <div><h3>${esc(k.name)}</h3><div class="for">${esc(k.for)}</div></div>${chev}</button>
     <div class="body">${stepsBlock(k.id, k.steps.map(esc))}${k.warn ? `<p class="warn">${esc(k.warn)}</p>` : ''}${videoSlot}<div class="src">${k.src ? '참고: ' + srcs(k.src) : '참고: 일반적으로 알려진 방법을 정리'}</div></div></article>`;
 }
 function viewKnots() {
@@ -521,7 +524,7 @@ function viewKnots() {
   return `<h2>바늘 묶기</h2><p class="lead">바늘 머리 모양을 먼저 보세요. 구멍(귀)이 있나요, 납작한가요?</p>${g('hook')}
   <h2>원줄–목줄 연결 (직결)</h2><p class="lead">줄과 줄을 잇는 매듭이에요. 처음엔 유니 투 유니부터.</p>${g('line')}
   <h2>릴에 줄 감기</h2><p class="lead">스피닝 릴 기준이에요. 꼬임 없이 감는 게 핵심!</p>
-  <article class="card knot open" id="k-spool"><button class="head" type="button" data-toggle="k-spool" aria-expanded="true"><div><h3>${esc(sp.name)}</h3><div class="for">새 줄을 감을 때 · 6단계</div></div>${lv(1)}${chev}</button>
+  <article class="card knot open" id="k-spool"><button class="head" type="button" data-toggle="k-spool" aria-expanded="true"><div><h3>${esc(sp.name)}</h3><div class="for">새 줄을 감을 때 · 6단계</div></div>${chev}</button>
   <div class="body">${stepsBlock('spool', sp.steps.map(s => `<b>${esc(s.t)}</b><br>${esc(s.d)}`))}${videoSlot}<div class="src">참고: ${srcs(sp.src)}</div></div></article>`;
 }
 let mFilter = 'all';
@@ -533,18 +536,37 @@ const inSeason = f => {
   while ((x = re.exec(t))) { const a = +x[1], b = +x[2]; if (a <= b ? (m >= a && m <= b) : (m >= a || m <= b)) ok = true; }
   return ok;
 };
-function methodFlow(id) {
-  const r = RG[id]; if (!r) return '';
-  const parts = r.vars[0].parts.filter(p => partInfo(p[0]));
-  return `<div class="mflow"><b>채비는 이렇게 이어져요 (위 → 아래)</b><div class="mchain">${parts.map(([k, n]) => `<button type="button" class="chip sm" data-part="${k}">${esc(n.replace(/ ?[(（].*$/, ''))}</button>`).join('<i aria-hidden="true">›</i>')}</div>
-    <button type="button" class="chip go" data-rigjump="${id}">${esc(r.name)} 그림으로 보기 ›</button></div>`;
+let mSel = null;
+const cleanName = n => n.replace(/ ?[(（].*$/, '').replace(/ ?\d+(~\d+)?개$/, '');
+function methodChain(parts) {
+  const ps = parts.filter(p => partInfo(p[0]));
+  return `<div class="mflow"><b>채비는 이렇게 이어져요 (위 → 아래)</b><div class="mchain">${ps.map(([k, n]) => `<button type="button" class="chip sm" data-part="${k}">${esc(cleanName(n))}</button>`).join('<i aria-hidden="true">›</i>')}</div></div>`;
 }
-function viewMethods() {
-  return `<h2>어떤 낚시를 해 볼까요?</h2><p class="lead">낚시 방법마다 장비와 잡히는 물고기가 달라요.</p>` + D.methods.map(m => `<article class="card method"><div class="row"><h3>${esc(m.name)}</h3>${lv(m.easy)}</div>
-    <div class="short">${esc(m.short)}</div><p>${esc(m.desc)}</p><div class="meta"><span>장소 · ${esc(m.where)}</span></div>
-    ${methodFlow(m.id)}
-    <div class="chips">${m.fish.map(f => `<button class="chip" type="button" data-fish="${f}">${esc(F[f].name)}</button>`).join('')}</div></article>`).join('');
+function methodList() {
+  return `<h2>어떤 낚시를 해 볼까요?</h2><p class="lead">낚시 방법을 고르면 설명과 채비 그림, 잡히는 물고기가 나와요.</p>` + D.methods.map(m => `<button class="card klist" type="button" data-mopen="${m.id}"><div><h3>${esc(m.name)}</h3><div class="for">${esc(m.short)}</div><div class="kmeta">장소 · ${esc(m.where)}</div></div>${chev}</button>`).join('');
 }
+function methodDetail(id) {
+  const m = M[id], r = RG[id];
+  let rig = '';
+  if (r) {
+    const vid = rigVar[id] || r.vars[0].id, v = r.vars.find(x => x.id === vid);
+    rig = `<h3 class="sech">채비</h3><p class="lead" style="margin-top:0">${esc(r.lead)}</p>
+  ${r.vars.length > 1 ? `<div class="sub" role="group" aria-label="세부 채비">${r.vars.map(x => `<button class="chip" type="button" data-rv="${x.id}" aria-pressed="${x.id === vid}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+  ${methodChain(v.parts)}
+  ${rigCard(v)}
+  ${r.table ? `<article class="card"><h3 style="margin:0;font-size:19px">찌 호수별 맞출 무게</h3><p class="for" style="margin:2px 0 0">찌에 적힌 호수 = 그 찌를 수면까지 가라앉히는 무게예요. 수중찌+좁쌀봉돌을 합쳐 이 무게에 맞춰요.</p>
+  <table class="wt"><thead><tr><th>찌 호수</th><th>맞출 무게</th><th>찌 호수</th><th>맞출 무게</th></tr></thead><tbody>${[0,1,2,3,4,5].map(i => { const a = FLOAT_WT[i], b = FLOAT_WT[i + 6]; return `<tr><td>${a[0]}</td><td>${a[1]}g</td>${b ? `<td>${b[0]}</td><td>${b[1]}g</td>` : '<td></td><td></td>'}</tr>`; }).join('')}</tbody></table>
+  <p class="warn" style="color:var(--mute)">0호 찌는 남은 부력이 거의 없어서 좁쌀봉돌(G5~G2)로만 맞춰요. 회사마다 조금씩 달라서, 처음엔 물에 띄워 보고 좁쌀봉돌로 마무리하는 걸 추천해요.</p>
+  <div class="src">참고: ${srcs(['daiwa_shot', 'daiwa_conv'])} · 0.5·0.8·1.5호는 1호=3.75g 기준으로 계산</div></article>` : ''}
+  <p class="src" style="margin:6px 2px">줄 굵기·바늘 호수는 일반적인 시작값(추정)이에요. 지역·계절·물고기 크기에 따라 달라져요.</p>`;
+  } else {
+    rig = `<h3 class="sech">채비</h3><p class="lead" style="margin-top:0">배에서는 원투·찌·루어 채비를 그대로 쓰는 경우가 많아요. 장비 대여가 되는 배가 많으니 예약할 때 물어보는 걸 추천해요.</p>`;
+  }
+  return `<button class="kback" type="button" data-mback>‹ 낚시 종류</button><h2 style="margin-top:6px">${esc(m.name)}</h2><div class="short">${esc(m.short)}</div><p>${esc(m.desc)}</p><div class="meta"><span>장소 · ${esc(m.where)}</span></div>
+  ${rig}
+  <h3 class="sech">이 낚시로 잡는 물고기</h3><div class="chips one">${m.fish.map(f => `<button class="chip" type="button" data-fish="${f}">${esc(F[f].name)}</button>`).join('')}</div>`;
+}
+function viewMethods() { return mSel ? methodDetail(mSel) : methodList(); }
 const fishIcon = f => {
   const flat = f.id === 'gwangeo' || f.id === 'gajami';
   return flat ? `<svg viewBox="0 0 72 36"><ellipse cx="32" cy="18" rx="26" ry="14" fill="var(--deep)"/><path d="M56 18 L70 6 L70 30 Z" fill="var(--deep)"/><circle cx="16" cy="12" r="2.5" fill="var(--on)"/><circle cx="20" cy="10" r="2.5" fill="var(--on)"/></svg>`
@@ -554,8 +576,8 @@ function viewFish() {
   const list = D.fish.filter(f => mFilter === 'all' || (mFilter === 'now' ? inSeason(f) : f.methods.includes(mFilter)))
     .sort((a, b) => (mFilter === 'all' ? inSeason(b) - inSeason(a) : 0));
   return `<h2>어종별 장비·미끼</h2><p class="lead">물고기를 누르면 낚싯대부터 미끼 순위까지 나와요.</p>
-  <div class="chips" role="group" aria-label="낚시 방법으로 거르기"><button class="chip" type="button" data-mf="now" aria-pressed="${mFilter === 'now'}">지금 잡히는 어종 (${new Date().getMonth() + 1}월)</button><button class="chip" type="button" data-mf="all" aria-pressed="${mFilter === 'all'}">전체</button>${D.methods.map(m => `<button class="chip" type="button" data-mf="${m.id}" aria-pressed="${mFilter === m.id}">${esc(m.name)}</button>`).join('')}</div>
-  <div class="fishgrid" style="margin-top:12px">${list.map(f => `<button class="fishcard" type="button" data-fish="${f.id}">${fishIcon(f)}<h3>${esc(f.name)}</h3><div class="m">${esc(f.main)}</div><div class="m">${inSeason(f) ? '<span class="nowtag">지금 시즌</span> ' : ''}${esc(f.season)} ${lv(f.level)}</div></button>`).join('')}</div>`;
+  <div class="chips one" role="group" aria-label="낚시 방법으로 거르기"><button class="chip" type="button" data-mf="now" aria-pressed="${mFilter === 'now'}">지금 잡히는 어종 (${new Date().getMonth() + 1}월)</button><button class="chip" type="button" data-mf="all" aria-pressed="${mFilter === 'all'}">전체</button>${D.methods.map(m => `<button class="chip" type="button" data-mf="${m.id}" aria-pressed="${mFilter === m.id}">${esc(m.name)}</button>`).join('')}</div>
+  <div class="fishgrid" style="margin-top:12px">${list.map(f => `<button class="fishcard" type="button" data-fish="${f.id}">${fishIcon(f)}<h3>${esc(f.name)}</h3><div class="m">${esc(f.main)}</div><div class="m">${inSeason(f) ? '<span class="nowtag">지금 시즌</span> ' : ''}${esc(f.season)}</div></button>`).join('')}</div>`;
 }
 const stars = n => `<span class="stars" aria-label="추천 ${n}/3">${'★'.repeat(n)}<s>${'★'.repeat(3 - n)}</s></span>`;
 function openFish(id) {
@@ -575,13 +597,13 @@ const closeFish = () => $('#sheet').classList.remove('show');
 const KMB = { clinch: 2.0, snell: 2.3, palomar: 1.9, uni: 1.9, fg: 2.7, pr: 2.9, spool: 2.9 };
 const KVID = { clinch: ['clinch-v2', 28], snell: ['snell-v2', 30], palomar: ['palomar-v2', 32], uni: ['uni-v2', 31], fg: ['fg-v2', 40], pr: ['pr-v2', 36], spool: ['spool-v2', 40] };
 let knotSel = null;
-const kList = (title, lead, items) => `<h2>${title}</h2><p class="lead">${lead}</p>` + items.map(([id, name, forTxt, level]) => `<button class="card klist" type="button" data-kopen="${id}"><div><h3>${esc(name)}</h3><div class="for">${esc(forTxt)}</div><div class="kmeta">▶ 영상 ${KVID[id][1]}초 (${KMB[id]}MB) · 단계별 그림</div></div>${lv(level)}${chev}</button>`).join('');
+const kList = (title, lead, items) => `<h2>${title}</h2><p class="lead">${lead}</p>` + items.map(([id, name, forTxt, level]) => `<button class="card klist" type="button" data-kopen="${id}"><div><h3>${esc(name)}</h3><div class="for">${esc(forTxt)}</div><div class="kmeta">▶ 영상 ${KVID[id][1]}초 (${KMB[id]}MB) · 단계별 그림</div></div>${chev}</button>`).join('');
 const kItems = g => D.knots.filter(k => k.group === g).map(k => [k.id, k.name, k.for, k.level]);
 const vHook = () => kList('바늘에 맞는 매듭법', '바늘 머리 모양을 먼저 보세요. 구멍(귀)이 있나요, 납작한가요? 매듭을 고르면 영상과 단계별 그림이 나와요.', kItems('hook'));
 const vLine = () => kList('원줄–목줄 연결 (직결)', '줄과 줄을 잇는 매듭이에요. 처음엔 유니 투 유니부터. 매듭을 고르면 영상과 단계별 그림이 나와요.', kItems('line'));
 const vSpool = () => kList('릴에 줄 감는 법', '스피닝 릴 기준이에요. 꼬임 없이 감는 게 핵심!', [['spool', D.spool.name, '새 줄을 감을 때 · 6단계', 1]]);
 const vKnotDetail = id => { const v = KVID[id], k = D.knots.find(x => x.id === id), sp = id === 'spool' ? D.spool : null; const name = sp ? sp.name : k.name, forTxt = sp ? '새 줄을 감을 때 · 6단계' : k.for, items = sp ? sp.steps.map(x => `<b>${esc(x.t)}</b><br>${esc(x.d)}`) : k.steps.map(esc), level = sp ? 1 : k.level, srcIds = sp ? sp.src : k.src;
-  return `<button class="kback" type="button" data-kback>‹ 매듭 목록</button><h2 style="margin-top:6px">${esc(name)}</h2><div class="for" style="display:flex;gap:10px;align-items:center">${esc(forTxt)} ${lv(level)}</div><video class="kvid" src="video/${v[0]}.mp4#t=0.1" controls playsinline preload="metadata"></video><p class="for" style="margin:6px 2px 0">노란 점이 줄 끝이에요. 줄이 지나가는 길, 확대, 당기는 방향 화살표를 따라 해 보세요 (${v[1]}초)</p><h3 style="margin:18px 0 0;font-size:18px">단계별로 보기</h3>${stepsBlock(id, items)}${k && k.warn ? `<p class="warn">${esc(k.warn)}</p>` : ''}<div class="src">${srcIds && srcIds.length ? '참고: ' + srcs(srcIds) : '참고: 일반적으로 알려진 방법을 정리'}</div>`; };
+  return `<button class="kback" type="button" data-kback>‹ 매듭 목록</button><h2 style="margin-top:6px">${esc(name)}</h2><div class="for" style="display:flex;gap:10px;align-items:center">${esc(forTxt)}</div><video class="kvid" src="video/${v[0]}.mp4#t=0.1" controls playsinline preload="metadata"></video><p class="for" style="margin:6px 2px 0">노란 점이 줄 끝이에요. 줄이 지나가는 길, 확대, 당기는 방향 화살표를 따라 해 보세요 (${v[1]}초)</p><h3 style="margin:18px 0 0;font-size:18px">단계별로 보기</h3>${stepsBlock(id, items)}${k && k.warn ? `<p class="warn">${esc(k.warn)}</p>` : ''}<div class="src">${srcIds && srcIds.length ? '참고: ' + srcs(srcIds) : '참고: 일반적으로 알려진 방법을 정리'}</div>`; };
 /* ---------- 물때·용어 풀이 + 앱 사용법 ---------- */
 const TM = Object.fromEntries((D.terms || []).map(t => [t.id, t]));
 const tideX = h => 30 + h / 12.4 * 300, tideY = h => 112 + Math.cos(2 * Math.PI * h / 12.4) * 52;
@@ -839,7 +861,7 @@ function rigSvg(parts) {
   const H = y + 16;
   return `<svg viewBox="0 0 320 ${H}" role="img" aria-label="채비 그림">${s}${lab}</svg>`;
 }
-let rigCur = 'jji', rigVar = {}, knotCur = 'hook';
+let rigVar = {}, knotCur = 'hook';
 const GEAR = [
   { name: '줄', lead: '낚싯대와 릴에서 바늘까지 이어지는 줄이에요. 어디에 쓰는지에 따라 이름이 달라요.', items: [
     ['line', '원줄', '릴에 감는 가장 굵은 줄', '낚싯대와 릴에서 채비까지 이어지는 줄이에요.',
@@ -927,23 +949,11 @@ function openPart(k, ctx) {
   $('#sheet').classList.add('show'); $('#x').focus();
 }
 function rigCard(v) {
-  return `<article class="card rig"><div class="row"><h3 style="margin:0;font-size:21px;color:var(--deep)">${esc(v.name)}</h3>${lv(v.lv)}</div>
+  return `<article class="card rig"><div class="row"><h3 style="margin:0;font-size:21px;color:var(--deep)">${esc(v.name)}</h3></div>
   <div class="for">${esc(v.for)}</div><p style="margin:8px 0 10px">${esc(v.desc)}</p>${rigSvg(v.parts)}
   <p class="for" style="margin:6px 2px 0">위에서 아래 순서예요 · 진한 남색=원줄, 청록=목줄·가지줄, 파랑=합사 · 부품 이름을 누르면 자세한 설명이 열려요</p>
   <ol class="parts">${v.parts.map(([k, n, sp, d]) => partInfo(k) ? `<li><button type="button" class="pbtn" data-part="${k}" data-ctx="${esc([n, sp, d].filter(Boolean).join(' · '))}"><b>${esc(n)}</b>${sp ? `<span class="sp">${esc(sp)}</span>` : ''}${d ? `<p>${esc(d)}</p>` : ''}<span class="more">자세히 보기 ›</span></button></li>` : `<li><div><b>${esc(n)}</b>${sp ? `<span class="sp">${esc(sp)}</span>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>
   <div class="diy"><span aria-hidden="true">🧰</span><p>낚시점에 <b>원터치 완성 채비</b>로도 팔아요. 직접 만들 땐 위 목록이 그대로 준비물이에요.</p></div></article>`;
-}
-function vRigs() {
-  const r = RG[rigCur], vid = rigVar[rigCur] || r.vars[0].id, v = r.vars.find(x => x.id === vid);
-  return `<div class="sub" role="group" aria-label="채비 종류">${RIGS.map(x => `<button class="chip" type="button" data-rig="${x.id}" aria-pressed="${x.id === rigCur}">${esc(x.name)}</button>`).join('')}</div>
-  <h2>${esc(r.name)}</h2><p class="lead">${esc(r.lead)}</p>
-  ${r.vars.length > 1 ? `<div class="rigv" role="group" aria-label="세부 채비">${r.vars.map(x => `<button class="chip" type="button" data-rv="${x.id}" aria-pressed="${x.id === vid}">${esc(x.name)}</button>`).join('')}</div>` : ''}
-  ${rigCard(v)}
-  ${r.table ? `<article class="card"><h3 style="margin:0;font-size:19px">찌 호수별 맞출 무게</h3><p class="for" style="margin:2px 0 0">찌에 적힌 호수 = 그 찌를 수면까지 가라앉히는 무게예요. 수중찌+좁쌀봉돌을 합쳐 이 무게에 맞춰요.</p>
-  <table class="wt"><thead><tr><th>찌 호수</th><th>맞출 무게</th><th>찌 호수</th><th>맞출 무게</th></tr></thead><tbody>${[0,1,2,3,4,5].map(i => { const a = FLOAT_WT[i], b = FLOAT_WT[i + 6]; return `<tr><td>${a[0]}</td><td>${a[1]}g</td>${b ? `<td>${b[0]}</td><td>${b[1]}g</td>` : '<td></td><td></td>'}</tr>`; }).join('')}</tbody></table>
-  <p class="warn" style="color:var(--mute)">0호 찌는 남은 부력이 거의 없어서 좁쌀봉돌(G5~G2)로만 맞춰요. 회사마다 조금씩 달라서, 처음엔 물에 띄워 보고 좁쌀봉돌로 마무리하는 걸 추천해요.</p>
-  <div class="src">참고: ${srcs(['daiwa_shot', 'daiwa_conv'])} · 0.5·0.8·1.5호는 1호=3.75g 기준으로 계산</div></article>` : ''}
-  <p class="src" style="margin:6px 2px">줄 굵기·바늘 호수는 일반적인 시작값(추정)이에요. 지역·계절·물고기 크기에 따라 달라져요.</p>`;
 }
 const KSUB = [['hook', '바늘 매듭'], ['line', '직결 매듭'], ['spool', '릴 줄 감기']];
 function vKnots() {
@@ -953,20 +963,51 @@ function vKnots() {
 document.addEventListener('click', e => {
   const pt = e.target.closest('[data-part]'); if (pt) { e.stopImmediatePropagation(); openPart(pt.dataset.part, pt.dataset.ctx); return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.rigjump) { e.stopImmediatePropagation(); show(b.dataset.rigjump); scrollTo(0, 0); }
-  else if (b.dataset.rig) { e.stopImmediatePropagation(); rigCur = b.dataset.rig; show('rigs'); }
-  else if (b.dataset.rv) { e.stopImmediatePropagation(); rigVar[rigCur] = b.dataset.rv; show('rigs'); }
+  if (b.dataset.mopen) { e.stopImmediatePropagation(); mSel = b.dataset.mopen; show('methods'); scrollTo(0, 0); }
+  else if (b.hasAttribute('data-mback')) { e.stopImmediatePropagation(); mSel = null; show('methods'); scrollTo(0, 0); }
+  else if (b.dataset.go) { e.stopImmediatePropagation(); show(b.dataset.go); scrollTo(0, 0); }
+  else if (b.dataset.rv) { e.stopImmediatePropagation(); rigVar[mSel] = b.dataset.rv; show('methods'); }
   else if (b.dataset.ks) { e.stopImmediatePropagation(); knotCur = b.dataset.ks; knotSel = null; show('knots'); }
   else if (b.dataset.kopen) { e.stopImmediatePropagation(); knotSel = b.dataset.kopen; show('knots'); scrollTo(0, 0); }
   else if (b.hasAttribute('data-kback')) { e.stopImmediatePropagation(); knotSel = null; show('knots'); scrollTo(0, 0); }
 }, true);
 /* ---------- 채비 끝 */
-const V = { terms: viewTerms, knots: vKnots, rigs: vRigs, methods: viewMethods, fish: viewFish };
+/* ---------- 용품 ---------- */
+const SUPPLY = [
+  { name: '꼭 필요해요', lead: '안전과 낚시의 기본이에요. 처음엔 이것부터 챙기는 걸 추천해요.', items: [
+    ['구명조끼', '물에 빠졌을 때 몸이 뜨게 해 주는 조끼예요.', '갯바위와 방파제는 파도에 쓸리거나 미끄러질 수 있어서 가장 먼저 챙기는 걸 추천해요.', '몸에 맞게 조여지는 낚시용을 고르고, 입는 법은 낚시점에서 한 번 확인해 보는 걸 추천해요.'],
+    ['미끄럼 방지 신발', '밑창에 징이나 펠트가 붙은 낚시용 신발이에요.', '젖은 갯바위와 방파제는 아주 미끄러워요.', '가는 자리(갯바위·방파제)에 맞는 밑창을 낚시점에서 물어보는 걸 추천해요.'],
+    ['낚싯대', '채비를 던지고 물고기를 끌어내는 대예요.', '낚시 종류와 물고기에 따라 길이와 휘는 정도가 달라요.', '어종별 칸에서 대표 낚싯대를 보고, 낚시점에서 상담받는 걸 추천해요.', 'fish'],
+    ['릴', '줄을 감고 푸는 장치예요.', '줄을 감는 힘과, 큰 고기가 당길 때 줄이 풀리는 정도(드랙)를 조절해요.', '낚싯대와 크기가 맞는 걸 고르는 게 좋아요. 줄 감는 법은 매듭 칸에서 볼 수 있어요.', 'knots']
+  ] },
+  { name: '있으면 편해요', lead: '없어도 낚시는 되지만, 챙기면 훨씬 편한 것들이에요.', items: [
+    ['태클박스', '바늘·봉돌·도래 같은 작은 부품을 칸칸이 담는 상자예요.', '부품을 잃어버리지 않고 바로 꺼낼 수 있어요.', '칸이 나뉘고 뚜껑이 잘 닫히는 걸 고르는 게 좋아요.'],
+    ['뜰채', '큰 물고기를 떠서 올리는 그물이에요.', '줄만으로 올리다가 끊기거나 바늘이 빠지는 일을 줄여 줘요.', '방파제 높이에 맞는 손잡이 길이를 고르는 걸 추천해요.'],
+    ['가위·집게(플라이어)', '줄을 자르고 바늘을 빼는 도구예요.', '바늘을 빼다가 다치는 걸 줄여 줘요.', '바닷물에 잘 녹슬지 않는 소재를 고르는 걸 추천해요.'],
+    ['물통(두레박)', '줄이 달린 통으로 바닷물을 길어 올려요.', '손과 바닥을 씻고, 미끼나 잡은 물고기를 잠깐 담아 둘 수 있어요.', '방파제 높이만큼 줄이 긴 걸 고르는 게 좋아요.'],
+    ['쿨러', '얼음과 함께 잡은 물고기를 차갑게 보관하는 상자예요.', '더운 날엔 물고기가 금방 상해서 신선하게 가져가려면 필요해요.', '들고 다닐 수 있는 크기를 고르는 걸 추천해요.'],
+    ['쓰레기 봉투', '쓰고 남은 줄·바늘·포장을 담아 오는 봉투예요.', '버려진 줄과 바늘은 사람과 바다 생물에게 위험해서, 자리를 정리해서 오는 걸 추천해요.', '작은 봉투 몇 장을 가방에 넣어 두는 게 좋아요.'],
+    ['방한·방수 옷', '바람과 물보라를 막아 주는 겉옷이에요.', '바닷가는 바람이 세서 체감 온도가 많이 낮아요.', '얇은 옷을 겹쳐 입고 겉옷을 하나 더 챙기는 걸 추천해요.'],
+    ['편광 선글라스', '수면의 반사를 줄여 주는 안경이에요.', '찌와 물속이 더 잘 보이고 눈도 보호돼요.', '낚시점에서 편광 렌즈가 맞는지 확인하는 걸 추천해요.']
+  ] },
+  { name: '밤낚시라면', lead: '해가 진 뒤에 낚시할 때만 필요해요.', items: [
+    ['헤드랜턴', '머리에 쓰는 손전등이에요.', '두 손이 자유로워서 매듭을 묶거나 걸을 때 편해요.', '물보라에도 견디는 방수 제품을 고르는 걸 추천해요.'],
+    ['전자찌·케미라이트', '찌에 불이 들어오게 하는 작은 전구예요.', '어두워도 찌의 움직임을 볼 수 있어요.', '쓰는 찌에 맞는 크기를 낚시점에서 확인하는 걸 추천해요.'],
+    ['집어등', '불빛으로 작은 물고기와 오징어 같은 것을 모으는 등이에요.', '밤에 입질이 늘 수 있어요.', '쓸 수 있는지는 지역마다 다를 수 있어서, 가기 전에 지역 규정을 확인하는 걸 추천해요.']
+  ] }
+];
+function viewGear() {
+  return `<h2>챙겨 갈 용품</h2><p class="lead">여기는 들고 가는 것들이에요. 줄에 다는 부품(바늘·봉돌·찌 등)은 ‘낚시 종류’ 안의 채비에서 볼 수 있어요.</p>` + SUPPLY.map(g => `<h3 class="sech">${esc(g.name)}</h3><p class="for" style="margin:0 2px 8px">${esc(g.lead)}</p>` + g.items.map(([n, what, why, tip, go]) => `<details class="card gitem"><summary><h3>${esc(n)}</h3><span class="for">${esc(what)}</span></summary><p><b>왜 필요해요?</b> ${esc(why)}</p><p><b>고르는 요령</b> ${esc(tip)}</p>${go ? `<button type="button" class="chip go" data-go="${go}">${go === 'fish' ? '어종별 장비 보기' : '줄 감는 법 보기'} ›</button>` : ''}</details>`).join('')).join('') + `<p class="src" style="margin:12px 2px 0">국내 낚시 전문몰·제조사의 분류와 입문 안내 글을 참고해 정리했어요. 제품 이름과 가격은 넣지 않았어요.</p>`;
+}
+/* ---------- 용품 끝 */
+const V = { terms: viewTerms, knots: vKnots, gear: viewGear, methods: viewMethods, fish: viewFish };
 function show(v) {
   if (v && v.startsWith('term-')) { const tid = v.slice(5); v = 'terms'; setTimeout(() => openTerm(tid), 50); }
   if (['hook','line','spool'].includes(v)) { knotCur = v; knotSel = null; v = 'knots'; }
-  if (RV[v]) { rigCur = RV[v]; rigVar[rigCur] = v; v = 'rigs'; } else if (RG[v]) { rigCur = v; v = 'rigs'; }
-  if (!V[v]) v = 'knots';
+  if (RV[v]) { mSel = RV[v]; rigVar[mSel] = v; v = 'methods'; } else if (RG[v] || v === 'rigs') { mSel = RG[v] ? v : (mSel || 'jji'); v = 'methods'; }
+  else if (M[v]) { mSel = v; v = 'methods'; }
+  if (!V[v]) v = 'methods';
+  if (v === 'methods' && !M[mSel]) mSel = null;
   $('#view').innerHTML = V[v]();
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   document.querySelectorAll('.steps').forEach(el => el.addEventListener('scroll', () => {
