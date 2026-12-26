@@ -114,7 +114,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .sum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0B3D91;color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:6px}
 .sum b{display:block;font-size:17px}
 .sum>div:first-child{min-width:0;flex:1}
-.sum>div:first-child span{display:block;font-size:14px;opacity:.92;white-space:nowrap}
+.sum>div:first-child span{display:block;font-size:14px;opacity:.92;white-space:nowrap;overflow-wrap:anywhere}
 .sum b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sumR{text-align:right;flex:none}
 .sumR em{display:block;font:800 24px/1 'Noto Sans KR',sans-serif;font-style:normal}
@@ -985,9 +985,12 @@ function warnRow(r){
  return w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>'}
 // 파란 요약 카드 둘째 줄이 한 줄에 들어가게 글자 크기를 줄임 (최소 11px, 화면 그릴 때와 폭이 바뀔 때만 한 번 재서 부담이 거의 없음)
 function fitSum(){const el=document.querySelector('#v-home .sum>div:first-child span');if(!el)return;
+ if(!el.clientWidth){requestAnimationFrame(()=>fitSum());return}
  let f=14;el.style.fontSize='';el.style.whiteSpace='';while(el.scrollWidth>el.clientWidth+1&&f>11){f-=.5;el.style.fontSize=f+'px'}
  if(el.scrollWidth>el.clientWidth+1)el.style.whiteSpace='normal'}
 addEventListener('resize',()=>fitSum());if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitSum());
+// 글꼴이 늦게 로드되거나 폭이 바뀌어도 다시 맞춤 (겹침 방지)
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>fitSum());new MutationObserver(()=>{const s=document.querySelector('#v-home .sum');if(s&&!s._ro){s._ro=1;ro.observe(s)}}).observe(document.getElementById('v-home'),{childList:true})}
 function coldBox(r){
  const c=r.live&&r.live.cold;
  if(!c||c.diff==null||c.diff<5||r.water==null)return'';
