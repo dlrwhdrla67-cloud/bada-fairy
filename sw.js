@@ -1,7 +1,7 @@
 // 바다요정 서비스 워커: 전파가 약한 곳에서도 앱이 열리게, 앱 화면·지역 목록·글꼴을 폰에 저장해 둔다.
 // (물때·날씨 자료는 앱이 따로 localStorage에 저장하고, 영상은 크기가 커서 여기서 저장하지 않는다)
 const V = 'bf-v3';
-const SHELL = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'emblem.webp', 'catch.css?v=1', 'supabase-config.js?v=1', 'catch.js?v=1', 'data/places.json', 'data/fishing-zones.json'];
+const SHELL = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'emblem.webp', 'warn.js?v=1', 'catch.css?v=1', 'supabase-config.js?v=1', 'catch.js?v=1', 'data/places.json', 'data/fishing-zones.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
