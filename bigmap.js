@@ -120,14 +120,14 @@ const near = async s => { // 고른 자리에서 가장 가까운 해안 구간
 function pickHtml(s) {
   const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.seg && s.seg.z), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
   const title = s.kind === 'place' || s.kind === 'kakao' ? s.name : '';
-  if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
+  if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}${z.date && z.date < '2024' ? '오래된 자료라 바뀌었을 수 있어요. ' : ''}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
   const cl = g && w && !w.none ? X.wndClass(g, w) : null, bad = w && !w.none ? rough(w) : '';
   const wt = !w || w.none ? '이 시각 예보가 없어요' : `${cl == null || w.ms < 3 ? '' : ['등 뒤에서 ', '옆에서 ', '정면에서 '][cl]}${X.dir8(w.deg)}풍 ${w.ms}m/s`;
   const dt = !g ? '' : g.d == null ? '자료가 없는 곳이에요' : g.d === 0 ? '500m 앞까지 5m보다 얕아요' : `약 ${g.d * 10}m 앞부터 5m보다 깊어요`;
   const say = !g ? '바닷가를 눌러 보세요' : bad ? bad.replace('편한 자리를 고르지 않았어요', '다른 날을 추천해요') : cl == null ? '고른 바닷가예요' : cl === 2 ? '바람을 정면으로 맞는 자리예요' : cl === 1 ? '옆바람이 부는 자리예요' : !(g.d > 0 && g.d <= 10) ? '바람은 편하지만 앞이 얕은 자리예요' : '서기 편한 자리예요';
   const nt = s.base && X.R[s.base.p.id] && X.R[s.base.p.id].live && X.nextTide(X.R[s.base.p.id]);
   return `${x}<p class="b1">${title ? e(title) : say}</p>${title && g ? `<p class="b2">${say}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}</dl>
-   ${g ? '<p class="b3">수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>' : ''}${s.base ? '<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button></div>' : ''}`;
+   ${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? '<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button></div>' : ''}`;
 }
 function card() {
   const el = $('#bcd'); if (!el || !X) return;
@@ -143,7 +143,7 @@ function card() {
   el.innerHTML = X.MAP.err ? line('지도를 불러오지 못했어요') : S.busy ? line('불러오는 중…')
     : S.ez ? lv > SHORE_LV ? line('지도를 더 확대하면 편한 자리가 보여요')
       : !w || w.none ? line('이 시각 바람 예보가 없어서 고르지 못했어요') : rough(w) ? line(rough(w))
-      : `<p class="b1">${S.seen ? '<i class="bk"></i>초록 선이 서기 편한 바닷가예요' : '이 화면엔 편한 바닷가가 없어요'}<button type="button" class="bq" data-bq aria-expanded="${S.why}" aria-label="고른 기준 보기">?</button></p>${S.why ? '<p class="b2">바람을 등지고, 등록된 금지구역 밖이고, 100m 안에 수심 5m가 있는 곳이에요. 고기가 잘 잡힌다는 뜻은 아니에요. 절벽이나 막힌 길은 가려내지 못해요.</p>' : ''}`
+      : `<p class="b1">${S.seen ? '<i class="bk"></i>초록 선이 서기 편한 바닷가예요' : '이 화면엔 편한 바닷가가 없어요'}<button type="button" class="bq" data-bq aria-expanded="${S.why}" aria-label="고른 기준 보기">?</button></p>${S.why ? '<p class="b2">바람을 등지고, 등록된 금지구역 밖이고, 100m 안에 수심 5m가 있는 곳이에요. 고기가 잘 잡힌다는 뜻은 아니에요. 절벽이나 막힌 길은 가려내지 못하고, 금지구역 자료를 아직 모으지 못한 지역도 있어요.</p>' : ''}`
     : S.wnd ? lv > SHORE_LV ? line('지도를 더 확대하면 바람 색이 보여요') : `<p class="b1 lg">${['등 뒤', '옆', '정면 바람'].map((t, i) => `<i class="bk" style="background:${WCOL[i]}"></i>${t}`).join(' ')}</p>`
     : line('바닷가를 누르면 바람과 수심이 나와요');
 }

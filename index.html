@@ -1260,7 +1260,7 @@ function mapInit(){
  const rimg=new K.MarkerImage(REEF_SVG,new K.Size(18,18),{offset:new K.Point(9,9)});
  MAP.rcl.addMarkers(MAP.reefs.map(([la,lo,d])=>{const m=new K.Marker({position:new K.LatLng(la,lo),image:rimg,title:'인공어초'+(d!=null?` 수심 ${d}m`:'')});K.event.addListener(m,'click',()=>mapSelect({kind:'reef',lat:la,lon:lo,depth:d}));return m}));
  if(MAP.showR)MAP.rcl.setMap(MAP.map);
- if(BIG)BIGMAP.init({MAP,R,esc,gjc:u=>fetch(u).then(x=>x.ok?x.json():Promise.reject(x.status)),kmD,dir8,loadPlace,nearestPlace,nextTide,warnFor,wndTile,wndClass,drawZones,clear(){MAP.sel=null;if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}}});
+ if(BIG)BIGMAP.init({MAP,R,esc,gjc:u=>fetch(u).then(x=>x.ok?x.json():Promise.reject(x.status)),kmD,dir8,loadPlace,nearestPlace,nextTide,warnFor,wndTile,wndClass,drawZones,covered:p=>MAP.cov.includes(`${p.sido} ${short(p.sgg)}`),clear(){MAP.sel=null;if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}}});
  else{K.event.addListener(MAP.map,'idle',depDraw);
  K.event.addListener(MAP.map,'idle',wndDraw)}
  K.event.addListener(MAP.map,'click',e=>{const ll=e.latLng;mapSelect({kind:'pt',lat:ll.getLat(),lon:ll.getLng()})});
