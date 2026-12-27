@@ -73,7 +73,7 @@ async function load() {
     C.seen = true; C.any ||= rows.length > 0;
     C.rows = rows.map(r => ({ ...r, n: +r.n, ...spot(r.key) })).filter(r => r.lat);
     chips(); draw();
-    say(C.rows.length ? '동그라미는 약 1km 구역이에요. 금색은 오늘 새 글, 점선은 수역 이름만 공개한 글이에요.' : LOGIN ? '아직 올라온 조과가 없어요. 첫 글을 남겨 보세요.' : '아직 올라온 조과가 없어요. 글쓰기가 열리면 약 1km 동그라미로 여기에 모여요.');
+    say(C.rows.length ? '조과 동그라미는 약 1km 구역이에요. 금색은 오늘 새 글, 점선은 수역 이름만 공개한 글이에요.' : '');
   } catch { say('조과 글을 지금 불러오지 못했어요. 잠시 뒤에 다시 열어 보세요.'); }
 }
 function chips() {

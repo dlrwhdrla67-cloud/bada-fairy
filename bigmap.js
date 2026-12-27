@@ -1,7 +1,6 @@
 // 크게 보는 지도: 카카오 지도를 화면 가득 깔고 수심 색·편한 자리·바람·금지구역을 오른쪽 아이콘으로 켜고 끔
-// 아직 확인 중이라 주소에 ?map=big 이 있을 때만 켜짐. 지도 띄우기·검색·내 위치·조과는 index.html의 것을 그대로 씀
+// 지도 띄우기·검색·내 위치·조과는 index.html의 것을 그대로 씀
 window.BIGMAP = (() => {
-const on = new URLSearchParams(location.search).get('map') === 'big';
 const S = { ez: true, wnd: false, dep: true, ban: true, sat: false, dt: 0, why: false, busy: true, seen: 0 };
 const GREEN = '#0e9f6e', WCOL = ['#1fae7c', '#e8b417', '#e5533d'];
 const DCOL = ['#c1dcf4', '#a4caef', '#87b4e4', '#6999d5', '#5582c0', '#486ca2']; // scripts/build-depth-color.py의 색을 옅은 바다색 위에 얹은 값
@@ -22,7 +21,7 @@ const html = () => `<div class="bm"><div class="bmap">
  <div class="blay" role="group" aria-label="지도에 겹쳐 보기">${BTN.map(b => `<button type="button" data-bl="${b[0]}" aria-pressed="${S[b[0]]}"><i>${ic(b[2])}</i><span>${b[1]}</span></button>`).join('')}</div>
  <div class="blow"><div class="blf"><button type="button" class="cwrite" id="cwrite" hidden>✎ 조과 올리기</button><div class="bkey" id="bkey" role="img" aria-label="수심 색: 옅을수록 얕고 짙을수록 깊어요. 5, 10, 20, 30, 50m에서 색이 바뀌어요">${DCOL.map((c, i) => `<i style="background:${c}">${['', 5, 10, 20, 30, 50][i]}</i>`).join('')}<b>m</b></div></div><div class="bzz"><button type="button" id="mebtn" aria-pressed="false" aria-label="내 위치로 이동">${ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>')}</button><button type="button" data-bz="1" aria-label="작게">${ic('<path d="M5 12h14"/>')}</button><button type="button" data-bz="-1" aria-label="크게">${ic('<path d="M5 12h14M12 5v14"/>')}</button></div></div>
  <div class="metoast" id="metoast" hidden></div></div>
- <section class="bcard"><div id="bcd" aria-live="polite"></div><div class="btime"><b id="bwhen"></b><span id="bwind"></span></div><input id="bt" type="range" min="0" max="24" step="1" value="0" aria-label="시각 바꾸기"><div class="btk" aria-hidden="true"><span>지금</span><span>12시간 뒤</span><span>24시간 뒤</span></div><p class="bsrc" id="bsrc"></p></section></div>`;
+ <section class="bcard"><div id="bcd" aria-live="polite"></div><div class="btime"><b id="bwhen"></b><span id="bwind"></span></div><input id="bt" type="range" min="0" max="24" step="1" value="0" aria-label="시각 바꾸기"><div class="btk" aria-hidden="true"><span>지금</span><span>12시간 뒤</span><span>24시간 뒤</span></div><p class="b3" id="chint" hidden></p><p class="bsrc" id="bsrc"></p></section></div>`;
 
 // ---- 바람: 지도 가운데에서 가장 가까운 지역의 예보 ----
 const at = dt => { const d = new Date(Date.now() + dt * 36e5); return { d, ymd: `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, h: d.getHours() }; };
@@ -118,7 +117,7 @@ const near = async s => { // 고른 자리에서 가장 가까운 해안 구간
   return best && bd <= Math.max(60, 2 ** (map.getLevel() - 3) * 32) ? best : null;
 };
 function pickHtml(s) {
-  const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.seg && s.seg.z), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
+  const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.kind === 'pt' && s.seg && s.seg.z), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
   const title = s.kind === 'place' || s.kind === 'kakao' ? s.name : '';
   if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}${z.date && z.date < '2024' ? '오래된 자료라 바뀌었을 수 있어요. ' : ''}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
   const cl = g && w && !w.none ? X.wndClass(g, w) : null, bad = w && !w.none ? rough(w) : '';
@@ -126,8 +125,9 @@ function pickHtml(s) {
   const dt = !g ? '' : g.d == null ? '자료가 없는 곳이에요' : g.d === 0 ? '500m 앞까지 5m보다 얕아요' : `약 ${g.d * 10}m 앞부터 5m보다 깊어요`;
   const say = !g ? '바닷가를 눌러 보세요' : bad ? bad.replace('편한 자리를 고르지 않았어요', '다른 날을 추천해요') : cl == null ? '고른 바닷가예요' : cl === 2 ? '바람을 정면으로 맞는 자리예요' : cl === 1 ? '옆바람이 부는 자리예요' : !(g.d > 0 && g.d <= 10) ? '바람은 편하지만 앞이 얕은 자리예요' : '서기 편한 자리예요';
   const nt = s.base && X.R[s.base.p.id] && X.R[s.base.p.id].live && X.nextTide(X.R[s.base.p.id]);
-  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && g ? `<p class="b2">${say}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}</dl>
-   ${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? '<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button></div>' : ''}`;
+  const nz = X.zoneNear(s, 1)[0]; // 이 자리는 아니지만 1km 안에 있는 금지구역
+  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && g ? `<p class="b2">${say}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}${nz ? `<dt>금지구역</dt><dd>${nz.d < .1 ? '바로 옆' : `${nz.d.toFixed(1)}km 옆`} ${e(nz.z.n)}</dd>` : ''}</dl>
+   ${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? `<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button>${s.url ? `<a href="${e(s.url)}" target="_blank" rel="noopener">카카오맵</a>` : ''}</div>` : ''}`;
 }
 function card() {
   const el = $('#bcd'); if (!el || !X) return;
@@ -164,7 +164,7 @@ function keep() { const s = X.MAP.sel, e = $('#kmap'); if (!s || s.quiet) return
 async function picked(s) { if (!X) return; card(); if (s.kind !== 'zone') { s.seg = await near(s); if (X.MAP.sel === s) card(); } }
 
 document.addEventListener('click', e => {
-  if (!on || !X) return; let b;
+  if (!X) return; let b;
   if (b = e.target.closest('[data-bl]')) {
     const k = b.dataset.bl; S[k] = !S[k];
     if (S[k] && k === 'ez') S.wnd = false; if (S[k] && k === 'wnd') S.ez = false; // 해안선 색은 한 번에 하나만
@@ -176,6 +176,6 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-bq]')) { S.why = !S.why; card(); $('[data-bq]').focus(); }
   else if (e.target.closest('[data-bx]')) { X.clear(); card(); }
 });
-document.addEventListener('input', e => { if (on && X && e.target.id === 'bt') { S.dt = +e.target.value; $('#bwhen').textContent = whenTxt(); e.target.style.setProperty('--p', S.dt / 24 * 100 + '%'); soon(60); } });
-return { on, html, init, picked, card, ban() { if (!S.ban) $('[data-bl=ban]').click(); }, tick() { if (X && !S.dt) soon(0); } };
+document.addEventListener('input', e => { if (X && e.target.id === 'bt') { S.dt = +e.target.value; $('#bwhen').textContent = whenTxt(); e.target.style.setProperty('--p', S.dt / 24 * 100 + '%'); soon(60); } });
+return { html, init, picked, card, ban() { if (!S.ban) $('[data-bl=ban]').click(); }, tick() { if (X && !S.dt) soon(0); } };
 })();
