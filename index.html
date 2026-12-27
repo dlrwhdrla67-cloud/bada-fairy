@@ -637,7 +637,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
-<script src="bigmap.js?v=1"></script>
+<script src="bigmap.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1272,17 +1272,28 @@ function mapInit(){
  if(window.CATCH)CATCH.ready();
 }
 function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){if(GEO==='1')meStart();MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
-// 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
+// 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원. 밤에만 막는 갯벌(when:'night')은 주황 점선
 function drawZones(){
  const K=MAP.k;if(!K)return;MAP.zl.forEach(o=>o.setMap(null));MAP.zl=[];
  if(!MAP.showZ)return;
  for(const z of MAP.zones){
-  const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:.22};
+  const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:.22,...(z.when==='night'?{strokeColor:'#c9730a',strokeStyle:'shortdash',fillColor:'#f0a030',fillOpacity:.14}:{})};
   const sh=z.poly?new K.Polygon({...o,path:z.poly.map(ring=>ring.map(([a,b])=>new K.LatLng(a,b)))}):new K.Circle({...o,center:new K.LatLng(z.lat,z.lon),radius:z.r||150});
   sh.setMap(MAP.map);K.event.addListener(sh,'click',()=>mapSelect({kind:'zone',z}));MAP.zl.push(sh);
  }
 }
-const zoneNear=(pt,km)=>MAP.zones.map(z=>({z,d:kmD(pt,z)})).filter(x=>x.d<=km).sort((a,b)=>a.d-b.d);
+// 구역까지 거리(km). 영역이면 안쪽은 0, 밖은 가장 가까운 테두리까지
+function zoneKm(pt,z){
+ if(!z.poly)return kmD(pt,z);
+ const c=Math.cos(pt.lat*Math.PI/180);let ins=false,m=1e9;
+ for(const g of z.poly)for(let i=0,j=g.length-1;i<g.length;j=i++){
+  const ay=(g[j][0]-pt.lat)*111.2,ax=(g[j][1]-pt.lon)*111.2*c,by=(g[i][0]-pt.lat)*111.2,bx=(g[i][1]-pt.lon)*111.2*c,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;
+  m=Math.min(m,Math.hypot(ax+t*dx,ay+t*dy));if((ay>0)!==(by>0)&&0<ax-ay*dx/dy)ins=!ins;
+ }
+ return ins?0:m;
+}
+const zoneTag=z=>z.when==='night'?'밤에만 통제':z.kind==='출입통제'?'출입 통제':'낚시 '+(z.kind||'금지');
+const zoneNear=(pt,km)=>MAP.zones.map(z=>({z,d:zoneKm(pt,z)})).filter(x=>x.d<=km).sort((a,b)=>a.d-b.d);
 // 지도에서 자리를 고르면 결과 카드가 화면 안으로 올라오게 (지도 아래쪽이 조금 보이도록)
 function scrollToInfo(){const sc=$('#scr'),m=$('#minfo');if(!sc||!m||$('#v-map').hidden)return;
  const sb=sc.getBoundingClientRect(),top=m.getBoundingClientRect().top;
@@ -1320,7 +1331,7 @@ function mapInfo(){
  $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(WND.on?' · 해안선: © OpenStreetMap 기여자(Overture Maps) · 지형 높이: AWS Terrain Tiles(SRTM 등) · 바람: 기상청 단기예보':'')+(DEP.on?' · 수심선·수심: 해양수산부 1/25,000 연안정보도(2011, 참고용)':'')+(MAP.showR?' · 인공어초: 해양수산부 어초정보(공공데이터포털)':'')+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
  const s=MAP.sel;
  if(!s){el.innerHTML=`<div class="card"><p class="sm" style="margin:0">지도의 점을 누르거나 위에서 항·방파제 이름을 찾아 보세요. 그곳의 물때와 날씨를 바로 보여 드려요.</p></div>${zoneNote(null)}`;return}
- if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${z.kind==='출입통제'?'출입 통제':'낚시 '+esc(z.kind||'금지')}</span></div>${z.poly?'':'<div class="sm" style="margin-top:4px"><b>대략적인 위치예요.</b> 현장 안내판을 직접 확인하는 걸 추천해요.</div>'}
+ if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${esc(zoneTag(z))}</span></div>${z.poly?'':'<div class="sm" style="margin-top:4px"><b>대략적인 위치예요.</b> 현장 안내판을 직접 확인하는 걸 추천해요.</div>'}
   <div class="sm mute">${esc(z.sido||'')} ${esc(z.sgg||'')}</div>${z.desc?`<p class="sm" style="margin:6px 0">${esc(z.desc)}</p>`:''}
   ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.src||'자료')}</a>`:esc(z.src||'')}${z.date?` · 자료 날짜 ${esc(z.date)}`:''}</div>
   <p class="sm" style="margin:8px 0 0">${z.poly?'경계는 출처 자료의 좌표로 그렸어요.':'원은 가까운 항·방파제·바닷가를 기준으로 그렸어요.'}${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
@@ -1349,7 +1360,7 @@ function zoneNote(s){
  const ask='현장 안내판과 시·군 고시를 직접 확인하고 들어가는 걸 추천해요.';
  if(!s)return MAP.zones.length?`<p class="note">빨간 원은 지금까지 모은 낚시 금지·제한 구역이에요. 아직 모으지 못한 지역이 많아요.</p>`:'';
  const seen=new Set(),n=zoneNear(s,3).filter(({z})=>!seen.has(z.n)&&seen.add(z.n)),b=s.base&&s.base.p,cov=b&&MAP.cov.includes(`${b.sido} ${short(b.sgg)}`);
- const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d.toFixed(1)}km</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
+ const list=n.slice(0,5).map(({z,d})=>`<div class="nz"><span class="tag no">${esc(z.when==='night'?'밤에만':z.kind||'금지')}</span><div><b>${esc(z.n)}</b><div class="sm mute">${d<.05?'바로 이 자리':d.toFixed(1)+'km'}</div></div><button type="button" class="btn ghost" data-zi="${MAP.zones.indexOf(z)}">보기</button></div>`).join('');
  const msg=n.length?`<p class="sm" style="margin:6px 0 0">이 밖에도 구역이 더 있을 수 있어요. ${ask}</p>`:cov?`<p class="sm" style="margin:6px 0 0">모은 자료에는 근처 구역이 없어요. 자료가 바뀌었을 수 있으니 ${ask}</p>`:`<p class="sm" style="margin:6px 0 0">이 지역은 아직 금지구역 자료를 모으지 못했어요. ${ask}</p>`;
  const fb=`<button type="button" class="btn ghost" data-fb="${esc(s.name||(s.p&&s.p.n)||(s.base&&s.base.p&&s.base.p.n)||'')}" style="margin-top:10px;width:100%">이 위치가 달라요 · 알려 주세요</button>`;
  return`<div class="card"><b>근처 낚시 금지·제한 구역</b>${list}${msg}${fb}</div>`;
