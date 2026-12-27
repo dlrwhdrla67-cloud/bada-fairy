@@ -466,7 +466,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <link rel="stylesheet" href="catch.css?v=1">
 <link rel="stylesheet" href="home.css?v=3">
 <link rel="stylesheet" href="more.css?v=2">
-<link rel="stylesheet" href="bigmap.css?v=4">
+<link rel="stylesheet" href="bigmap.css?v=5">
 <link rel="stylesheet" href="views.css?v=1">
 </head>
 <body>
@@ -622,7 +622,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
 <script src="looks.js?v=1"></script>
-<script src="bigmap.js?v=4"></script>
+<script src="bigmap.js?v=5"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -798,7 +798,7 @@ const missing=(o,old)=>{const out=[];
  if(!o.ok.tide)out.push('물때');if(!o.ok.wx)out.push('기상청 예보');
  if(o.wxB&&!old){const b=o.wxB,bt=new Date(+b.slice(0,4),+b.slice(4,6)-1,+b.slice(6,8),+b.slice(8,10));if(Date.now()-bt>7*36e5)out.push(`기상청 예보(${agoTxt(Date.now()-bt)} 발표분)`)}
  return out};
-const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측·수치예측모델 수온·등대), 기상청(단기예보), 한국천문연구원(출몰시각·음양력), 해양수산부(어항) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
+const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측·수치예측모델 수온·등대·해안선), 기상청(단기예보), 한국천문연구원(출몰시각·음양력), 해양수산부(어항) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
