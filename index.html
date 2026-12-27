@@ -521,7 +521,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         <iframe id="gframe" src="guide.html" title="초보자 가이드" loading="lazy"></iframe>
       </section>
       <section class="view" id="v-more" hidden>
-        <h2>더보기</h2>
+        <div class="mhd"><h2>더보기</h2><button type="button" class="nsw" role="switch" aria-checked="false" data-night><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6Z"/></svg>밤 화면<i></i></button></div>
         <div class="mg" id="mgrid"></div>
         <div class="mrows">
           <button type="button" data-go="look"><b>보는 방법</b><span id="mlkv">지금은 시간축</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -536,7 +536,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
       </section>
       <section class="view" id="v-settings" hidden>
         <div class="mrows">
-          <button type="button" id="mnight"><b>항상 밤 화면</b><span>끄면 저녁 6시부터 오전 6시까지만 어두워져요</span><em id="mnv">끔</em></button>
+          <button type="button" role="switch" aria-checked="false" data-night><b>밤 화면</b><span>어두운 바탕으로 바꿔요. 켜 두면 끌 때까지 그대로예요</span><em id="mnv">끔</em></button>
           <button type="button" id="mfs"><b>글자 크기</b><span>글자와 숫자를 크게 키워요 (지도 화면은 그대로)</span><em id="mfv">보통</em></button>
           <button type="button" id="mgeo"><b>내 위치 사용</b><span>지도를 열 때 내 주변을 보여줘요 (폰 안에서만 써요)</span><em id="mgeov">끔</em></button>
           <button type="button" id="mplace"><b>기본 지역</b><span>앱을 켜면 먼저 보이는 바다예요</span><em id="mplv">고르기</em></button>
@@ -1804,12 +1804,12 @@ $('#tsheet').addEventListener('click',e=>{if(e.target.id==='tsheet')$('#tsheet')
 function openGuide(h){go('guide');const f=$('#gframe');let ok=false;try{ok=/guide\.html$/.test(f.contentWindow.location.pathname)}catch(_){}
  if(ok)f.contentWindow.location.replace('guide.html#'+h);else f.src='guide.html#'+h}
 $('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;openGuide('term-'+curTerm)});
-// 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 저녁 6시~오전 6시 밤바다. 설정에서 항상 밤 화면으로 둘 수 있음
+// 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 오전 6시까지 이어짐. 밤바다(eve)는 더보기나 설정에서 직접 켤 때만
 let NIGHT=false;try{NIGHT=localStorage.getItem('bf_night')==='1'}catch{}
-const dayPart=()=>{const h=now.getHours();return NIGHT||h>=18||h<6?'eve':h<12?'am':'pm'};
+const dayPart=()=>{const h=now.getHours();return NIGHT?'eve':h>=6&&h<12?'am':'pm'};
 function applyTheme(){const p=dayPart(),ph=$('#phone');for(const k of['am','pm','eve'])ph.classList.toggle(k,k===p);ph.classList.toggle('night',p==='eve');
- document.querySelector('meta[name=theme-color]').content=p==='eve'?'#081428':S.t==='home'?'#f1f5fb':'#ffffff';$('#mnv').textContent=NIGHT?'켬':'끔';gTheme()}
-$('#mnight').addEventListener('click',()=>{NIGHT=!NIGHT;try{localStorage.setItem('bf_night',NIGHT?'1':'')}catch{}applyTheme()});
+ document.querySelector('meta[name=theme-color]').content=p==='eve'?'#081428':S.t==='home'?'#f1f5fb':'#ffffff';$('#mnv').textContent=NIGHT?'켬':'끔';document.querySelectorAll('[data-night]').forEach(b=>b.setAttribute('aria-checked',NIGHT));gTheme()}
+document.querySelectorAll('[data-night]').forEach(b=>b.addEventListener('click',()=>{NIGHT=!NIGHT;try{localStorage.setItem('bf_night',NIGHT?'1':'')}catch{}applyTheme()}));
 const LOOKP={ // 고르기 화면의 작은 그림
  axis:'<rect width="150" height="104" fill="#e4eeff"/><path d="M26 12v80" stroke="#0b3d91" stroke-opacity=".35" stroke-width="2"/><rect x="36" y="12" width="66" height="17" rx="5" fill="#fff"/><rect x="36" y="72" width="66" height="17" rx="5" fill="#fff"/><path d="M20 50h96" stroke="#e5b93c" stroke-width="3"/><rect x="104" y="42" width="34" height="16" rx="8" fill="#e5b93c"/><path d="M44 20.5h30M44 80.5h30" stroke="#0b3d91" stroke-width="4" stroke-linecap="round"/>',
  list:'<rect width="150" height="104" fill="#e4eeff"/><rect x="14" y="40" width="122" height="24" rx="7" fill="#fff" stroke="#e5b93c" stroke-width="3"/><path d="M24 17h24M24 30h24M24 52h24M24 76h24M24 90h24" stroke="#0b3d91" stroke-width="5" stroke-linecap="round"/><path d="M62 17h40M62 30h32M62 52h40M62 76h40M62 90h32" stroke="#0b3d91" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/>',

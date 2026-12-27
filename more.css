@@ -5,7 +5,14 @@
 :is(#v-more,#v-look,#v-settings,#subbar){font-family:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
 :is(#v-more,#v-look,#v-settings,#subbar) button{font-family:inherit;color:inherit}
 .phone.inmore .scr{padding:0 10px 24px}
-#v-more h2{margin:0;padding:calc(20px + env(safe-area-inset-top)) 10px 14px;font-size:26px;line-height:1.3;letter-spacing:-.03em}
+#v-more h2{margin:0;padding:0 10px;font-size:26px;line-height:1.3;letter-spacing:-.03em}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 4px 10px 0}
+.nsw{display:flex;align-items:center;gap:7px;min-height:48px;padding:0 8px;border:0;background:none;font-size:16px;font-weight:600;white-space:nowrap}
+.nsw svg{width:20px;height:20px;fill:currentColor}
+.nsw i{flex:none;width:46px;height:28px;border-radius:14px;padding:3px;background:#6f7f99;transition:background .15s}
+.nsw i::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .15s}
+.nsw[aria-checked=true] i{background:#3f74dc}.nsw[aria-checked=true] i::before{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.nsw i,.nsw i::before{transition:none}}
 /* 위쪽 줄: 뒤로 가기와 지금 화면 이름 */
 .phone.insub .scr{padding-top:0}
 .phone.insub #subbar:not([hidden]){position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:4px;margin:0 -14px 8px;padding:calc(4px + env(safe-area-inset-top)) 14px 4px 4px;background:var(--bg)}
@@ -17,7 +24,7 @@
 .mg button{display:grid;justify-items:center;gap:8px;padding:6px 0;border:0;background:none;min-width:0}
 .mg button>span:last-child{font-size:min(15.5px,4.5vw);font-weight:600;letter-spacing:-.03em;white-space:nowrap}
 /* 아이콘 바탕 */
-.mi{--ig:#ffd36b;--ir:#ffd36b;display:grid;place-items:center;width:60px;height:60px;border-radius:20px;background:light-dark(#0b3d91,#1d438f);color:#eaf1ff;transition:transform .12s}
+.mi{--ig:#ffd36b;--ir:#ffd36b;display:grid;place-items:center;width:min(60px,15.5vw);aspect-ratio:1;border-radius:20px;background:light-dark(#0b3d91,#1d438f);color:#eaf1ff;transition:transform .12s}
 .mi svg{width:36px;height:36px;display:block}
 .mg button:active .mi{transform:scale(.94)}
 /* 아이콘 아래 줄 목록 */

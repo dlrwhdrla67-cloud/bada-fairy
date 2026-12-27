@@ -1,4 +1,4 @@
-/* 첫 화면. 색은 시각에 따라 .phone 의 am(오전 6시~) · pm(낮 12시~) · eve(저녁 6시~)로 바뀜 */
+/* 첫 화면. 색은 .phone 의 am(오전 6~12시) · pm(그 밖의 시각) · eve(밤 화면을 켰을 때)로 바뀜 */
 .phone.home .scr{padding:0}
 .phone.home .abar{display:none}
 .phone.home{--bg:light-dark(#f1f5fb,#071127)}
