@@ -622,7 +622,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
 <script src="looks.js?v=1"></script>
-<script src="bigmap.js?v=3"></script>
+<script src="bigmap.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1153,14 +1153,14 @@ function mapInit(){
  if(window.CATCH)CATCH.ready();
 }
 function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){if(GEO==='1')meStart();MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
-// 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원
+// 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원. 전자해도의 바다 위 구역(sea)은 점선 테두리만
 function drawZones(){
  const K=MAP.k;if(!K)return;MAP.zl.forEach(o=>o.setMap(null));MAP.zl=[];
  if(!MAP.showZ)return;
  for(const z of MAP.zones){
-  const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:.22};
+  const o={strokeWeight:2,strokeColor:'#d64541',strokeOpacity:.9,fillColor:'#e0413a',fillOpacity:z.sea?.01:.22,strokeStyle:z.sea?'shortdash':'solid'};
   const sh=z.poly?new K.Polygon({...o,path:z.poly.map(ring=>ring.map(([a,b])=>new K.LatLng(a,b)))}):new K.Circle({...o,center:new K.LatLng(z.lat,z.lon),radius:z.r||150});
-  sh.setMap(MAP.map);K.event.addListener(sh,'click',()=>mapSelect({kind:'zone',z}));MAP.zl.push(sh);
+  sh.setMap(MAP.map);K.event.addListener(sh,'click',e=>mapSelect(z.sea&&e&&e.latLng?{kind:'pt',lat:e.latLng.getLat(),lon:e.latLng.getLng()}:{kind:'zone',z}));MAP.zl.push(sh);
  }
 }
 // 구역까지 거리(km). 영역이면 안쪽은 0, 밖은 가장 가까운 테두리까지
