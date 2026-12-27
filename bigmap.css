@@ -21,9 +21,10 @@
 /* 오른쪽 아이콘 */
 .blay{position:absolute;z-index:5;right:8px;top:calc(12px + env(safe-area-inset-top));display:grid;gap:7px}
 .blay button{display:grid;justify-items:center;gap:3px;min-width:60px;padding:0;border:0;background:none;color:#0d2147}
-.blay i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ff);color:light-dark(#4a5c7c,#c0cae6);box-shadow:var(--fs)}
+.blay i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:light-dark(#fff,#eef1f8);color:#4a5c7c;box-shadow:var(--fs)}
 .blay span{font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;padding:0 6px;border-radius:9px;background:#ffffffd9}
-.blay [aria-pressed=true] i{background:light-dark(#0b3d91,#dfe8ff);color:light-dark(#fff,#0b2a66)}
+/* 낮이든 밤이든 파란색이 켜짐, 흰색이 꺼짐 */
+.blay [aria-pressed=true] i{background:#1452c0;color:#fff;box-shadow:0 0 0 2px #fff,var(--fs)}
 .blow{position:absolute;z-index:5;left:10px;right:10px;bottom:26px;display:flex;align-items:flex-end;pointer-events:none}.blow>*{pointer-events:auto}
 .blow .cwrite{position:static}
 .bzz{margin-left:auto;display:flex;border-radius:24px;background:var(--ff);box-shadow:var(--fs)}
