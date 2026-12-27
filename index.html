@@ -479,6 +479,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 </style>
 <link rel="stylesheet" href="catch.css?v=1">
 <link rel="stylesheet" href="home.css?v=1">
+<link rel="stylesheet" href="more.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -513,29 +514,38 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
       <div class="plist" id="plist"></div>
     </div>
     <div class="scr" id="scr">
-      <div id="subbar" hidden><button type="button" class="back" id="toMore">‹ 더보기</button></div>
+      <div id="subbar" hidden><button type="button" class="back" id="toMore" aria-label="더보기로 돌아가기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="subt"></b></div>
       <section class="view" id="v-guide" hidden>
         <iframe id="gframe" src="guide.html" title="초보자 가이드" loading="lazy"></iframe>
       </section>
       <section class="view" id="v-more" hidden>
-        <div class="mlist">
-          <button type="button" data-go="calendar"><b>해양달력 · 금어기</b><span>날짜별 물때, 지금 금어기, 금지체장</span><i>›</i></button>
-          <button type="button" data-go="gear"><b>장비 추천</b><span>어종·낚시 방법별 낚싯대·릴·줄·채비</span><i>›</i></button>
-          <button type="button" data-go="feedback"><b>의견 보내기</b><span>지도 위치, 불편한 점, 가이드에 추가할 내용</span><i>›</i></button>
-          <button type="button" data-go="community"><b>커뮤니티</b><span>조과 사진, 추천 낚시터</span><em>다음 버전</em></button>
-          <button type="button" data-go="report"><b>조황 모아보기</b><span>블로그·카페 조황 링크</span><em>다음 버전</em></button>
-        </div>
-        <h3 class="mh">설정</h3>
-        <div class="mlist">
-          <button type="button" id="mlook"><b>홈 물때 보는 방법</b><span>시간축은 하루를 세로로 한눈에, 목록은 시간 순서로</span><em id="mlkv">시간축</em></button>
-          <button type="button" id="mnight"><b>항상 밤 화면</b><span>끄면 저녁 6시부터 오전 6시까지만 어두워져요</span><em id="mnv">끔</em></button>
-          <div class="mrow"><b>기본 지역</b><span>화면 위쪽 지역 이름을 눌러 바꿔요</span></div>
-          <button type="button" id="mgeo"><b>내 위치 사용</b><span>지도를 열 때 내 주변을 보여줘요 (폰 안에서만 써요)</span><em id="mgeov">끔</em></button>
-          <button type="button" id="mfav"><b>즐겨찾기 줄</b><span>홈에 즐겨찾기 지역 바로가기를 보여요</span><em id="mfavv">보임</em></button>
-          <button type="button" id="mfs"><b>글자 크기</b><span>글자와 숫자를 크게 키워요 (지도 화면은 그대로)</span><em id="mfv">보통</em></button>
+        <h2>더보기</h2>
+        <div class="mg" id="mgrid"></div>
+        <div class="mrows">
+          <button type="button" data-go="look"><b>보는 방법</b><span id="mlkv">지금은 시간축</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" data-go="settings"><b>설정</b><span>밤 화면, 글자 크기, 내 위치, 자료 출처</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" data-go="gear"><b>장비 추천</b><span>낚시 방법별 낚싯대, 릴, 줄, 채비</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" data-go="feedback"><b>의견 보내기</b><span>불편한 점이나 더 있으면 하는 것</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
       </section>
+      <section class="view" id="v-look" hidden>
+        <div class="lk2" role="radiogroup" aria-label="홈 물때 보는 방법">
+          <button type="button" role="radio" data-look="axis"><svg viewBox="0 0 64 76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M14 6v64" opacity=".4"/><rect x="21" y="10" width="36" height="13" rx="4"/><rect x="21" y="46" width="36" height="13" rx="4"/><path d="M10 34h47" stroke="var(--goldl)"/></svg><div><b>시간축</b><span>하루를 세로로 한눈에 봐요</span></div></button>
+          <button type="button" role="radio" data-look="list"><svg viewBox="0 0 64 76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M8 14h14M30 14h26M8 30h14M30 30h26M8 62h14M30 62h26"/><rect x="4" y="38" width="56" height="16" rx="4" stroke="var(--goldl)"/><path d="M10 46h12M30 46h22"/></svg><div><b>목록</b><span>만조와 간조를 시간 순서로 봐요</span></div></button>
+        </div>
+      </section>
+      <section class="view" id="v-settings" hidden>
+        <div class="mrows">
+          <button type="button" id="mnight"><b>항상 밤 화면</b><span>끄면 저녁 6시부터 오전 6시까지만 어두워져요</span><em id="mnv">끔</em></button>
+          <button type="button" id="mfs"><b>글자 크기</b><span>글자와 숫자를 크게 키워요 (지도 화면은 그대로)</span><em id="mfv">보통</em></button>
+          <button type="button" id="mgeo"><b>내 위치 사용</b><span>지도를 열 때 내 주변을 보여줘요 (폰 안에서만 써요)</span><em id="mgeov">끔</em></button>
+          <button type="button" id="mplace"><b>기본 지역</b><span>앱을 켜면 먼저 보이는 바다예요</span><em id="mplv">고르기</em></button>
+          <button type="button" id="mfav"><b>즐겨찾기 줄</b><span>홈에 즐겨찾기 지역 바로가기를 보여요</span><em id="mfavv">보임</em></button>
+        </div>
+        <p class="msrc"><b>자료 출처</b><br><span id="msrcs"></span></p>
+      </section>
+      <section class="view" id="v-rule" hidden></section>
       <section class="view" id="v-home"></section>
       <section class="view" id="v-tide" hidden></section>
       <section class="view" id="v-map" hidden></section>
@@ -585,11 +595,10 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
       </section>
     </div>
     <nav class="tabs" id="tabs" aria-label="앱 메뉴">
-      <button type="button" data-t="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
-      <button type="button" data-t="tide"><svg class="i" viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3M2 19c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3M12 3v5M9.5 5.5L12 8l2.5-2.5"/></svg>물때</button>
-      <button type="button" data-t="map"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>지도</button>
-      <button type="button" data-t="guide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5zM12 6v13.5"/></svg>가이드</button>
-      <button type="button" data-t="more"><svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>더보기</button>
+      <button type="button" data-t="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18M6 19h12"/><path d="M7 15a5 5 0 0 1 10 0"/><path d="M12 5v2M5 8.5l1.4 1.2M19 8.5l-1.4 1.2"/></svg>홈</button>
+      <button type="button" data-t="tide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16c3.5 0 4.5-9 9-9s5.500 9 9 9"/><path d="M3 20h18"/></svg>물때</button>
+      <button type="button" data-t="map"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.500-5.700 6.500-11a6.500 6.500 0 0 0-13 0c0 5.300 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>지도</button>
+      <button type="button" data-t="more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/></svg>더보기</button>
     </nav>
     <div class="sheet" id="tsheet" hidden><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tt-n"><div class="hrow"><b id="tt-n"></b><button type="button" class="btn ghost" id="tt-x" aria-label="닫기">닫기</button></div><div class="sm mute" id="tt-a"></div><p id="tt-m"></p><div class="tfish"><b>낚시에는?</b><p id="tt-f"></p></div><button type="button" class="btn" id="tt-g">가이드에서 더 보기 ›</button></div></div>
     <div class="sheet" id="csheet" hidden></div>
@@ -617,7 +626,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
     <div class="all" id="p-all"></div>
     <h3>함께 정하면 좋을 것</h3>
     <ol class="ask">
-      <li>하단 탭을 홈 / 물때 / 지도 / 가이드 / 더보기 5개로 정리했어요. 커뮤니티와 조황은 첫 버전에서 빼고 더보기에 다음 버전으로 두었어요.</li>
+      <li>하단 탭을 홈 / 물때 / 지도 / 더보기 4개로 정리했어요. 가이드는 더보기의 아이콘으로 옮겼고, 커뮤니티와 조황은 첫 버전에서 뺐어요.</li>
       <li>첫 화면 지역을 현재 위치로 잡을지, 즐겨찾기한 지역으로 잡을지.</li>
       <li>출조지수는 바람, 파고, 물때를 합쳐 계산한 참고 점수예요. 방파제·갯바위·배낚시로 나누지 않고 같은 기준으로 보여 줘요.</li>
       <li>커뮤니티 로그인을 카카오 로그인 하나로 시작할지.</li>
@@ -626,6 +635,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 </div>
 
 <script src="warn.js?v=1"></script>
+<script src="icons.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1448,6 +1458,8 @@ function renderCal(){
   <div class="sm">음력 ${lunar(s)}일 · ${isSari(si)?'사리':isJo(si)?'조금':'중간 물때'}</div>
   <div class="fish">${ex.map(x=>`<span>${x[1]} ${hm(x[0])}</span>`).join('')}</div>
   <div class="sm mute">${esc(r.name)} 기준 ${isReal?'실제 예보 시각 (국립해양조사원)':'예상 시각 (하루 약 50분씩 늦어지는 걸로 계산)'}</div></div>
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
+ $('#v-rule').innerHTML=`
  <div class="card"><h3>지금 금어기</h3><div class="now-list">${cur.length?cur.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
  <div class="card"><h3>어종별 금어기</h3>
   <div class="tl"><div></div><div class="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${x}</span>`).join('')}</div>
@@ -1480,12 +1492,15 @@ const INFO={
  home:['홈 · 오늘의 바다','2단계 · 웹앱 첫 버전','낚시 정보가 먼저 오도록 위에서부터 다음 물때까지 남은 시간과 물때·수온·바람·파고, 하루 물때, 바다 날씨(시간대별), 기본 날씨, 오늘의 주의(금어기·금지체장·금지구역) 순서로 보여줍니다. 지역은 서해·남해·동해·제주 전국에서 고를 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 조위 곡선'],['국립해양조사원 조류예보','창조·낙조 시각, 최강 유속'],['국립해양조사원 실시간 해양관측','수온'],['기상청 단기예보·해양기상','바람, 파고, 날씨, 기온'],['한국천문연구원','일출·일몰, 음력 날짜 (물때는 음력으로 앱이 계산)'],['앱 자체 계산','출조지수 (바람·파고·물때 점수)'],['해양수산부 고시 · 시군 고시','금어기, 금지체장, 근처 낚시 금지구역']]],
  tide:['상세 물때','2단계 · 웹앱 첫 버전','홈의 물때 칸에서 들어오는 화면이에요. 하루 물때 곡선 하나에 만조·간조 시각과 높이(직전보다 얼마나 오르내리는지), 일출·일몰·월출, 지금 시각을 함께 그리고, 아래 표에 3시간 간격 날씨·기온·바람·파고·수온·강수를 붙였어요. 이전·다음 날로 넘겨 볼 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 곡선'],['한국천문연구원 출몰시각','일출·일몰·월출, 음력'],['앱 자체 계산','물때 단계와 물흐름 % (사리 100% 기준)'],['기상청 단기예보·해양기상','시간대별 날씨, 기온, 바람, 파고, 강수'],['국립해양조사원 실시간 해양관측','수온']]],
  guide:['초보자 가이드','첫 버전','위쪽 칸을 바늘 매듭 / 매듭 종류 / 릴 줄 감기 / 낚시 종류 / 어종별 장비로 나눴어요. 매듭과 줄 감기는 단계별 그림을 옆으로 넘겨 보고, 어종을 누르면 낚싯대·릴·줄·바늘 호수와 미끼 순위가 나와요. 추정 표시는 출시 전 확인이 필요한 값이에요.',[['바다타임 채비 페이지 · 다이와','어종별 낚싯대·릴·줄·바늘 호수'],['NetKnots · AFTCO','매듭 순서 (클린치, FG, PR 등)'],['직접 그린 그림','단계별 설명 그림'],['유튜브 요정 채널 (예정)','매듭·채비 영상 연결']]],
- more:['더보기','첫 버전','해양달력·금어기, 장비 추천, 설정처럼 매일 열지는 않는 화면을 모아 둔 곳이에요. 커뮤니티와 조황 모아보기는 첫 버전에서 빼고 여기에 다음 버전으로 표시해 두었어요.',[['기기 안에 저장','밤바다 모드, 기본 지역 같은 설정']]],
+ more:['더보기','첫 버전','금어기, 금지구역, 물때 달력과 초보 가이드를 아이콘으로 모아 둔 곳이에요. 보는 방법, 설정, 장비 추천, 의견 보내기도 여기에서 열어요.',[['기기 안에 저장','보는 방법, 밤 화면, 기본 지역 같은 설정']]],
+ look:['보는 방법','첫 버전','홈의 물때를 세로 시간축으로 볼지 목록으로 볼지 골라요.',[['기기 안에 저장','고른 방법은 이 폰에만 저장']]],
+ settings:['설정','첫 버전','밤 화면, 글자 크기, 내 위치, 기본 지역, 즐겨찾기 줄을 바꾸고 자료 출처를 볼 수 있어요.',[['기기 안에 저장','설정은 이 폰에만 저장']]],
+ rule:['금어기','2~3단계','지금 금어기인 어종, 어종별 금어기, 잡으면 안 되는 크기를 보여줘요.',[['해양수산부 수산자원관리법 시행령','금어기·금지체장 (예시 값, 출시 전 고시로 확인)']]],
  map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 전국 1,395곳 낚시 지역을 점으로 보여주고, 항·방파제 이름으로 찾으면 그 자리로 이동해 가장 가까운 지점의 물때·바람·파고·수온을 보여줘요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
  report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
  feedback:['의견 보내기','첫 버전','지도 위치가 다르거나 앱이 불편할 때, 가이드에 넣고 싶은 내용이 있을 때 운영자에게만 조용히 보내는 창구예요. 지도의 금지구역 안내에서 누르면 그 위치가 미리 적혀서 넘어와요.',[['자체 저장소 (무료 서비스로 준비 중)','보낸 글은 운영자만 볼 수 있게 저장']]],
  community:['커뮤니티','3단계 · 지도와 함께','사용자가 직접 조과 사진과 글을 올리고 추천 낚시터를 공유합니다. 좋아요가 많은 글은 인기 탭에 올라가요. 아래 ‘조과 올리기’를 눌러 사진을 넣어 볼 수 있어요.',[['자체 데이터베이스 (예: Supabase 무료 티어)','글, 사진, 좋아요, 댓글 저장'],['카카오 또는 구글 로그인','글쓴이 확인'],['신고·차단 기능','광고 도배나 금지구역 포인트 공유 관리']]],
- calendar:['해양달력 · 금어기','2~3단계','날짜별 물때(사리·조금)를 달력으로 보고, 날짜를 누르면 그날 만조·간조가 나옵니다. 지금 금어기인 어종과 잡으면 안 되는 크기도 함께 보여줘요.',[['한국천문연구원 음양력 정보','음력 날짜 → 날짜별 물때'],['국립해양조사원 조석예보','고른 날짜의 만조·간조'],['해양수산부 수산자원관리법 시행령','금어기·금지체장 (직접 정리, 개정되면 갱신)']]],
+ calendar:['물때 달력','2~3단계','날짜별 물때(사리·조금)를 달력으로 보고, 날짜를 누르면 그날 만조·간조가 나옵니다.',[['한국천문연구원 음양력 정보','음력 날짜 → 날짜별 물때'],['국립해양조사원 조석예보','고른 날짜의 만조·간조'],['해양수산부 수산자원관리법 시행령','금어기·금지체장 (직접 정리, 개정되면 갱신)']]],
  gear:['장비 추천','5단계 · 장비 추천','어종과 낚시 방법을 고르면 낚싯대·릴·줄·채비를 추천합니다. 직접 판매하지 않고 추천만 하며, 아래 자리는 나중에 제휴 링크나 낚시방 입점 광고로 써요.',[['자체 작성 추천 데이터','어종·방법별 기본 장비 구성'],['추후 제휴·입점','낚시방, 개인 제작 장비 광고']]]
 };
 const FLOW=[100,98,90,78,64,50,36,20,9,25,42,58,72,85,95];
@@ -1515,7 +1530,7 @@ function renderTide(){
 }
 $('#v-tide').addEventListener('click',e=>{if(e.target.id==='tback')go('home')});
 $('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmore')){delete SPOS.vt;go('tide')}});
-const ORDER=['home','tide','map','guide','more','feedback','calendar','gear','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
+const ORDER=['home','tide','map','more','guide','calendar','rule','gear','look','settings','feedback','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
 function renderPanel(){
  const f=INFO[S.t];$('#p-t').textContent=f[0];$('#p-s').textContent=f[1];$('#p-d').textContent=f[2];
  $('#p-src').innerHTML=f[3].map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
@@ -1523,12 +1538,13 @@ function renderPanel(){
 }
 $('#p-all').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
 
-const TABOF={calendar:'more',gear:'more',community:'more',report:'more',feedback:'more'};
+const SUBT={guide:'가이드',calendar:'물때 달력',rule:'금어기',gear:'장비 추천',look:'보는 방법',settings:'설정',feedback:'의견 보내기',community:'커뮤니티',report:'조황 모아보기'};
+const TABOF=Object.fromEntries(Object.keys(SUBT).map(k=>[k,'more']));
 function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
- $('#subbar').hidden=!TABOF[t];$('#phone').classList.toggle('home',t==='home');applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
+ $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]]])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
  if(!noHash&&location.hash!=='#'+t){try{history.pushState({bf:1},'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
@@ -1731,7 +1747,7 @@ $('#alogo').src=EMB;
 const gTheme=()=>{try{const d=$('#gframe').contentDocument.documentElement;d.dataset.theme=$('#phone').classList.contains('night')?'dark':'light';if(document.documentElement.dataset.fs)d.dataset.fs=document.documentElement.dataset.fs;else delete d.dataset.fs}catch(_){}};
 $('#gframe').addEventListener('load',gTheme);
 // 가이드(액자)는 보이는 화면 높이에 맞춰 안에서만 스크롤되게 → 이중 스크롤 방지
-function fitGuide(){const sc=$('#scr'),g=$('#gframe');if(sc&&g&&!$('#v-guide').hidden)g.style.height=Math.max(320,sc.clientHeight-38)+'px'}
+function fitGuide(){const sc=$('#scr'),g=$('#gframe');if(sc&&g&&!$('#v-guide').hidden)g.style.height=Math.max(320,sc.clientHeight-$('#subbar').offsetHeight-38)+'px'}
 addEventListener('resize',fitGuide);
 const setFS=lg=>{if(lg)document.documentElement.dataset.fs='lg';else delete document.documentElement.dataset.fs;$('#mfv').textContent=lg?'크게':'보통';try{localStorage.setItem('bf_fs',lg?'lg':'')}catch{}gTheme();homeTop()};
 const setFavRow=v=>{FAVROW=v;$('#mfavv').textContent=v?'보임':'숨김';try{localStorage.setItem('bf_favrow',v?'1':'0')}catch{}renderHome()};
@@ -1746,15 +1762,18 @@ function openTermCard(id){const t=TERMS[id];if(!t)return;curTerm=id;$('#tt-n').t
 document.addEventListener('click',e=>{const b=e.target.closest('[data-term]');if(b&&b.closest('#phone')){e.preventDefault();openTermCard(b.dataset.term)}});
 $('#tt-x').addEventListener('click',()=>{$('#tsheet').hidden=true});
 $('#tsheet').addEventListener('click',e=>{if(e.target.id==='tsheet')$('#tsheet').hidden=true});
-$('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;go('guide');const f=$('#gframe');let ok=false;try{ok=/guide\.html$/.test(f.contentWindow.location.pathname)}catch(_){}if(ok)f.contentWindow.location.hash='term-'+curTerm;else f.src='guide.html#term-'+curTerm});
+// 가이드에서 고른 칸을 바로 엶. 액자 안 기록을 남기지 않아 뒤로 가기 한 번이면 더보기로 돌아옴
+function openGuide(h){go('guide');const f=$('#gframe');let ok=false;try{ok=/guide\.html$/.test(f.contentWindow.location.pathname)}catch(_){}
+ if(ok)f.contentWindow.location.replace('guide.html#'+h);else f.src='guide.html#'+h}
+$('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;openGuide('term-'+curTerm)});
 // 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 저녁 6시~오전 6시 밤바다. 설정에서 항상 밤 화면으로 둘 수 있음
 let NIGHT=false;try{NIGHT=localStorage.getItem('bf_night')==='1'}catch{}
 const dayPart=()=>{const h=now.getHours();return NIGHT||h>=18||h<6?'eve':h<12?'am':'pm'};
 function applyTheme(){const p=dayPart(),ph=$('#phone');for(const k of['am','pm','eve'])ph.classList.toggle(k,k===p);ph.classList.toggle('night',p==='eve');
  document.querySelector('meta[name=theme-color]').content=p==='eve'?'#081428':S.t==='home'?'#f1f5fb':'#ffffff';$('#mnv').textContent=NIGHT?'켬':'끔';gTheme()}
 $('#mnight').addEventListener('click',()=>{NIGHT=!NIGHT;try{localStorage.setItem('bf_night',NIGHT?'1':'')}catch{}applyTheme()});
-const lookTxt=()=>{$('#mlkv').textContent=HLOOK==='list'?'목록':'시간축'};lookTxt();
-$('#mlook').addEventListener('click',()=>{HLOOK=HLOOK==='list'?'axis':'list';try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
+const lookTxt=()=>{$('#mlkv').textContent='지금은 '+(HLOOK==='list'?'목록':'시간축');$('#v-look').querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-checked',(b.dataset.look==='list')===(HLOOK==='list')))};lookTxt();
+$('#v-look').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;HLOOK=b.dataset.look;try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
 const FBH={map:'금지구역·낚시터 위치나 이름이 실제와 다르면 알려 주세요. 현장 사진 설명도 도움이 돼요.',app:'앱을 쓰다 불편했던 점이나 고쳤으면 하는 점을 적어 주세요.',guide:'가이드에 넣으면 좋을 매듭·채비·미끼 같은 나만의 경험을 남겨 주세요.',etc:'그 밖에 하고 싶은 이야기를 적어 주세요.'};
 let FBK='map';
 function fbKind(k){FBK=k;$('#fbk').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));$('#fbh').textContent=FBH[k];$('#fbpw').hidden=k!=='map'}
@@ -1775,7 +1794,12 @@ $('#fbs').addEventListener('click',async()=>{const m=$('#fbm'),btn=$('#fbs'),t=$
  btn.disabled=false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)openFeedback('map',b.dataset.fb)});
 fbKind('map');
-$('#v-more').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+// 더보기 바둑판: [아이콘, 이름, 여는 곳]. 그림은 icons.js
+const MENU=[['rule','금어기',()=>go('rule')],['ban','금지구역',()=>{go('map');if(!MAP.showZ)$('#mlay [data-lay=z]').click()}],['cal','물때 달력',()=>go('calendar')],['fish','어종별',()=>openGuide('fish')],
+ ['methods','낚시 종류',()=>openGuide('methods')],['knots','매듭',()=>openGuide('knots')],['supply','용품',()=>openGuide('gear')],['terms','용어',()=>openGuide('terms')]];
+$('#mgrid').innerHTML=MENU.map(([k,n],i)=>`<button type="button" data-mi="${i}"><span class="mi"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${window.MENU_ICONS?MENU_ICONS[k]:''}</svg></span><span>${n}</span></button>`).join('');
+$('#v-more').addEventListener('click',e=>{const m=e.target.closest('[data-mi]'),b=e.target.closest('[data-go]');if(m)MENU[+m.dataset.mi][2]();else if(b)go(b.dataset.go)});
+$('#mplace').addEventListener('click',()=>{if(PLACES.length)openPicker()});$('#msrcs').textContent=SRC_NOTE.replace('데이터 출처: ','');
 $('#toMore').addEventListener('click',()=>go('more'));
 window.ndSync=()=>{ndR.value=S.r;ndAll()};
 ndAll();

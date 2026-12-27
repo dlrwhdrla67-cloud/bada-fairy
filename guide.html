@@ -197,7 +197,7 @@ h3.tg{font-size:17px;color:var(--mute);margin:18px 0 0}
   <button role="tab" id="t-terms" data-v="terms">물때·용어</button>
 </nav>
 <main id="view"></main>
-<p class="foot">“추정” 표시는 확인한 페이지에서 숫자를 직접 찾지 못한 일반 권장값이에요. 지역·계절·물때에 따라 달라질 수 있어요. 금어기와 포획 금지 크기는 달력 탭에서 확인할 수 있어요. 그림은 바다요정이 직접 그린 설명용 그림이에요.</p>
+<p class="foot">“추정” 표시는 확인한 페이지에서 숫자를 직접 찾지 못한 일반 권장값이에요. 지역·계절·물때에 따라 달라질 수 있어요. 금어기와 포획 금지 크기는 더보기의 금어기에서 확인할 수 있어요. 그림은 바다요정이 직접 그린 설명용 그림이에요.</p>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="fname"><div class="panel" id="panel"></div></div>
 <script>
@@ -1046,6 +1046,7 @@ function show(v) {
   else if (M[v]) { mSel = v; v = 'methods'; }
   if (!V[v]) v = 'methods';
   if (v === 'methods' && !M[mSel]) mSel = null;
+  $('.flow').hidden = v !== 'methods'; // 순서 안내는 첫 칸에서만
   $('#view').innerHTML = V[v]();
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   document.querySelectorAll('.steps').forEach(el => el.addEventListener('scroll', () => {
@@ -1082,7 +1083,7 @@ const go = (id, d) => { const el = $('#s-' + id); toStep(el, (el._i ?? stepIdx(e
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('#sheet')) closeFish(); return; }
-  if (b.dataset.v) { location.hash = b.dataset.v; }
+  if (b.dataset.v) { location.replace('#' + b.dataset.v); } // 칸을 옮겨도 뒤로 가기 기록이 쌓이지 않게
   else if (b.dataset.toggle) { const c = $('#' + b.dataset.toggle); c.classList.toggle('open'); b.setAttribute('aria-expanded', c.classList.contains('open')); }
   else if ('replay' in b.dataset) K2.play(b.closest('.step').querySelector('svg.k2'));
   else if (b.dataset.auto) autoPlay(b.dataset.auto);
