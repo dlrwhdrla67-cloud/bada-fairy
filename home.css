@@ -97,3 +97,14 @@
  .hd .ix{font-size:14px}.hd .plc{font-size:18px}.hd .dt{font-size:14px}
 }
 #v-home .gd{color:var(--nowt)}
+
+/* 시간축·목록 바로 바꾸기. 보이는 크기는 작게, 눌리는 범위는 넓게 */
+#v-home .day.sw{align-items:center;flex-wrap:nowrap;gap:8px}.day.sw>span:nth-child(2){margin-left:auto;text-align:right}
+.lksw{flex:none;display:flex;margin:-7px -5px -7px 0;padding:2px;border-radius:10px;background:var(--c2)}
+.lksw button{position:relative;display:grid;place-items:center;width:34px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--hmute)}
+.lksw button::after{content:"";position:absolute;inset:-9px 0}.lksw button:first-child::after{left:-8px}.lksw button:last-child::after{right:-10px}
+.lksw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lksw [aria-pressed=true]{background:light-dark(#0b3d91,#2a51a6);color:#fff}
+#v-home .day.sw{word-break:keep-all}
+@container (max-width:374px){#v-home .day.sw{font-size:13.5px;gap:5px}}
+@container (max-width:345px){#v-home .day.sw{font-size:14px}}
