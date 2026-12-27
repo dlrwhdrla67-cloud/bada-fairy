@@ -464,7 +464,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 </style>
 <link rel="stylesheet" href="catch.css?v=1">
-<link rel="stylesheet" href="home.css?v=2">
+<link rel="stylesheet" href="home.css?v=3">
 <link rel="stylesheet" href="more.css?v=2">
 <link rel="stylesheet" href="bigmap.css?v=4">
 <link rel="stylesheet" href="views.css?v=1">
@@ -964,6 +964,8 @@ function warnRow(r){
 // ---- 첫 화면 ----
 // 위: 다음 물때까지 남은 시간과 물때·수온·바람·파고, 아래: 하루를 세로 시간축(또는 목록)으로. 색은 시각에 따라 바뀜(applyTheme)
 const LOOKN={axis:'시간축',list:'목록',horizon:'수평선',clock:'물시계'};
+// 물때 카드에서 시간축·목록을 바로 바꾸는 작은 버튼 (수평선·물시계는 더보기 → 보는 방법에서)
+const LKSW=()=>`<span class="lksw" role="group" aria-label="물때 보는 방법">${[['axis','시간축으로 보기','<path d="M6 4v16"/><path d="M6 8h4M6 16h4"/><rect x="11" y="5.5" width="9" height="5" rx="1.5"/><rect x="11" y="13.5" width="9" height="5" rx="1.5"/>'],['list','목록으로 보기','<path d="M4 6.5h16M4 12h16M4 17.5h16"/>']].map(([k,n,d])=>`<button type="button" data-look="${k}" aria-pressed="${HLOOK===k}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></button>`).join('')}</span>`;
 let HLOOK='axis';try{const v=localStorage.getItem('bf_look');if(LOOKN[v])HLOOK=v}catch{}
 const nowMin=()=>now.getHours()*60+now.getMinutes();
 const leftTxt=m=>{const h=Math.floor(m/60),q=m%60;return h?`${h}시간${q?` ${q}분`:''}`:`${q}분`};
@@ -1031,7 +1033,7 @@ function homeTop(){
   <div class="hr0">${nx?`<p class="l">${nx[1]}까지</p><p class="n">${leftTxt(nx[0]-t)}</p><button type="button" class="f" data-term="${f.term}" aria-label="${hm(nx[0])} ${nx[1]}, 지금 ${f.t}. 뜻 보기"><b>${nx[3]>0?'내일 ':''}${hm(nx[0])}</b><i></i>${f.t}</button>`:'<p class="l">만조·간조</p><p class="n sm0">물때 자료를 받지 못했어요</p>'}</div>
   <div class="v4">${cell('mulddae','','물때',MUL[i])}${cell('suon','','수온',num(x.wt,'℃'))}${cell('pung',lv(x.ms,8,12),x.deg==null?'바람':`${dir8(x.deg)}풍 <span class="wa">${arrow(x.deg)}</span>`,num(x.ms,'m/s'))}${cell('pago',lv(x.wave,1.5,2),'파고',num(x.wave,'m'))}</div></header>
   ${notes}${favRow()}
-  <section class="cd" aria-label="오늘 물때">${day}
+  <section class="cd" aria-label="오늘 물때">${T?day.replace('</p>',LKSW()+'</p>').replace('class="day"','class="day sw"'):day}
   ${T?`${HLOOK==='list'?homeList(ex,nx,sun):homeAxis(ex,nx,sun,H)}${q3}`:'<p class="none">물때 자료를 받으면 여기에 만조·간조 시각이 나와요.</p>'}
   ${more}</section>`;
  }
@@ -1633,7 +1635,7 @@ const LOOKP={ // 고르기 화면의 작은 그림
 const LOOKD={axis:'하루를 세로로 한눈에',list:'만조와 간조를 시간 순서로',horizon:'화면 속 수평선이 지금 물높이',clock:'가운데는 지금 시각, 바늘을 돌리면 다른 시각'};
 $('#lkg').innerHTML=Object.keys(LOOKN).map(k=>`<button type="button" role="radio" data-look="${k}"><svg viewBox="0 0 150 104" aria-hidden="true">${LOOKP[k]}</svg><b>${LOOKN[k]}</b><span>${LOOKD[k]}</span></button>`).join('');
 const lookTxt=()=>{$('#mlkv').textContent='지금은 '+LOOKN[HLOOK];$('#v-look').querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===HLOOK))};lookTxt();
-$('#v-look').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;HLOOK=b.dataset.look;LOOKS.reset();try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
+for(const v of['#v-look','#v-home'])$(v).addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;HLOOK=b.dataset.look;LOOKS.reset();try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
 const FBH={map:'금지구역·낚시터 위치나 이름이 실제와 다르면 알려 주세요. 현장 사진 설명도 도움이 돼요.',app:'앱을 쓰다 불편했던 점이나 고쳤으면 하는 점을 적어 주세요.',guide:'가이드에 넣으면 좋을 매듭·채비·미끼 같은 나만의 경험을 남겨 주세요.',etc:'그 밖에 하고 싶은 이야기를 적어 주세요.'};
 let FBK='map';
 function fbKind(k){FBK=k;$('#fbk').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));$('#fbh').textContent=FBH[k];$('#fbpw').hidden=k!=='map'}
