@@ -1082,7 +1082,7 @@ function renderHome(){
   <div class="wl"><b>지금 금어기</b><div class="now-list">${ban.length?ban.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
   <div class="wl"><b>이 지역 어종 금지체장</b><div class="sizes">${sz.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하는 방류</b></div>`).join('')||'<div><span>해당 없음</span></div>'}</div></div>
   <div class="wl"><b>근처 낚시 금지구역</b>${no.map(([p,i])=>`<div class="nz"><span class="tag no">금지</span><div><b>${esc(p[0])}</b><div class="sm mute">${esc(p[4])}</div></div><button type="button" class="btn ghost" data-np="${i}">지도</button></div>`).join('')}</div>
-  <p class="sm mute" style="margin:8px 0 0">금어기·금지체장은 예시예요. 출시 전 해양수산부 고시로 다시 확인해요.</p>
+  <p class="sm mute" style="margin:8px 0 0">출처: 수산자원관리법 시행령, 해양수산부 고시 (2026년 12월 확인) · * 표시는 지역마다 달라요.</p>
  </div>
  <p class="sm mute src">${upLabel()}. 물때 기준은 해양조사원 ${esc(o.tideStation||'')} 예보 지점${o.tideDist>=1?`(여기서 ${o.tideDist}km)`:''}${o.tideDist>15?'이라 시각이 조금 다를 수 있어요':'이에요'}. ${SRC_NOTE}.</p>`;
  stripInit($('#v-home'));
@@ -1323,7 +1323,7 @@ function mapInfo(){
  if(s.kind==='zone'){const z=s.z;el.innerHTML=`<div class="card"><div class="hrow"><h3 style="margin:0">${esc(z.n)}</h3><span class="tag no">${z.kind==='출입통제'?'출입 통제':'낚시 '+esc(z.kind||'금지')}</span></div>${z.poly?'':'<div class="sm" style="margin-top:4px"><b>대략적인 위치예요.</b> 현장 안내판을 직접 확인하는 걸 추천해요.</div>'}
   <div class="sm mute">${esc(z.sido||'')} ${esc(z.sgg||'')}</div>${z.desc?`<p class="sm" style="margin:6px 0">${esc(z.desc)}</p>`:''}
   ${z.period?`<div class="sm">기간: ${esc(z.period)}</div>`:''}<div class="sm mute">출처: ${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.src||'자료')}</a>`:esc(z.src||'')}${z.date?` · 자료 날짜 ${esc(z.date)}`:''}</div>
-  <p class="sm" style="margin:8px 0 0">${z.poly?'전자해도에 실린 경계예요.':'원은 가까운 항·방파제·바닷가를 기준으로 그렸어요.'}${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
+  <p class="sm" style="margin:8px 0 0">${z.poly?'경계는 출처 자료의 좌표로 그렸어요.':'원은 가까운 항·방파제·바닷가를 기준으로 그렸어요.'}${z.date&&z.date<'2024'?' 오래된 자료라 지금은 바뀌었을 수 있어요.':''} 정확한 범위와 지금도 적용되는지는 현장 안내판과 시·군 고시를 확인하는 걸 추천해요.</p></div>`;return}
  const b=s.base,r=b&&R[b.p.id],live=r&&r.live;
  const head=`<div class="hrow"><h3 style="margin:0">${esc(s.name)}</h3>${s.kind==='kakao'&&s.url?`<a class="btn ghost" href="${esc(s.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}</div>
   <div class="sm mute">${esc(s.kind==='kakao'?(s.addr||''):s.kind==='pt'?`${b.p.n} 근처${b.d>=0.1?` · 약 ${b.d.toFixed(1)}km`:''}`:s.kind==='reef'?`어초 수심 ${s.depth!=null?s.depth+'m':'정보 없음'} · ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`:`${b.p.sido} ${b.p.sgg}`)}</div>`;
@@ -1437,8 +1437,9 @@ $('#wform').addEventListener('submit',e=>{
  $('#wform').reset();$('#sheet').hidden=true;S.seg='new';$('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==='new'));renderFeed();$('#scr').scrollTop=0;
 });
 
-const BAN=[['쥐노래미(놀래미)',[[11,1,12,31]],'11.1~12.31'],['문치가자미',[[12,1,12,31],[1,1,1,31]],'12.1~1.31'],['감성돔',[[5,1,5,31]],'5.1~5.31'],['살오징어',[[4,1,5,31]],'4.1~5.31'],['참조기',[[4,22,8,10]],'4.22~8.10'],['주꾸미',[[5,11,8,31]],'5.11~8.31'],['대게',[[6,1,11,30]],'6.1~11.30'],['꽃게',[[6,21,8,20]],'6.21~8.20']];
-const SIZE=[['넙치(광어)','35cm'],['조피볼락(우럭)','23cm'],['감성돔','25cm'],['참돔','24cm'],['돌돔','24cm'],['농어','30cm'],['쥐노래미','20cm'],['볼락','15cm']];
+// 값은 data/closed-seasons.json(해양수산부 원문 대조)에서 자주 낚는 어종만 옮긴 것. 고칠 때 둘 다 고치기
+const BAN=[['감성돔',[[5,1,5,31]],'5.1~5.31'],['쥐노래미(놀래미)',[[11,1,12,31]],'11.1~12.31'],['고등어',[[4,1,4,30]],'4.1~4.30'],['갈치',[[7,1,7,31]],'7.1~7.31'],['삼치',[[5,1,5,31]],'5.1~5.31'],['참조기',[[7,1,7,31]],'7.1~7.31'],['대구',[[1,16,2,15]],'1.16~2.15'],['문치가자미',[[12,1,12,31],[1,1,1,31]],'12.1~1.31'],['살오징어',[[4,1,5,31]],'4.1~5.31'],['주꾸미',[[5,11,8,31]],'5.11~8.31'],['참문어(돌문어)*',[[5,16,6,30]],'5.16~6.30'],['낙지*',[[6,1,6,30]],'6.1~6.30'],['전어*',[[5,1,7,15]],'5.1~7.15'],['말쥐치',[[5,1,7,31]],'5.1~7.31'],['꽃게',[[6,21,8,20]],'6.21~8.20'],['대게',[[6,1,11,30]],'6.1~11.30']];
+const SIZE=[['감성돔','25cm'],['쥐노래미','20cm'],['조피볼락(우럭)','23cm'],['넙치(광어)','35cm'],['참돔','24cm'],['돌돔','24cm'],['농어','30cm'],['볼락','15cm'],['방어','30cm'],['민어','33cm'],['붕장어','35cm'],['고등어','21cm'],['갈치(항문까지)','18cm'],['참조기','15cm'],['대구','35cm'],['문치가자미','20cm'],['살오징어(몸통)','15cm'],['말쥐치','18cm'],['꽃게(등딱지)','6.4cm'],['대게(등딱지)','9cm']];
 const doy=(m,d)=>Math.round((new Date(now.getFullYear(),m-1,d)-new Date(now.getFullYear(),0,1))/864e5);
 // 달력은 지난달 ~ 12개월 뒤까지만 넘김
 const calOff=c=>(c.getFullYear()-now.getFullYear())*12+c.getMonth()-now.getMonth(),CAL_MIN=-1,CAL_MAX=12;
@@ -1470,7 +1471,7 @@ function renderCal(){
  <div class="card"><h3>어종별 금어기</h3>
   <div class="tl"><div></div><div class="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${x}</span>`).join('')}</div>
   ${BAN.map(b=>`<div>${b[0]}</div><div class="trk ${inBan(b)?'now':''}">${b[1].map(([a,b2,c,d])=>{const s1=doy(a,b2),e1=doy(c,d);return `<i style="left:${s1/365*100}%;width:${(e1-s1+1)/365*100}%"></i>`}).join('')}<u style="left:${tdo/365*100}%"></u></div><div class="per">${b[2]}</div>`).join('')}</div>
-  <p class="sm mute" style="margin:10px 0 0">빨간 막대가 오늘 해당 · 지역별 예외가 있을 수 있어 출시 전 해양수산부 고시로 다시 확인</p></div>
+  <p class="sm mute" style="margin:10px 0 0">빨간 막대가 오늘 해당 · * 표시는 지역마다 날짜가 달라요 · 출처: 수산자원관리법 시행령, 해양수산부 고시 (2026년 12월 확인)</p></div>
  <div class="card"><h3>잡으면 안 되는 크기 (금지체장)</h3><div class="sizes">${SIZE.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하</b></div>`).join('')}</div></div>
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
 }
@@ -1501,7 +1502,7 @@ const INFO={
  more:['더보기','첫 버전','금어기, 금지구역, 물때 달력과 초보 가이드를 아이콘으로 모아 둔 곳이에요. 보는 방법, 설정, 장비 추천, 의견 보내기도 여기에서 열어요.',[['기기 안에 저장','보는 방법, 밤 화면, 기본 지역 같은 설정']]],
  look:['보는 방법','첫 버전','홈의 물때를 세로 시간축으로 볼지 목록으로 볼지 골라요.',[['기기 안에 저장','고른 방법은 이 폰에만 저장']]],
  settings:['설정','첫 버전','밤 화면, 글자 크기, 내 위치, 기본 지역, 즐겨찾기 줄을 바꾸고 자료 출처를 볼 수 있어요.',[['기기 안에 저장','설정은 이 폰에만 저장']]],
- rule:['금어기','2~3단계','지금 금어기인 어종, 어종별 금어기, 잡으면 안 되는 크기를 보여줘요.',[['해양수산부 수산자원관리법 시행령','금어기·금지체장 (예시 값, 출시 전 고시로 확인)']]],
+ rule:['금어기','2~3단계','지금 금어기인 어종, 어종별 금어기, 잡으면 안 되는 크기를 보여줘요.',[['해양수산부 수산자원관리법 시행령','금어기·금지체장 (2026년 12월 원문 확인)']]],
  map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 전국 1,395곳 낚시 지역을 점으로 보여주고, 항·방파제 이름으로 찾으면 그 자리로 이동해 가장 가까운 지점의 물때·바람·파고·수온을 보여줘요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
  report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
  feedback:['의견 보내기','첫 버전','지도 위치가 다르거나 앱이 불편할 때, 가이드에 넣고 싶은 내용이 있을 때 운영자에게만 조용히 보내는 창구예요. 지도의 금지구역 안내에서 누르면 그 위치가 미리 적혀서 넘어와요.',[['자체 저장소 (무료 서비스로 준비 중)','보낸 글은 운영자만 볼 수 있게 저장']]],
