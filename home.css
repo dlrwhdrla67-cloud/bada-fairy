@@ -1,0 +1,99 @@
+/* 첫 화면. 색은 시각에 따라 .phone 의 am(오전 6시~) · pm(낮 12시~) · eve(저녁 6시~)로 바뀜 */
+.phone.home .scr{padding:0}
+.phone.home .abar{display:none}
+.phone.home{--bg:light-dark(#f1f5fb,#071127)}
+#v-home,.tabs{font-family:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
+#v-home{container-type:inline-size;padding-bottom:24px;
+ --hc:light-dark(#fbfdff,#0e1b3b);--hink:light-dark(#0d2147,#f2f4fc);--hmute:light-dark(#4a5c7c,#b6bfdc);--hline:light-dark(#0d214722,#ffffff26);
+ --now:#e5b93c;--nowt:light-dark(#7a5a00,#ffe08a);--hi:light-dark(#c6392c,#ff9d94);--lo:light-dark(#0b3d91,#a9c4ff);
+ --c1:light-dark(#e4eeff,#1a3568);--c2:light-dark(#eef2f8,#15244a);--c3:light-dark(#fff4d6,#2f2a19);
+ --hsh:0 1px 0 light-dark(#fff,#ffffff14) inset,0 1px 3px light-dark(#173c7826,#0005),0 10px 24px -6px light-dark(#173c7838,#0008);
+ --rim:inset 0 1px 0 light-dark(#ffffff59,#ffffff38),inset 0 0 0 1px light-dark(#ffffff00,#ffffff14);--lift:0 2px 4px light-dark(#0d214733,#0008),0 14px 26px -8px light-dark(#0d214773,#000c);
+ color:var(--hink)}
+#v-home button{font-family:inherit}
+#v-home ol{list-style:none;margin:0;padding:0}
+#v-home p{margin:0}
+#v-home svg.i{flex:none}
+/* 위쪽 카드: 가장자리에서 살짝 띄우고 그림자로 떠 있게 */
+.hd{position:relative;color:#fff;margin:calc(10px + env(safe-area-inset-top)) 10px 0;padding:4px 0 18px;border-radius:26px;box-shadow:var(--rim),var(--lift);--hs:#dbe6fa;background:linear-gradient(#0f3a86,#2457a8 70%,#2e63b8)}
+.am .hd{--hs:#f1e6f4;background:linear-gradient(#2c3f86,#5a4d97 40%,#8d538e 68%,#b0597b 86%,#e07a6c 95%,#f2a469)}
+.eve .hd{--hs:#d3dcf3;background:radial-gradient(120% 66% at 50% 104%,#b9547a 0,#7a437f 25%,#46387f 47%,#16264f 74%,#0e1a38)}
+.hd button{border:0;background:none;color:inherit;padding:0;text-align:left}
+.hd :focus-visible{outline-color:#ffe08a}
+.hd .tp{display:flex;align-items:center;gap:10px;padding:0 18px}
+.hd .plc{flex:1;display:flex;align-items:center;gap:4px;min-height:48px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.hd .plc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd .plc svg{width:20px;height:20px}
+.hd .ix{flex:none;min-height:44px;display:flex;align-items:center;font-size:15.5px;color:var(--hs);white-space:nowrap}
+.hd .hr0{padding:0 18px}
+.hd .l{font-size:17px;line-height:1.5;color:var(--hs);font-weight:500}
+.hd .n{font-size:min(46px,12.6cqw);font-weight:700;letter-spacing:-.045em;line-height:1.12;white-space:nowrap}
+.hd .n.sm0{font-size:min(28px,7.6cqw);line-height:1.5}
+.hd .f{display:flex;align-items:center;font-size:18px;font-weight:600;min-height:44px;margin:-8px 0 -10px}
+.hd .f b{color:#ffe08a;font-weight:700}.hd .f i{width:4px;height:4px;border-radius:50%;background:#ffffff90;margin:0 9px}
+.hd .again{margin-top:8px;background:#ffffff26;border-radius:13px;min-height:46px;padding:0 18px;font-weight:700}
+.hd .v4{display:grid;grid-template-columns:.84fr 1fr 1.1fr .8fr;margin:10px 18px 0;border-top:1px solid #ffffff38;padding-top:8px}
+.hd .dt{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:500;color:var(--hs);white-space:nowrap}
+.hd .dt svg{width:15px;height:15px;stroke-width:2.6;display:block}
+.hd .dd{display:block;font-size:min(23px,6.3cqw);font-weight:700;letter-spacing:-.03em;line-height:1.35;white-space:nowrap}
+.hd .dd small{font-size:.62em;letter-spacing:0;margin-left:1px}
+.hd .l1 .dd{color:#ffd75e}.hd .l2 .dd{color:#ffc4ba}
+/* 있을 때만 나오는 알림 줄 */
+.hnote{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:48px;margin:12px 10px 0;padding:8px 12px;border:0;border-radius:14px;font-size:15px;line-height:1.35;text-align:left;text-decoration:none}
+.hnote span{flex:1}.hnote svg{width:20px;height:20px}
+.hnote.warn{background:light-dark(#ffe3dd,#4d1c1a);color:light-dark(#7d1a0f,#ffd0c8)}
+.hnote.cold{background:light-dark(#d8f0ff,#123a58);color:light-dark(#0c3f66,#cbeaff)}
+.hnote.off{background:light-dark(#dfe7f3,#22304f);color:light-dark(#22344f,#dfe7f7)}
+#v-home .favs{margin:12px 0 0;padding:0 10px;scrollbar-width:none}
+#v-home .favs button{min-height:44px;padding:3px 15px;font-size:15px;background:var(--hc)}
+#v-home .favs button[aria-current=true]{background:var(--sea);color:var(--bg)}
+/* 오늘 물때 카드 */
+.cd{background:var(--hc);border-radius:26px;box-shadow:var(--hsh);padding:12px 16px 14px;margin:14px 10px 0}
+.cd .day{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;color:var(--hmute)}
+.cd .none{padding:26px 0;text-align:center;color:var(--hmute)}
+/* 세로 시간축: 물때는 왼쪽, 해와 지금은 오른쪽에 놓아 서로 겹치지 않게 */
+#v-home .ax{position:relative;margin:22px 0 20px}
+.ax::before{content:"";position:absolute;left:41px;top:0;bottom:0;width:2px;background:var(--hline)}
+.ax li{position:absolute;transform:translateY(-50%);white-space:nowrap}
+.ax .h{left:0;width:34px;text-align:right;font-size:14px;color:var(--hmute)}
+.ax .h::after{content:"";position:absolute;right:-13px;top:50%;width:10px;height:2px;background:var(--hline)}
+.ax .e{left:52px;width:176px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid transparent;border-radius:11px;padding:3px 9px;font-size:15px;line-height:1.35}
+.ax .hi{background:var(--c1);color:var(--lo)}.ax .lo{background:var(--c2)}
+.ax .e b{font-size:18px;letter-spacing:-.01em;margin-left:2px}
+.ax .e i{font-style:normal;font-size:14px;color:var(--hmute)}
+.ax .e em{flex:0 0 100%;font-style:normal;font-size:14px;font-weight:700;color:var(--nowt)}
+.ax .e s{text-decoration:none;font-size:13px;margin-right:4px}.ax .hi s{color:var(--hi)}.ax .lo s{color:var(--lo)}
+.ax .e.nx{border:2px solid var(--now);z-index:3}.ax .e.past{color:var(--hmute)}
+.ax .s{right:0;font-size:15px;color:var(--nowt);background:var(--c3);border-radius:11px;padding:3px 9px;line-height:1.5}.ax .s b{font-size:16px}
+.ax .ln{left:36px;right:0;height:2px;background:var(--now);z-index:1}
+.ax .nw{right:0;z-index:4;background:var(--now);color:#1a1400;font-weight:700;font-size:14.5px;border-radius:20px;padding:2px 11px}
+/* 목록 */
+#v-home .exl{margin:6px 0 10px}
+.exl li{display:grid;grid-template-columns:74px 1fr auto;align-items:center;min-height:43px;border-top:1px solid var(--hline);font-size:17px}
+.exl li:first-child,.exl li.nx,.exl li.nx+li{border-top:0}
+.exl time{font-weight:700;font-size:19px}.exl b{font-weight:600}.exl b i{font-style:normal;font-size:.78em;margin-right:6px;vertical-align:1px}
+.exl .hi i{color:var(--hi)}.exl .lo i{color:var(--lo)}
+.exl span{color:var(--hmute);text-align:right;font-size:16px;line-height:1.3}.exl em{display:block;font-style:normal;font-weight:700;font-size:14px;color:var(--nowt)}
+.exl .past,.exl .sun{color:var(--hmute)}.exl :is(.past,.sun) :is(time,b){font-weight:500}
+.exl .nx{background:light-dark(#faf1d6,#2b2817);border-radius:12px;box-shadow:0 0 0 2px var(--now);margin:4px -8px;padding:0 8px}
+.q3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid var(--hline);padding-top:9px}
+.q3 span{display:block;font-size:14px;color:var(--hmute)}.q3 b{font-size:18px;white-space:nowrap}
+#v-home .bt1{display:block;width:100%;min-height:48px;margin-top:11px;border:0;border-radius:13px;background:light-dark(#0b3d91,#2a51a6);color:#fff;font-weight:700;font-size:16px}
+/* 아래로 내리면 나오는 카드들도 같은 모양 */
+#hMore{padding:0 10px}
+#hMore .card{background:var(--hc);border-radius:26px;box-shadow:var(--hsh);padding:16px;margin:14px 0 0;border:0}
+#hMore .ad{margin:14px 0 0}
+#hMore .src{margin:14px 6px 0;line-height:1.6}
+/* 지역 고르기 맨 위: 지금 보는 곳을 즐겨찾기에 */
+.pnow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 0;font-size:15px;color:var(--mute)}
+.pnow:empty{display:none}.pnow b{color:var(--ink)}
+.pnow button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--sea);border-radius:12px;min-height:44px;padding:0 12px;font-weight:700;font-size:15px}
+.psheet .ph{padding-top:calc(14px + env(safe-area-inset-top))}
+/* 폭이 좁은 폰이거나 글자를 크게 했을 때 */
+@container (max-width:374px){
+ .ax .e{left:48px;width:calc(100% - 136px);font-size:14px;padding:3px 7px}.ax .e b{font-size:16px}.ax .e i,.ax .s{font-size:13px}.ax .s b{font-size:15px}.ax .nw{font-size:14px;padding:2px 9px}
+}
+@container (max-width:345px){
+ .ax .s{background:none;padding:3px 0}.ax .nw{font-size:13px;padding:2px 6px}.ax .e{width:calc(100% - 122px)}.ax .e s{margin-right:1px}
+ .hd .ix{font-size:14px}.hd .plc{font-size:18px}.hd .dt{font-size:14px}
+}
+#v-home .gd{color:var(--nowt)}
