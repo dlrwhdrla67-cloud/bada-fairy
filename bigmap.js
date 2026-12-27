@@ -107,24 +107,28 @@ async function spotDraw() {
     const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), my = (ne.getLat() - sw.getLat()) * .15, mx = (ne.getLng() - sw.getLng()) * .15;
     const inn = all.filter(({ s, i }) => (lv <= spotLv(s) || i === sel) && s[2] > sw.getLat() - my && s[2] < ne.getLat() + my && s[3] > sw.getLng() - mx && s[3] < ne.getLng() + mx);
     if (sel != null) inn.sort((a, c) => (c.i === sel) - (a.i === sel)); // 고른 곳은 늘 보이게
+    // 찾기 칸·오른쪽 아이콘·아래 단추 자리는 비워 둠
+    const at = el.getBoundingClientRect(), z = at.width / W || 1;
+    document.querySelectorAll('.btop form,.blay button,.bzz,.blow .cwrite').forEach(u => { const q = u.getBoundingClientRect(); if (q.width) box.push([(q.left - at.left) / z - 3, (q.top - at.top) / z - 3, (q.right - at.left) / z + 3, (q.bottom - at.top) / z + 3]); });
     const hit = (x0, y0, x1, y1) => box.some(q => x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]), dots = [];
     for (const o of inn) { // 중요한 곳부터 자리를 잡고, 겹치면 이름 없이 점만
       const p = pr.containerPointFromCoords(new K.LatLng(o.s[2], o.s[3])), w = tw(o.s[0]) * big + 6;
       if (p.x < -W * .15 || p.x > W * 1.15 || p.y < -H * .15 || p.y > H * 1.15) continue;
-      const r = [p.x - 15, p.y - 15, p.x + 15 + w, p.y + 15];
-      if (hit(...r)) dots.push([o, p]); else { box.push(r); want.set(o.i, [o, true]); }
+      const R = [p.x - 15, p.y - 15, p.x + 15 + w, p.y + 15], L = [p.x - 15 - w, p.y - 15, p.x + 15, p.y + 15];
+      const side = !hit(...R) && (R[2] <= W || L[0] < 0 || hit(...L)) ? 'r' : !hit(...L) && L[0] >= 0 ? 'l' : o.i === sel ? 'r' : ''; // 이름은 오른쪽, 막히면 왼쪽
+      if (side) { box.push(side === 'r' ? R : L); want.set(o.i, [o, side]); } else dots.push([o, p]);
     }
-    if (lv <= 7) for (const [o, p] of dots) { const r = [p.x - 8, p.y - 8, p.x + 8, p.y + 8]; if (!hit(...r)) { box.push(r); want.set(o.i, [o, false]); } }
+    if (lv <= 7) for (const [o, p] of dots) { const r = [p.x - 8, p.y - 8, p.x + 8, p.y + 8]; if (!hit(...r)) { box.push(r); want.set(o.i, [o, '']); } }
   }
-  tags.forEach((t, i) => { const w = want.get(i); if (!w || w[1] !== t.full) { t.ov.setMap(null); tags.delete(i); } });
-  want.forEach(([o, full], i) => {
+  tags.forEach((t, i) => { const w = want.get(i); if (!w || w[1] !== t.side) { t.ov.setMap(null); tags.delete(i); } });
+  want.forEach(([o, side], i) => {
     let t = tags.get(i);
     if (!t) {
-      const e = document.createElement('button'), [kn, d] = KIND[o.s[1]]; e.type = 'button'; e.className = `sp ${o.s[1]}${full ? '' : ' dot'}`;
-      e.setAttribute('aria-label', `${o.s[0]}, ${o.r} ${kn}`); e.innerHTML = full ? `<i>${ic(d)}</i><b>${X.esc(o.s[0])}</b>` : '<i></i>';
+      const e = document.createElement('button'), [kn, d] = KIND[o.s[1]]; e.type = 'button'; e.className = `sp ${o.s[1]}${side === 'l' ? ' lt' : side ? '' : ' dot'}`;
+      e.setAttribute('aria-label', `${o.s[0]}, ${o.r} ${kn}`); e.innerHTML = side ? `<i>${ic(d)}</i><b>${X.esc(o.s[0])}</b>` : '<i></i>';
       e.addEventListener('click', ev => { ev.stopPropagation(); X.mapSelect({ kind: 'spot', lat: o.s[2], lon: o.s[3], name: o.s[0], region: o.r, spot: o.i }); });
-      const ov = new K.CustomOverlay({ position: new K.LatLng(o.s[2], o.s[3]), content: e, xAnchor: 0, yAnchor: .5, zIndex: full ? 4 : 3, clickable: true });
-      ov.setMap(map); tags.set(i, t = { ov, e, full });
+      const ov = new K.CustomOverlay({ position: new K.LatLng(o.s[2], o.s[3]), content: e, xAnchor: side === 'l' ? 1 : 0, yAnchor: .5, zIndex: side ? 4 : 3, clickable: true });
+      ov.setMap(map); tags.set(i, t = { ov, e, side });
     }
     t.e.classList.toggle('on', i === sel);
   });

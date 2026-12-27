@@ -59,6 +59,7 @@ html[data-fs=lg] .b1{font-size:20px}html[data-fs=lg] :is(.bcard dl,.btime){font-
 .sp.b i{border-radius:8px}.sp:is(.i,.s) i{background:#51678c}
 .sp svg{width:17px;height:17px;stroke-width:2.1}
 .sp b{font-size:14.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 1px 3px #fff}
+.sp.lt{flex-direction:row-reverse;margin:0 -13px 0 0}
 .sp.dot{width:22px;height:22px;margin-left:-11px;justify-content:center}.sp.dot i{width:12px;height:12px}.sp.b.dot i{border-radius:4px}
 .sp.on i{background:#e5b93c;color:#0d2147}.sp.on b{padding:1px 7px;border-radius:9px;background:#0b3d91;color:#fff;text-shadow:none}
 .sp:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px;border-radius:12px}
