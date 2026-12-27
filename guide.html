@@ -176,6 +176,19 @@ h3.tg{font-size:17px;color:var(--mute);margin:18px 0 0}
 .hl .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--deep);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:14px}
 /* /terms-css */
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* 새 디자인: 앱의 다른 화면과 같은 바탕·카드·그림자 */
+:root{--bg:light-dark(#f1f5fb,#071127);--card:light-dark(#fbfdff,#0e1b3b);--ink:light-dark(#0d2147,#f2f4fc);--mute:light-dark(#4a5c7c,#b6bfdc);--line:light-dark(#0d21471f,#ffffff26);--sky:light-dark(#e4eeff,#1a3568);--tint:light-dark(#eef2f8,#15244a);--cs:0 1px 0 light-dark(#fff,#ffffff14) inset,0 1px 3px light-dark(#173c7826,#0005),0 10px 24px -6px light-dark(#173c7838,#0008)}
+body{letter-spacing:-.01em}.app{padding:0 14px 40px}
+.flow{padding:14px 16px!important;border-radius:24px!important;color:#fff;--on:#fff;background:linear-gradient(#0f3a86,#2457a8 70%,#2e63b8);box-shadow:inset 0 1px 0 #ffffff59,0 14px 26px -8px light-dark(#0d214773,#000c)}
+.flow>b{font-size:17px!important}
+nav.tabs{gap:4px;padding:4px;margin:12px 0 0;top:6px;border-radius:18px;background:light-dark(#dfe8f5,#101f42);box-shadow:0 0 0 6px var(--bg)}
+nav.tabs button{border:0;background:none;color:var(--mute);border-radius:14px;padding:0 7px!important;font-size:min(15px,3.8vw)!important}
+nav.tabs button[aria-selected=true]{background:light-dark(#fbfdff,#2a4a8c);color:light-dark(#0b3d91,#fff);box-shadow:0 1px 4px light-dark(#173c7833,#0007);font-weight:700}
+h2{margin-top:24px;letter-spacing:-.03em;color:var(--ink)}
+.card,.fishcard{border:0;border-radius:24px;box-shadow:var(--cs)}.card{padding:17px 18px;margin:12px 0}.gitem{padding:0}.fishcard{padding:14px 16px}
+.klist h3{letter-spacing:-.02em}.klist .kmeta{font-size:15px;color:light-dark(#1c56b8,#a9c4ff)}
+.chip{min-height:44px;border-radius:22px}.sub .chip{background:var(--card)}.sub .chip[aria-pressed=true]{background:var(--deep)}
+.panel{border-radius:28px 28px 0 0}
 </style>
 </head>
 <body>

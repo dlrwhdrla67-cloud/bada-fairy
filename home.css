@@ -2,18 +2,18 @@
 .phone.home .scr{padding:0}
 .phone.home .abar{display:none}
 .phone.home{--bg:light-dark(#f1f5fb,#071127)}
-#v-home,.tabs{font-family:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
-#v-home{container-type:inline-size;padding-bottom:24px;
+#v-home,#v-tide,.tabs{font-family:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
+#v-home,#v-tide{container-type:inline-size;padding-bottom:24px;
  --hc:light-dark(#fbfdff,#0e1b3b);--hink:light-dark(#0d2147,#f2f4fc);--hmute:light-dark(#4a5c7c,#b6bfdc);--hline:light-dark(#0d214722,#ffffff26);
  --now:#e5b93c;--nowt:light-dark(#7a5a00,#ffe08a);--hi:light-dark(#c6392c,#ff9d94);--lo:light-dark(#0b3d91,#a9c4ff);
  --c1:light-dark(#e4eeff,#1a3568);--c2:light-dark(#eef2f8,#15244a);--c3:light-dark(#fff4d6,#2f2a19);
  --hsh:0 1px 0 light-dark(#fff,#ffffff14) inset,0 1px 3px light-dark(#173c7826,#0005),0 10px 24px -6px light-dark(#173c7838,#0008);
  --rim:inset 0 1px 0 light-dark(#ffffff59,#ffffff38),inset 0 0 0 1px light-dark(#ffffff00,#ffffff14);--lift:0 2px 4px light-dark(#0d214733,#0008),0 14px 26px -8px light-dark(#0d214773,#000c);
  color:var(--hink)}
-#v-home button{font-family:inherit}
+#v-home button,#v-tide button{font-family:inherit}
 #v-home ol{list-style:none;margin:0;padding:0}
-#v-home p{margin:0}
-#v-home svg.i{flex:none}
+#v-home p,#v-tide .hd p{margin:0}
+#v-home svg.i,#v-tide svg.i{flex:none}
 /* 위쪽 카드: 가장자리에서 살짝 띄우고 그림자로 떠 있게 */
 .hd{position:relative;color:#fff;margin:calc(10px + env(safe-area-inset-top)) 10px 0;padding:4px 0 18px;border-radius:26px;box-shadow:var(--rim),var(--lift);--hs:#dbe6fa;background:linear-gradient(#0f3a86,#2457a8 70%,#2e63b8)}
 .am .hd{--hs:#f1e6f4;background:linear-gradient(#2c3f86,#5a4d97 40%,#8d538e 68%,#b0597b 86%,#e07a6c 95%,#f2a469)}
