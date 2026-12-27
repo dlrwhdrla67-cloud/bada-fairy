@@ -42,8 +42,9 @@ const rough = w => w.warn ? `${w.warn}가 있어서 편한 자리를 고르지 �
 
 // ---- 해안 구간 + 수심 5m까지 거리 + 금지구역 ----
 const segC = {};
-function inZone(la, lo) {
+function inZone(la, lo, sea = false) { // sea: 전자해도의 바다 위 구역만 찾기 (방파제·갯바위 구역과 따로 셈)
   for (const z of X.MAP.zones) {
+    if (!!z.sea !== sea) continue;
     if (z.poly) { let c = false;
       for (const g of z.poly) for (let i = 0, j = g.length - 1; i < g.length; j = i++) if ((g[i][0] > la) !== (g[j][0] > la) && lo < (g[j][1] - g[i][1]) * (la - g[i][0]) / (g[j][0] - g[i][0]) + g[i][1]) c = !c;
       if (c) return z;
@@ -51,15 +52,17 @@ function inZone(la, lo) {
   }
   return null;
 }
+// 바다 위 구역은 해안선을 따라 그려져 있어 100m 둘레까지 봄
+const seaBy = (la, lo) => { for (const [a, b] of [[0, 0], [9e-4, 0], [-9e-4, 0], [0, 11e-4], [0, -11e-4]]) { const z = inZone(la + a, lo + b, true); if (z) return z; } return null; };
 function segs(k) {
   return segC[k] ||= (async () => {
     const t = await X.wndTile(k); if (!t) return [];
     const d = await X.gjc(`data/shore/${k}.json`).catch(() => null);
-    return t.map((s, i) => { const m = s.pts[s.pts.length >> 1]; return { ...s, m, d: d ? d[i] : null, z: inZone(m[0], m[1]) }; });
+    return t.map((s, i) => { const m = s.pts[s.pts.length >> 1]; return { ...s, m, d: d ? d[i] : null, z: inZone(m[0], m[1]), sea: seaBy(m[0], m[1]) }; });
   })();
 }
 const keysIn = b => { const s = b.getSouthWest(), n = b.getNorthEast(), o = []; for (let a = Math.floor(s.getLat() / .05); a <= Math.floor(n.getLat() / .05); a++) for (let c = Math.floor(s.getLng() / .05); c <= Math.floor(n.getLng() / .05); c++) o.push(a + '_' + c); return o; };
-const good = (s, w) => s.t !== 2 && !s.z && s.d > 0 && s.d <= 10 && X.wndClass(s, w) === 0;
+const good = (s, w) => s.t !== 2 && !s.z && !s.sea && s.d > 0 && s.d <= 10 && X.wndClass(s, w) === 0;
 
 // ---- 수심 색: 0.05도 칸 그림을 지도 좌표에 맞춰 놓음 ----
 let depIdx = null;
@@ -158,17 +161,17 @@ const near = async s => { // 고른 자리에서 가장 가까운 해안 구간
   return best && bd <= Math.max(60, 2 ** (map.getLevel() - 3) * 32) ? best : null;
 };
 function pickHtml(s) {
-  const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.kind === 'pt' && s.seg && s.seg.z), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
+  const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.kind === 'pt' && s.seg && s.seg.z) || (s.kind === 'pt' && !s.seg && inZone(s.lat, s.lon, true)), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
   const title = ['place', 'kakao', 'spot'].includes(s.kind) ? s.name : '';
-  if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}${z.date && z.date < '2024' ? '오래된 자료라 바뀌었을 수 있어요. ' : ''}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
+  if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.sea ? '바다 위 낚시금지구역이에요.' : `${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.`}</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}${z.date && z.date < '2024' ? '오래된 자료라 바뀌었을 수 있어요. ' : ''}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
   const cl = g && w && !w.none ? X.wndClass(g, w) : null, bad = w && !w.none ? rough(w) : '';
   const wt = !w || w.none ? '이 시각 예보가 없어요' : `${cl == null || w.ms < 3 ? '' : ['등 뒤에서 ', '옆에서 ', '정면에서 '][cl]}${X.dir8(w.deg)}풍 ${w.ms}m/s`;
   const dt = !g ? '' : g.d == null ? '자료가 없는 곳이에요' : g.d === 0 ? '500m 앞까지 5m보다 얕아요' : `약 ${g.d * 10}m 앞부터 5m보다 깊어요`;
-  const say = !g ? '바닷가를 눌러 보세요' : bad ? bad.replace('편한 자리를 고르지 않았어요', '다른 날을 추천해요') : cl == null ? '고른 바닷가예요' : cl === 2 ? '바람을 정면으로 맞는 자리예요' : cl === 1 ? '옆바람이 부는 자리예요' : !(g.d > 0 && g.d <= 10) ? '바람은 편하지만 앞이 얕은 자리예요' : '서기 편한 자리예요';
+  const say = !g ? '바닷가를 눌러 보세요' : g.sea ? '앞바다가 낚시금지구역이에요' : bad ? bad.replace('편한 자리를 고르지 않았어요', '다른 날을 추천해요') : cl == null ? '고른 바닷가예요' : cl === 2 ? '바람을 정면으로 맞는 자리예요' : cl === 1 ? '옆바람이 부는 자리예요' : !(g.d > 0 && g.d <= 10) ? '바람은 편하지만 앞이 얕은 자리예요' : '서기 편한 자리예요';
   const nt = s.base && X.R[s.base.p.id] && X.R[s.base.p.id].live && X.nextTide(X.R[s.base.p.id]);
-  const nz = X.zoneNear(s, 1)[0]; // 이 자리는 아니지만 1km 안에 있는 금지구역
-  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && (g || s.region) ? `<p class="b2">${[s.region && e(s.region), g && say].filter(Boolean).join(' · ')}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}${nz ? `<dt>금지구역</dt><dd>${nz.d < .1 ? '바로 옆' : `${nz.d.toFixed(1)}km 옆`} ${e(nz.z.n)}</dd>` : ''}</dl>
-   ${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? `<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button>${s.url ? `<a href="${e(s.url)}" target="_blank" rel="noopener">카카오맵</a>` : ''}</div>` : ''}`;
+  const zs = X.zoneNear(s, 1), nz = zs.find(v => !v.z.sea), ns = zs.find(v => v.z.sea), far = v => v.d < .1 ? '바로 옆' : `${v.d.toFixed(1)}km 옆`; // 이 자리는 아니지만 1km 안에 있는 금지구역
+  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && (g || s.region) ? `<p class="b2">${[s.region && e(s.region), g && say].filter(Boolean).join(' · ')}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}${nz ? `<dt>금지구역</dt><dd>${far(nz)} ${e(nz.z.n)}</dd>` : ''}${ns ? `<dt>바다 위</dt><dd>${far(ns)} ${e(ns.z.n)}</dd>` : ''}</dl>
+   ${g && g.sea ? '<p class="b2">해안에서 하는 낚시도 막는지는 자료에 나와 있지 않아 확인하는 걸 추천해요. 문의는 국립해양조사원(051-400-4314)이에요.</p>' : ''}${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? `<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button>${s.url ? `<a href="${e(s.url)}" target="_blank" rel="noopener">카카오맵</a>` : ''}</div>` : ''}`;
 }
 function card() {
   const el = $('#bcd'); if (!el || !X) return;

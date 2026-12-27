@@ -1,7 +1,7 @@
 // 바다요정 서비스 워커: 전파가 약한 곳에서도 앱이 열리게, 앱 화면·지역 목록·글꼴을 폰에 저장해 둔다.
 // (물때·날씨 자료는 앱이 따로 localStorage에 저장하고, 영상은 크기가 커서 여기서 저장하지 않는다)
-const V = 'bf-v10';
-const SHELL = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'emblem.webp', 'warn.js?v=1', 'catch.css?v=1', 'home.css?v=3', 'more.css?v=2', 'icons.js?v=1', 'bigmap.css?v=4', 'views.css?v=1', 'looks.js?v=1', 'bigmap.js?v=3', 'supabase-config.js?v=1', 'catch.js?v=2', 'data/places.json', 'data/fishing-zones.json', 'data/spots.json'];
+const V = 'bf-v11';
+const SHELL = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png', 'emblem.webp', 'warn.js?v=1', 'catch.css?v=1', 'home.css?v=3', 'more.css?v=2', 'icons.js?v=1', 'bigmap.css?v=4', 'views.css?v=1', 'looks.js?v=1', 'bigmap.js?v=4', 'supabase-config.js?v=1', 'catch.js?v=2', 'data/places.json', 'data/fishing-zones.json', 'data/spots.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
