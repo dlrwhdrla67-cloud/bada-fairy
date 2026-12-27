@@ -128,7 +128,7 @@ run('방파제등대', light)
 big = {}
 for (n, _, la, lo, _), _ in light:
     m = re.match(r'(.+?항)(?!포)\s?.*방파제$', n)
-    if m and not re.search('신항|신북항|외항|내항|^(부산|인천|울산|여수|광양|마산|목포|군산|포항|진해|온산|평택|동해)항$', m[1]): big.setdefault(m[1], []).append((la, lo))
+    if m and m[1] != '모슬포남항' and not re.search('신항|신북항|외항|내항|^(부산|인천|울산|여수|광양|마산|목포|군산|포항|진해|온산|평택|동해)항$', m[1]): big.setdefault(m[1], []).append((la, lo))
 run('방파제 이름으로 찾은 항', [((n, 'h', sum(a for a, _ in v) / len(v), sum(o for _, o in v) / len(v), 1), {'far': 1500, 'same': 4000, 'light': True}) for n, v in big.items() if max(dist(*v[0], *q) for q in v) < 1500])
 
 NOPE = re.compile('유람선|관광|애견|부두|마리나|잔교|터미널|신항|대선|물양장')
@@ -149,6 +149,7 @@ ports, moved, gone = [pt(s[2], s[3]) for s in out if s[1] == 'h'], [], []
 PT = STRtree(ports)
 for s in [s for s in out if s[1] in 'hb']:
     p = pt(s[2], s[3])
+    if s[0] == '모슬포항': p = pt(*(sum(q) / len(q) for q in zip(*big['모슬포항']))) # 어항 자료의 점은 남쪽 운진항과의 중간이라, 같은 이름 방파제들 사이로 옮김 (네이버·카카오 지도와 견주어 확인)
     if s[1] == 'b': q = (body(p, 60) or body(p, 30, SOLID)) if s[6] else body(p, 200) # 등대 자리는 정확하고, 지명으로 찾은 자리는 마을 쪽이라 조금 멀리까지
     else: q = quay(p, [ports[i] for i in PT.query(p.buffer(900)) if ports[i].distance(p) > 1], 900 if s[6] else 400, not s[6])
     if q is None: gone.append(s); continue
