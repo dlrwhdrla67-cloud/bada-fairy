@@ -644,6 +644,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
   </aside>
 </div>
 
+<script src="warn.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -956,18 +957,10 @@ function stripDayChanged(d,el){const root=el.closest('.nd,.view'),r=R[S.r];if(!r
  root.querySelectorAll('[data-h]').forEach(x=>{const f=PART[x.dataset.h];if(f)x.innerHTML=f(r,d)})}
 // ---- 기상 특보 ----
 let WARN=null;const WSEEN={};
-const WPRE={인천:['인천','경기'],경기:['경기'],충남:['충남'],전북:['전북'],전남:['전남'],경남:['경남'],부산:['부산','경남'],울산:['울산','경북'],경북:['경북'],강원:['강원'],제주:['제주']};
-function areaHit(a,p){
- if(a.endsWith('앞바다')){if(a.includes('서해')&&p.sea!=='서해')return false;if(a.includes('남해')&&p.sea!=='남해')return false;
-  return (WPRE[p.sido]||[p.sido]).some(x=>a.startsWith(x))}
- if(a.includes('먼바다'))return false;
- const g=short(p.sgg);return !!g&&a.includes(g)&&a.includes(short(p.sido)||p.sido)||(!!g&&a.includes(p.sgg));
-}
-function warnFor(r){
- if(!WARN||!WARN.list||!r.place)return[];const out={};
- for(const w of WARN.list){const hit=w.a.filter(a=>areaHit(a,r.place));if(hit.length){const t=w.k+w.l;(out[t]||=[]).push(...hit)}}
- return Object.entries(out).map(([t,a])=>({t,a:[...new Set(a)]}));
-}
+// 특보 구역 이름과 낚시터를 잇는 표는 warn.js 에 있음
+function warnFor(r){return window.WarnZones&&WARN&&WARN.list&&r.place?WarnZones.match(WARN.list,r.place):[]}
+// 특보 자료가 3시간 넘게 새로 오지 않았으면 몇 시간 전 자료인지 (아니면 0). 오래된 자료로 '특보 없음'이라고 말하지 않게
+function warnOld(){const h=(Date.now()-Date.parse(WARN&&WARN.updated))/36e5;return h>=3?Math.floor(h):0}
 // 첫 화면에는 20분에 한 번만, 새 특보나 단계가 올라간 때는 바로. 그 사이엔 상세 화면에서만
 function warnHomeShow(r,w){
  const sig=r.place.id+'|'+w.map(x=>x.t).join(',');if(WSEEN[sig]!==undefined)return WSEEN[sig];
@@ -980,9 +973,9 @@ function warnBox(r,home){
  const al=[...new Set(w.flatMap(x=>x.a))];
  return`<div class="warnb" role="alert"><b>⚠ ${w.map(x=>x.t).join('·')} 발효 중 · ${esc(al[0])}${al.length>1?` 외 ${al.length-1}곳`:''}</b><span>출조 전 기상청 특보를 확인하는 걸 추천해요.</span></div>`}
 function warnRow(r){
- if(!WARN||!WARN.list)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
- const w=warnFor(r);
- return w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>'}
+ if(!WARN||!WARN.list||!window.WarnZones)return'<p class="sm" style="margin:4px 0 0">특보 자료를 아직 받지 못했어요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 특보가 없는지 확인하는 걸 추천해요.</p>';
+ const w=warnFor(r),old=warnOld();
+ return(old?`<p class="sm" style="margin:4px 0 0">${old}시간 전에 받은 특보 자료예요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 최신 특보를 확인하는 걸 추천해요.</p>`:'')+(w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':old?'':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>')}
 // 파란 요약 카드 둘째 줄이 한 줄에 들어가게 글자 크기를 줄임 (최소 11px, 화면 그릴 때와 폭이 바뀔 때만 한 번 재서 부담이 거의 없음)
 function fitSum(){const el=document.querySelector('#v-home .sum>div:first-child span');if(!el)return;
  if(!el.clientWidth){requestAnimationFrame(()=>fitSum());return}
