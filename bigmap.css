@@ -1,0 +1,63 @@
+/* 크게 보는 지도 (bigmap.js) */
+.phone.inmap .abar{display:none}
+.phone.inmap .scr{padding:0;overflow:hidden}
+.phone.inmap #v-map{height:100%;zoom:1;font-family:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif}
+.bm{--ff:light-dark(#fff,#1d3566);--fi:light-dark(#0d2147,#f2f4fc);--fs:0 3px 10px #0d214752;height:100%;display:flex;flex-direction:column;color:var(--fi)}
+.bm button,.bm input{font-family:inherit}
+.bmap{position:relative;flex:1;min-height:0;container-type:size}
+.bm .kmapw{position:absolute;inset:0;margin:0;border:0;border-radius:0}.bm .kmap{height:100%}
+.bdep{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:0;opacity:.72}
+.bdep img{position:absolute;left:0;top:0;width:380px;height:460px;max-width:none;transform-origin:0 0;pointer-events:none}
+.bdep.sat{opacity:.5}
+/* 위쪽 찾기 */
+.btop{position:absolute;z-index:6;left:10px;right:78px;top:calc(12px + env(safe-area-inset-top));pointer-events:none}.btop>*{pointer-events:auto}
+#v-map .btop form{display:flex;height:50px;border-radius:25px;background:var(--ff);box-shadow:var(--fs)}
+.btop input{flex:1;min-width:0;border:0;background:none;color:inherit;font-size:16px;padding:0 4px 0 18px;outline:0}.btop input::placeholder{color:light-dark(#52627e,#c0cae6);opacity:1}
+.btop form:focus-within{outline:3px solid #2f6fd0;outline-offset:1px}
+.btop form button{flex:none;width:50px;border:0;background:none;color:inherit;display:grid;place-items:center}
+.btop .mres{max-height:46vh;overflow:auto;margin-top:8px;border-radius:18px;background:var(--ff);box-shadow:var(--fs)}
+.btop .pnote{margin:8px 0 0;padding:12px 16px;border-radius:18px;background:var(--ff);box-shadow:var(--fs)}
+.btop .cflt{margin:8px 0 0}
+/* 오른쪽 아이콘 */
+.blay{position:absolute;z-index:5;right:8px;top:calc(12px + env(safe-area-inset-top));display:grid;gap:7px}
+.blay button{display:grid;justify-items:center;gap:3px;min-width:60px;padding:0;border:0;background:none;color:#0d2147}
+.blay i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ff);color:light-dark(#4a5c7c,#c0cae6);box-shadow:var(--fs)}
+.blay span{font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;padding:0 6px;border-radius:9px;background:#ffffffd9}
+.blay [aria-pressed=true] i{background:light-dark(#0b3d91,#dfe8ff);color:light-dark(#fff,#0b2a66)}
+.blow{position:absolute;z-index:5;left:10px;right:10px;bottom:26px;display:flex;align-items:flex-end;pointer-events:none}.blow>*{pointer-events:auto}
+.blow .cwrite{position:static}
+.bzz{margin-left:auto;display:flex;border-radius:24px;background:var(--ff);box-shadow:var(--fs)}
+.bzz button{width:48px;height:46px;display:grid;place-items:center;border:0;background:none;color:inherit;padding:0}.bzz button+button{border-left:1px solid light-dark(#0d21471f,#ffffff2b)}
+#mebtn[aria-pressed=true]{color:#2f6fd0}
+.bmap .metoast{bottom:84px;z-index:7}
+/* 아래 카드. 카카오 로고를 가리지 않게 지도와 겹치지 않고 이어 붙임 */
+.bcard{position:relative;flex:none;max-height:56%;overflow-y:auto;background:var(--mc);padding:12px 18px 8px;box-shadow:0 -4px 16px #0d21472e;z-index:7}
+.bcard p{margin:0}.b1{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;min-height:30px;font-size:17.5px;font-weight:700;line-height:1.4;letter-spacing:-.02em}.picked .b1{padding-right:44px}
+.b1.no{color:light-dark(#b3261e,#ff9d94)}.b1.lg{font-size:16px}
+.bk{flex:none;width:22px;height:6px;border-radius:3px;background:#0e9f6e}
+.bq{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--tint);color:var(--mute);font-weight:700;font-size:15px}.bq::after{content:"";position:absolute;inset:-8px}
+.b2{font-size:15px;line-height:1.5;color:var(--mute)}.b3{font-size:14px;line-height:1.5;color:var(--mute);margin-top:5px!important}.b2 b,.b3 b{color:var(--fi)}.b3 a{color:var(--sea)}
+.bfb{border:0;background:none;color:var(--sea);font-size:14px;font-weight:700;padding:10px 6px;margin:-10px 0}
+.bcard dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:4px 0 0;font-size:16px}.bcard dt{color:var(--mute)}.bcard dd{margin:0;font-weight:600}
+.bx{position:absolute;right:8px;top:6px;width:46px;height:46px;display:grid;place-items:center;border:0;background:none;color:var(--mute);padding:0}
+.bbt{display:flex;gap:8px;margin-top:9px}.bbt button{flex:1;min-height:44px;border:0;border-radius:13px;background:var(--tint);color:var(--sea);font-weight:700;font-size:15px}
+.btime{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:15.5px}.btime span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#bt{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;margin:0;background:none;touch-action:pan-x}
+#bt::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--sea) var(--p,0%),var(--tint) 0)}
+#bt::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--sea) var(--p,0%),var(--tint) 0)}
+#bt::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;border:3px solid #e5b93c;box-shadow:0 2px 6px #06183a55}
+#bt::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #e5b93c;box-shadow:0 2px 6px #06183a55}
+.btk{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-5px}
+.bsrc{font-size:11.5px;line-height:1.4;color:var(--mute);margin-top:5px!important}
+html[data-fs=lg] .b1{font-size:20px}html[data-fs=lg] :is(.bcard dl,.btime){font-size:18px}html[data-fs=lg] :is(.b2,.b3){font-size:16.5px}
+@media(max-height:700px){.blay{gap:4px}.blay i{width:42px;height:42px}.btk{display:none}}
+/* 수심 색 읽는 법: 숫자는 그 색이 시작되는 깊이 */
+.blf{display:grid;gap:10px;justify-items:start}
+.bkey{display:flex;align-items:center;height:22px;border-radius:8px;overflow:hidden;background:#fff;color:#0d2147;box-shadow:0 2px 6px #0d214740}
+.bkey[hidden]{display:none}
+.bkey i{min-width:21px;height:100%;padding:0 3px;font:600 12px/22px 'IBM Plex Sans KR',sans-serif}.bkey i:first-child{min-width:12px}.bkey i:nth-child(5){color:#020a1c}.bkey i:nth-child(6){color:#fff}
+.bkey b{padding:0 7px 0 4px;font-size:12px;font-weight:600}
+/* 카드가 커져 지도가 낮아지면 확대 버튼을 왼쪽으로 옮겨 아이콘과 겹치지 않게 */
+@container(max-height:480px){.blow{flex-direction:column;align-items:flex-start;gap:10px}.bzz{margin:0}}
+@container(max-height:410px){.blay{gap:4px}.blay i{width:42px;height:42px}}
+@container(max-height:350px){.blay span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
