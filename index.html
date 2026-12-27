@@ -1465,7 +1465,8 @@ function renderCal(){
   <div class="tl"><div></div><div class="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${x}</span>`).join('')}</div>
   ${BAN.map(b=>`<div>${b[0]}</div><div class="trk ${inBan(b)?'now':''}">${b[1].map(([a,b2,c,d])=>{const s1=doy(a,b2),e1=doy(c,d);return `<i style="left:${s1/365*100}%;width:${(e1-s1+1)/365*100}%"></i>`}).join('')}<u style="left:${tdo/365*100}%"></u></div><div class="per">${b[2]}</div>`).join('')}</div>
   <p class="sm mute" style="margin:10px 0 0">빨간 막대가 오늘 해당 · 지역별 예외가 있을 수 있어 출시 전 해양수산부 고시로 다시 확인</p></div>
- <div class="card"><h3>잡으면 안 되는 크기 (금지체장)</h3><div class="sizes">${SIZE.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하</b></div>`).join('')}</div></div>`;
+ <div class="card"><h3>잡으면 안 되는 크기 (금지체장)</h3><div class="sizes">${SIZE.map(z=>`<div><span>${z[0]}</span><b>${z[1]} 이하</b></div>`).join('')}</div></div>
+ <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
 }
 $('#v-calendar').addEventListener('click',e=>{
  if(e.target.id==='pm'||e.target.id==='nm'){if(e.target.disabled)return;S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+(e.target.id==='pm'?-1:1),1);renderCal();return}
