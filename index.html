@@ -314,7 +314,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .tcard{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px 20px;display:grid;gap:8px;max-height:90%;overflow-y:auto}
 .tcard #tt-n{font-size:22px}.tcard p{margin:0;font-size:15.5px;line-height:1.6}
 .tcard .tfish{background:var(--tint);border-radius:12px;padding:10px 12px}.tcard .tfish p{margin-top:4px}
-#gframe{width:1px;min-width:100%}
+#gframe{width:1px;min-width:calc(100% + 24px);margin:0 -12px}
 #gframe{display:block;width:100%;height:680px;border:0;border-radius:12px;background:var(--bg)}
 .gh{margin:4px 2px 12px}.gh b{display:block;font-size:21px;color:var(--sea)}.gh span{font-size:14px;color:var(--mute)}
 .gcat{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:10px}
@@ -478,9 +478,10 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 </style>
 <link rel="stylesheet" href="catch.css?v=1">
-<link rel="stylesheet" href="home.css?v=1">
-<link rel="stylesheet" href="more.css?v=1">
+<link rel="stylesheet" href="home.css?v=2">
+<link rel="stylesheet" href="more.css?v=2">
 <link rel="stylesheet" href="bigmap.css?v=2">
+<link rel="stylesheet" href="views.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -520,7 +521,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         <iframe id="gframe" src="guide.html" title="초보자 가이드" loading="lazy"></iframe>
       </section>
       <section class="view" id="v-more" hidden>
-        <h2>더보기</h2>
+        <div class="mhd"><h2>더보기</h2><button type="button" class="nsw" role="switch" aria-checked="false" data-night><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6Z"/></svg>밤 화면<i></i></button></div>
         <div class="mg" id="mgrid"></div>
         <div class="mrows">
           <button type="button" data-go="look"><b>보는 방법</b><span id="mlkv">지금은 시간축</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -531,14 +532,11 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
         <div class="ad">광고 배너 자리 · 애드몹 320×50</div>
       </section>
       <section class="view" id="v-look" hidden>
-        <div class="lk2" role="radiogroup" aria-label="홈 물때 보는 방법">
-          <button type="button" role="radio" data-look="axis"><svg viewBox="0 0 64 76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M14 6v64" opacity=".4"/><rect x="21" y="10" width="36" height="13" rx="4"/><rect x="21" y="46" width="36" height="13" rx="4"/><path d="M10 34h47" stroke="var(--goldl)"/></svg><div><b>시간축</b><span>하루를 세로로 한눈에 봐요</span></div></button>
-          <button type="button" role="radio" data-look="list"><svg viewBox="0 0 64 76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M8 14h14M30 14h26M8 30h14M30 30h26M8 62h14M30 62h26"/><rect x="4" y="38" width="56" height="16" rx="4" stroke="var(--goldl)"/><path d="M10 46h12M30 46h22"/></svg><div><b>목록</b><span>만조와 간조를 시간 순서로 봐요</span></div></button>
-        </div>
+        <div class="lk4" role="radiogroup" aria-label="홈 물때 보는 방법" id="lkg"></div>
       </section>
       <section class="view" id="v-settings" hidden>
         <div class="mrows">
-          <button type="button" id="mnight"><b>항상 밤 화면</b><span>끄면 저녁 6시부터 오전 6시까지만 어두워져요</span><em id="mnv">끔</em></button>
+          <button type="button" role="switch" aria-checked="false" data-night><b>밤 화면</b><span>어두운 바탕으로 바꿔요. 켜 두면 끌 때까지 그대로예요</span><em id="mnv">끔</em></button>
           <button type="button" id="mfs"><b>글자 크기</b><span>글자와 숫자를 크게 키워요 (지도 화면은 그대로)</span><em id="mfv">보통</em></button>
           <button type="button" id="mgeo"><b>내 위치 사용</b><span>지도를 열 때 내 주변을 보여줘요 (폰 안에서만 써요)</span><em id="mgeov">끔</em></button>
           <button type="button" id="mplace"><b>기본 지역</b><span>앱을 켜면 먼저 보이는 바다예요</span><em id="mplv">고르기</em></button>
@@ -637,6 +635,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
+<script src="looks.js?v=1"></script>
 <script src="bigmap.js?v=1"></script>
 <script>
 {
@@ -916,7 +915,7 @@ function strip(r,o){
 // 옆으로 민 위치 기억(같은 묶음끼리 같이 움직임). 값 = 화면 왼쪽 끝에 보이는 칸 번호(어제 0시 = 0이 아니라 오늘 0시 = 0 기준 절대 시)
 const SPOS={};
 function stripDay(el){const cw=+el.dataset.cw,lw=+el.dataset.lw,a=+el.dataset.a,n=+el.dataset.n,vis=el.clientWidth-lw;if(vis<=0)return null;
- const per=24/(+el.dataset.step||1),i=Math.max(0,Math.min(n-1,Math.floor((el.scrollLeft+vis/2)/cw)));return a+Math.floor(i/per)}
+ const per=24/(+el.dataset.step||1),i=Math.max(0,Math.min(n-1,Math.floor((el.scrollLeft+(el.dataset.k==='vt'?cw/2:vis/2))/cw)));return a+Math.floor(i/per)}
 function stripScrolled(el){
  const cw=+el.dataset.cw,a=+el.dataset.a,g=el.dataset.sync;
  if(!el.clientWidth)return;
@@ -936,12 +935,18 @@ document.addEventListener('scroll',e=>{const el=e.target;if(el.classList&&el.cla
 function sunOf(r,dd){const age=lunar(dayOf(dd))-1,sdy=r.live&&r.live.sunDays&&r.live.sunDays[String(dd)];
  return[sdy?tm(sdy[0]):tm(r.sun[0])+dd,sdy?tm(sdy[1]):tm(r.sun[1])+dd,sdy&&sdy[2]?tm(sdy[2]):((tm(r.sun[0])+age*50)%1440+1440)%1440]}
 function nextEx(r){const nm=now.getHours()*60+now.getMinutes(),ex=r.tide.map(x=>[tm(x[0]),x[1],x[2]]);return ex.find(x=>x[0]>nm)||[ex[0][0]+1440,ex[0][1],ex[0][2]]}
+// 만조·간조를 큰 숫자 칸으로. nx: 다음 물때 시각(분), t: 이보다 이르면 지난 것으로 흐리게
+const extHtml=(ex,nx,t)=>`<ul class="ext">${ex.map(x=>{const m=tm(x[0]);return`<li class="${x[1]==='만조'?'hi':'lo'}${m===nx?' nx':m<t?' past':''}"><span><s aria-hidden="true">${x[1]==='만조'?'▲':'▼'}</s>${x[1]}</span>${x[2]==null?'':`<i>${x[2]}cm</i>`}<b>${x[0]}</b></li>`}).join('')}</ul>`;
 const PART={
  ndHd:(r,d)=>`<b class="${d===0?'gd':''}">${dTxt(d)}</b><span>음력 ${lunar(dayOf(d))}일 · ${MUL[mulIdx(dayOf(d))]}</span>`,
  ndHt:(r,d)=>{const ex=dayTide(r,d).ex,nx=d===0?nextEx(r):null,[sr,ss]=sunOf(r,d);
   return `<div class="tides">${ex.map(x=>`<div class="${x[1]==='만조'?'hi':''}${nx&&tm(x[0])===nx[0]%1440?' nx':''}"><span>${x[1]}</span><b>${x[0]}</b><small>${x[2]}cm</small></div>`).join('')}</div><div class="sunline">일출 <b>${hm(sr)}</b> · 일몰 <b>${hm(ss)}</b></div>`},
  ndTd:(r,d)=>{const dt=dayOf(d),mi=mulIdx(dt),[sr,ss,mr]=sunOf(r,d);
   return `<b class="${d===0?'gd':''}">${dTxt(d)}</b><div class="lbl">음력 ${lunar(dt)}일</div><div class="flow" style="margin-top:8px"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span></div><div class="bar"><u style="width:${FLOW[mi]}%"></u></div><div class="sun3"><span>일출 <b>${hm(sr)}</b></span><span>일몰 <b>${hm(ss)}</b></span><span>월출 <b>${hm(mr)}</b></span></div>`},
+ vtH:(r,d)=>{const dt=dayOf(d),mi=mulIdx(dt),[sr,ss,mr]=sunOf(r,d);
+  return `<div class="hr0"><p class="l"><span>${dt.getMonth()+1}월 ${dt.getDate()}일 ${WD[dt.getDay()]}요일</span><span>음력 ${lunar(dt)}일</span></p><p class="mw"><b class="n">${MUL[mi]}</b><span>${mulWord(mi)}</span></p><div class="fb"><span>물흐름</span><i><u style="width:${FLOW[mi]}%"></u></i><b>${FLOW[mi]}%</b></div><div class="s3"><span>일출<b>${hm(sr)}</b></span><span>일몰<b>${hm(ss)}</b></span><span>월출<b>${hm(mr)}</b></span></div></div>`},
+ vtB:(r,d)=>{const[a,b]=tdRange(r);let o='';for(let k=Math.max(-1,a);k<=Math.min(2,b);k++)o+=`<button type="button" data-tday="${k}" aria-pressed="${k===d}">${['어제','오늘','내일','모레'][k+1]}</button>`;return o},
+ vtE:(r,d)=>extHtml(dayTide(r,d).ex,d===0?nextEx(r)[0]%1440:null,d===0?nowMin():d<0?1441:-1),
  vhW:(r,d)=>`<b class="${d===0?'gd':''}">${dTxt(d)}</b><span>시간별 예보</span>`,
  vtD:(r,d)=>{const dt=dayOf(d),mi=mulIdx(dt),[sr,ss,mr]=sunOf(r,d);
   return `<b class="${d===0?'gd':''}">${dTxt(d)}</b> <span class="mute">음 ${lunar(dt)}일</span><div class="stage1" style="margin-top:6px"><b>${MUL[mi]}</b><span>물흐름 ${FLOW[mi]}%</span><i><u style="width:${FLOW[mi]}%"></u></i></div><div class="suns" style="margin-top:6px"><span class="sr">일출 ${hm(sr)}</span><span class="ss">일몰 ${hm(ss)}</span><span class="mr">월출 ${hm(mr)}</span></div>`}
@@ -972,7 +977,8 @@ function warnRow(r){
  return(old?`<p class="sm" style="margin:4px 0 0">${old}시간 전에 받은 특보 자료예요. 출조 전에 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener" style="color:var(--sea);font-weight:700">기상청</a>에서 최신 특보를 확인하는 걸 추천해요.</p>`:'')+(w.length?w.map(x=>`<p class="sm" style="margin:4px 0 0"><b>${x.t}</b> · ${esc(x.a.join(', '))}</p>`).join('')+'<p class="sm mute" style="margin:4px 0 0">바다에 나가기 전에 최신 상황을 기상청에서 확인하는 걸 추천해요.</p>':old?'':'<p class="sm" style="margin:4px 0 0">지금 이 지역에 발효 중인 풍랑·강풍 등 특보가 없어요.</p>')}
 // ---- 첫 화면 ----
 // 위: 다음 물때까지 남은 시간과 물때·수온·바람·파고, 아래: 하루를 세로 시간축(또는 목록)으로. 색은 시각에 따라 바뀜(applyTheme)
-let HLOOK='axis';try{if(localStorage.getItem('bf_look')==='list')HLOOK='list'}catch{}
+const LOOKN={axis:'시간축',list:'목록',horizon:'수평선',clock:'물시계'};
+let HLOOK='axis';try{const v=localStorage.getItem('bf_look');if(LOOKN[v])HLOOK=v}catch{}
 const nowMin=()=>now.getHours()*60+now.getMinutes();
 const leftTxt=m=>{const h=Math.floor(m/60),q=m%60;return h?`${h}시간${q?` ${q}분`:''}`:`${q}분`};
 const mulWord=i=>isSari(i)?'사리 무렵':isJo(i)?'조금 무렵':i<7?'사리 지나 약해지는 때':'조금 지나 세지는 때';
@@ -999,6 +1005,8 @@ function homeNotes(r){
  const c=o.cold;if(c&&c.diff>=5)line('cold','cold',`<b>냉수대 의심</b> 주변보다 ${c.diff.toFixed(0)}℃ 낮아요`,'a','href="https://www.nifs.go.kr/board/actionBoard0023List.do" target="_blank" rel="noopener"');
  return out.join('')}
 const homePlc=r=>{const n=r&&r.place?r.name:'지역 고르기';return`<button type="button" class="plc" data-pick aria-label="${esc(n)}, 다른 지역 고르기"><span>${esc(n)}</span>${ICH.down}</button>`};
+const z0=()=>document.documentElement.dataset.fs==='lg'?1.18:1;
+const favRow=()=>FAVROW&&FAV.some(id=>PBY[id]&&id!==S.r)?`<div class="favs">${FAV.filter(id=>PBY[id]).map(id=>`<button type="button" data-favgo="${id}" aria-current="${id===S.r}">${esc(PBY[id].n)}</button>`).join('')}</div>`:'';
 function homeAxis(ex,nx,sun,H){
  const t=nowMin(),y=m=>Math.round(m/1440*H),ny=y(t);
  const e=ex.map(x=>{const m=tm(x[0]),on=nx&&nx[0]===m,hi=x[1]==='만조',top=Math.min(H-(on?16:8),Math.max(on?20:8,y(m)));
@@ -1022,19 +1030,28 @@ function homeTop(){
   const lv=(v,a,b)=>v==null?'':v>=b?'l2':v>=a?'l1':'',num=(v,u)=>v==null?'–':`${v.toFixed(1)}<small>${u}</small>`;
   const cell=(k,c,n,v)=>`<button type="button" class="${c}" data-term="${k}"><span class="dt">${n}</span><span class="dd">${v}</span></button>`;
   const so=r.live.sun?sunOf(r,0):null,sun=so?[['일출',so[0]],['일몰',so[1]]]:[];
-  const z=document.documentElement.dataset.fs==='lg'?1.18:1,H=Math.round(Math.max(262,Math.min(350,$('#scr').clientHeight/z-522)));
-  const favs=FAVROW&&FAV.some(id=>PBY[id]&&id!==S.r)?`<div class="favs">${FAV.filter(id=>PBY[id]).map(id=>`<button type="button" data-favgo="${id}" aria-current="${id===S.r}">${esc(PBY[id].n)}</button>`).join('')}</div>`:'';
-  h=`<header class="hd"><div class="tp">${homePlc(r)}${wn?'<span class="ix">특보 발효 중</span>':sc==null?'':`<button type="button" class="ix" data-term="chuljo">출조지수 ${sc} ${grade(sc)[0]}</button>`}</div>
+  const z=z0(),H=Math.round(Math.max(262,Math.min(350,$('#scr').clientHeight/z-522)));
+  const cells=(x,i)=>cell('mulddae','','물때',MUL[i])+cell('suon','','수온',num(x.wt,'℃'))+cell('pung',lv(x.ms,8,12),x.deg==null?'바람':`${dir8(x.deg)}풍 <span class="wa">${arrow(x.deg)}</span>`,num(x.ms,'m/s'))+cell('pago',lv(x.wave,1.5,2),'파고',num(x.wave,'m'));
+  const notes=homeNotes(r),q3=T?`<div class="q3"><div><span>지금 물높이</span><b>${Math.round(T.at(t))}cm</b></div><div><span>한 시간에</span><b>${f.near?'멈춤':f.v+'cm'}</b></div><div><span>오늘 높이 차</span><b>${Math.max(...hs)-Math.min(...hs)}cm</b></div></div>`:'';
+  const tp=`<div class="tp">${homePlc(r)}${wn?'<span class="ix">특보 발효 중</span>':sc==null?'':`<button type="button" class="ix" data-term="chuljo">출조지수 ${sc} ${grade(sc)[0]}</button>`}</div>`;
+  const big=nx?`<div class="hr0"><p class="l">${nx[1]}까지</p><p class="n">${leftTxt(nx[0]-t)}</p><button type="button" class="f" data-term="${f.term}" aria-label="${hm(nx[0])} ${nx[1]}, 지금 ${f.t}. 뜻 보기"><b>${nx[3]>0?'내일 ':''}${hm(nx[0])}</b><i></i>${f.t}</button></div>`:'';
+  const day=`<p class="day"><span>${now.getMonth()+1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일</span><span>${mulWord(i)}</span></p>`,more='<button type="button" class="bt1" id="tmore">상세 물때 보기</button>';
+  if(T&&nx&&LOOKS[HLOOK]){ // 수평선·물시계: 윗부분이 통째로 바뀌고 나머지는 같음
+   const c={T,f,nx,ex,sun,t,head:tp+big,head2:tp+`<p class="day2">${now.getMonth()+1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일</p>`,left:leftTxt,flow:m=>flowAt(T,m),cells:cells(x,i),
+    H:Math.round(Math.max(530,Math.min(760,$('#scr').clientHeight/z0()-20-(notes.match(/class="hnote/g)||[]).length*62))),
+    cellsAt(h){if(h==null)return cells(x,i);const y=liveRow(r,0,h)||{},n=v=>v==null||v==='–'?null:+v;return cells({ms:n(y.ms),deg:y.deg,wave:n(y.wave),wt:n(y.wt)},i)}};
+   h=`${LOOKS[HLOOK](c)}${notes}${favRow()}<section class="cd" aria-label="오늘 물때">${day}${HLOOK==='clock'?homeList(ex,nx,sun):''}${q3}${more}</section>`;
+  }else h=`<header class="hd"><div class="tp">${homePlc(r)}${wn?'<span class="ix">특보 발효 중</span>':sc==null?'':`<button type="button" class="ix" data-term="chuljo">출조지수 ${sc} ${grade(sc)[0]}</button>`}</div>
   <div class="hr0">${nx?`<p class="l">${nx[1]}까지</p><p class="n">${leftTxt(nx[0]-t)}</p><button type="button" class="f" data-term="${f.term}" aria-label="${hm(nx[0])} ${nx[1]}, 지금 ${f.t}. 뜻 보기"><b>${nx[3]>0?'내일 ':''}${hm(nx[0])}</b><i></i>${f.t}</button>`:'<p class="l">만조·간조</p><p class="n sm0">물때 자료를 받지 못했어요</p>'}</div>
   <div class="v4">${cell('mulddae','','물때',MUL[i])}${cell('suon','','수온',num(x.wt,'℃'))}${cell('pung',lv(x.ms,8,12),x.deg==null?'바람':`${dir8(x.deg)}풍 <span class="wa">${arrow(x.deg)}</span>`,num(x.ms,'m/s'))}${cell('pago',lv(x.wave,1.5,2),'파고',num(x.wave,'m'))}</div></header>
-  ${homeNotes(r)}${favs}
-  <section class="cd" aria-label="오늘 물때"><p class="day"><span>${now.getMonth()+1}월 ${now.getDate()}일 ${WD[now.getDay()]}요일</span><span>${mulWord(i)}</span></p>
-  ${T?`${HLOOK==='list'?homeList(ex,nx,sun):homeAxis(ex,nx,sun,H)}<div class="q3"><div><span>지금 물높이</span><b>${Math.round(T.at(t))}cm</b></div><div><span>한 시간에</span><b>${f.near?'멈춤':f.v+'cm'}</b></div><div><span>오늘 높이 차</span><b>${Math.max(...hs)-Math.min(...hs)}cm</b></div></div>`:'<p class="none">물때 자료를 받으면 여기에 만조·간조 시각이 나와요.</p>'}
-  <button type="button" class="bt1" id="tmore">상세 물때 보기</button></section>`;
+  ${notes}${favRow()}
+  <section class="cd" aria-label="오늘 물때">${day}
+  ${T?`${HLOOK==='list'?homeList(ex,nx,sun):homeAxis(ex,nx,sun,H)}${q3}`:'<p class="none">물때 자료를 받으면 여기에 만조·간조 시각이 나와요.</p>'}
+  ${more}</section>`;
  }
  if(el._h===h)return;
  const at=[...el.querySelectorAll('button,a')].indexOf(document.activeElement);
- el._h=h;el.innerHTML=h;
+ el._h=h;el.innerHTML=h;if(LOOKS[HLOOK])LOOKS.paint(el);
  if(at>=0){const b=el.querySelectorAll('button,a')[at];if(b)b.focus({preventScroll:true})}
 }
 function renderHome(){
@@ -1470,15 +1487,14 @@ function renderCal(){
  <div class="card">
   <div class="mhead"><button type="button" id="pm" aria-label="이전 달"${co<=CAL_MIN?' disabled':''}>‹</button><b>${y}년 ${m+1}월</b><button type="button" id="nm" aria-label="다음 달"${co>=CAL_MAX?' disabled':''}>›</button></div>
   <div class="cal" id="calg">${cells}</div>
-  <p class="sm mute" style="margin:8px 0 0">파란 칸은 사리(물살 센 날) · 테두리는 오늘 · 물때는 음력으로 계산한 예시</p>
+  <p class="sm mute" style="margin:8px 0 0">옅은 파란 칸은 물살이 센 사리, 금색 테두리는 오늘이에요. 물때는 음력으로 계산했어요.</p>
  </div>
- <div class="card"><h3>${s.getMonth()+1}월 ${s.getDate()}일 (${'일월화수목금토'[s.getDay()]}) · ${MUL[si]}</h3>
-  <div class="sm">음력 ${lunar(s)}일 · ${isSari(si)?'사리':isJo(si)?'조금':'중간 물때'}</div>
-  <div class="fish">${ex.map(x=>`<span>${x[1]} ${hm(x[0])}</span>`).join('')}</div>
-  <div class="sm mute">${esc(r.name)} 기준 ${isReal?'실제 예보 시각 (국립해양조사원)':'예상 시각 (하루 약 50분씩 늦어지는 걸로 계산)'}</div></div>
+ <div class="card"><div class="sel1"><b>${MUL[si]}</b><span>${s.getMonth()+1}월 ${s.getDate()}일 ${'일월화수목금토'[s.getDay()]}요일<br>음력 ${lunar(s)}일, ${isSari(si)?'사리':isJo(si)?'조금':'중간 물때'}</span></div>
+  ${extHtml(ex.map(x=>[hm(x[0]),x[1]]),null,-1)}
+  <div class="sm mute">${esc(r.name)} 기준 ${isReal?'예보 시각이에요 (국립해양조사원)':'어림한 시각이에요 (하루 약 50분씩 늦어지는 걸로 계산)'}</div></div>
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
  $('#v-rule').innerHTML=`
- <div class="card"><h3>지금 금어기</h3><div class="now-list">${cur.length?cur.map(b=>`<span>${b[0]} ~${b[2].split('~')[1]}</span>`).join(''):'<span>없음</span>'}</div></div>
+ <div class="card"><h3>지금 금어기</h3>${cur.length?`<ul class="bnow">${cur.map(b=>{const[,,c,d]=b[1].find(([a,b2,c,d])=>tdo>=doy(a,b2)&&tdo<=doy(c,d)),w=c===12&&d===31&&b[1].find(q=>q[0]===1&&q[1]===1),n=doy(w?w[2]:c,w?w[3]:d)-tdo+(w?365:0);return`<li><b>${b[0]}</b><span><em>${n?`${n}일 남음`:'오늘까지'}</em>${w?w[2]:c}월 ${w?w[3]:d}일까지</span></li>`}).join('')}</ul>`:'<p style="margin:0">오늘 금어기인 어종이 없어요.</p>'}</div>
  <div class="card"><h3>어종별 금어기</h3>
   <div class="tl"><div></div><div class="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(x=>`<span>${x}</span>`).join('')}</div>
   ${BAN.map(b=>`<div>${b[0]}</div><div class="trk ${inBan(b)?'now':''}">${b[1].map(([a,b2,c,d])=>{const s1=doy(a,b2),e1=doy(c,d);return `<i style="left:${s1/365*100}%;width:${(e1-s1+1)/365*100}%"></i>`}).join('')}<u style="left:${tdo/365*100}%"></u></div><div class="per">${b[2]}</div>`).join('')}</div>
@@ -1511,7 +1527,7 @@ const INFO={
  tide:['상세 물때','2단계 · 웹앱 첫 버전','홈의 물때 칸에서 들어오는 화면이에요. 하루 물때 곡선 하나에 만조·간조 시각과 높이(직전보다 얼마나 오르내리는지), 일출·일몰·월출, 지금 시각을 함께 그리고, 아래 표에 3시간 간격 날씨·기온·바람·파고·수온·강수를 붙였어요. 이전·다음 날로 넘겨 볼 수 있어요.',[['국립해양조사원 조석예보','만조·간조 시각과 높이, 곡선'],['한국천문연구원 출몰시각','일출·일몰·월출, 음력'],['앱 자체 계산','물때 단계와 물흐름 % (사리 100% 기준)'],['기상청 단기예보·해양기상','시간대별 날씨, 기온, 바람, 파고, 강수'],['국립해양조사원 실시간 해양관측','수온']]],
  guide:['초보자 가이드','첫 버전','위쪽 칸을 바늘 매듭 / 매듭 종류 / 릴 줄 감기 / 낚시 종류 / 어종별 장비로 나눴어요. 매듭과 줄 감기는 단계별 그림을 옆으로 넘겨 보고, 어종을 누르면 낚싯대·릴·줄·바늘 호수와 미끼 순위가 나와요. 추정 표시는 출시 전 확인이 필요한 값이에요.',[['바다타임 채비 페이지 · 다이와','어종별 낚싯대·릴·줄·바늘 호수'],['NetKnots · AFTCO','매듭 순서 (클린치, FG, PR 등)'],['직접 그린 그림','단계별 설명 그림'],['유튜브 요정 채널 (예정)','매듭·채비 영상 연결']]],
  more:['더보기','첫 버전','금어기, 금지구역, 물때 달력과 초보 가이드를 아이콘으로 모아 둔 곳이에요. 보는 방법, 설정, 장비 추천, 의견 보내기도 여기에서 열어요.',[['기기 안에 저장','보는 방법, 밤 화면, 기본 지역 같은 설정']]],
- look:['보는 방법','첫 버전','홈의 물때를 세로 시간축으로 볼지 목록으로 볼지 골라요.',[['기기 안에 저장','고른 방법은 이 폰에만 저장']]],
+ look:['보는 방법','첫 버전','홈의 물때를 시간축, 목록, 수평선, 물시계 가운데 골라 볼 수 있어요.',[['기기 안에 저장','고른 방법은 이 폰에만 저장']]],
  settings:['설정','첫 버전','밤 화면, 글자 크기, 내 위치, 기본 지역, 즐겨찾기 줄을 바꾸고 자료 출처를 볼 수 있어요.',[['기기 안에 저장','설정은 이 폰에만 저장']]],
  rule:['금어기','2~3단계','지금 금어기인 어종, 어종별 금어기, 잡으면 안 되는 크기를 보여줘요.',[['해양수산부 수산자원관리법 시행령','금어기·금지체장 (2026년 12월 원문 확인)']]],
  map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 전국 1,395곳 낚시 지역을 점으로 보여주고, 항·방파제 이름으로 찾으면 그 자리로 이동해 가장 가까운 지점의 물때·바람·파고·수온을 보여줘요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
@@ -1537,16 +1553,20 @@ function renderTide(){
  const r=R[S.r];
  if(r.place&&!r.live.ok.tide){$('#v-tide').innerHTML=`<div class="card"><h3>${esc(r.name)}</h3><p style="margin:0">물때 자료를 지금 받지 못했어요. 잠시 뒤에 다시 열어 주세요.</p></div>`;return}
  $('#v-tide').innerHTML=`
- <div class="dhd" data-h="vtD">${PART.vtD(r,0)}</div>
- <p class="note" style="text-align:center">${esc(r.name)} · ${upLabel()}</p>
- ${warnBox(r)}${stepBar()}
- ${strip(r,{k:'vt',cw:44,lw:46,H:160,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
- <p class="shint">곡선과 표를 옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요. 위 버튼으로 3시간·1시간 간격을 바꿔요.</p>
- <p class="sm mute">붉은 칸은 낚시하기 힘든 시간(바람 8m/s·파고 1.5m·비 1mm 이상) · 금색 점선은 지금 시각, 회색 바탕은 밤 · 곡선의 빨간 점은 만조, 파란 점은 간조 · 바람 화살표는 바람이 불어가는 방향${r.live&&r.live.tideHr?' · 물 높이는 해양조사원 1시간 예보값':' · 물 높이는 만조·간조 사이를 계산한 값'}</p>
+ <header class="hd tdh"><div class="tp">${homePlc(r)}</div><div data-h="vtH">${PART.vtH(r,0)}</div></header>
+ ${warnBox(r)}
+ <div class="dch" role="group" aria-label="날짜" data-h="vtB">${PART.vtB(r,0)}</div>
+ <section class="cd" aria-label="만조와 간조" data-h="vtE">${PART.vtE(r,0)}</section>
+ <section class="cd"><div class="chh"><h3>시간별 바다</h3>${stepBar()}</div>
+ ${strip(r,{k:'vt',cw:46,lw:50,H:184,labels:1,rows:['날씨','기온','바람','파고','물높이','수온','강수']})}
+ <ul class="lgd"><li><i style="background:#e5b93c"></i>지금</li><li><i style="background:light-dark(#d3dcec,#0a1530);box-shadow:inset 0 0 0 1px var(--hline)"></i>밤</li><li><i style="background:light-dark(#ffcfc8,#7a2b26)"></i>낚시하기 힘든 시간</li></ul>
+ <details><summary>표 읽는 법과 자료 출처</summary><p>옆으로 밀면 시간이 넘어가고, 밤 12시를 지나면 다음 날로 이어져요.</p><p>붉은 칸은 바람 8m/s, 파고 1.5m, 비 1mm 이상이에요. 바람 화살표는 바람이 불어가는 방향이에요.</p><p>${r.live&&r.live.tideHr?'물높이는 국립해양조사원 1시간 예보값이에요.':'물높이는 만조와 간조 사이를 계산한 값이에요.'} 날씨는 기상청, 해와 달 시각은 한국천문연구원 자료예요.</p><p>${upLabel()}</p></details></section>
+ <button type="button" class="lkr" data-go="calendar">물때 달력 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  <div class="ad">광고 배너 자리 · 애드몹 320×50</div>`;
  stripInit($('#v-tide'));
 }
-$('#v-tide').addEventListener('click',e=>{if(e.target.id==='tback')go('home')});
+$('#v-tide').addEventListener('click',e=>{let b;if(e.target.closest('[data-go=calendar]')){go('calendar');return}
+ if(b=e.target.closest('[data-tday]')){const d=+b.dataset.tday,el=$('#v-tide .hs'),st=+el.dataset.step;el.scrollLeft=(((d-el.dataset.a)*24+(d?0:now.getHours()))/st|0)*el.dataset.cw;stripScrolled(el);const q=$(`#v-tide [data-tday="${d}"]`);if(q)q.focus({preventScroll:true})}});
 $('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmore')){delete SPOS.vt;go('tide')}});
 const ORDER=['home','tide','map','more','guide','calendar','rule','gear','look','settings','feedback','community','report'];const ORDER_OLD=['home','tide','map','report','community','calendar','gear'];
 function renderPanel(){
@@ -1562,7 +1582,7 @@ function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
- $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]],['inmap',!!BIG&&t==='map']])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
+ $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]],['intide',t==='tide'],['inmap',!!BIG&&t==='map']])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
  if(!noHash&&location.hash!=='#'+t){try{history.pushState({bf:1},'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
@@ -1784,14 +1804,21 @@ $('#tsheet').addEventListener('click',e=>{if(e.target.id==='tsheet')$('#tsheet')
 function openGuide(h){go('guide');const f=$('#gframe');let ok=false;try{ok=/guide\.html$/.test(f.contentWindow.location.pathname)}catch(_){}
  if(ok)f.contentWindow.location.replace('guide.html#'+h);else f.src='guide.html#'+h}
 $('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;openGuide('term-'+curTerm)});
-// 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 저녁 6시~오전 6시 밤바다. 설정에서 항상 밤 화면으로 둘 수 있음
+// 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 오전 6시까지 이어짐. 밤바다(eve)는 더보기나 설정에서 직접 켤 때만
 let NIGHT=false;try{NIGHT=localStorage.getItem('bf_night')==='1'}catch{}
-const dayPart=()=>{const h=now.getHours();return NIGHT||h>=18||h<6?'eve':h<12?'am':'pm'};
+const dayPart=()=>{const h=now.getHours();return NIGHT?'eve':h>=6&&h<12?'am':'pm'};
 function applyTheme(){const p=dayPart(),ph=$('#phone');for(const k of['am','pm','eve'])ph.classList.toggle(k,k===p);ph.classList.toggle('night',p==='eve');
- document.querySelector('meta[name=theme-color]').content=p==='eve'?'#081428':S.t==='home'?'#f1f5fb':'#ffffff';$('#mnv').textContent=NIGHT?'켬':'끔';gTheme()}
-$('#mnight').addEventListener('click',()=>{NIGHT=!NIGHT;try{localStorage.setItem('bf_night',NIGHT?'1':'')}catch{}applyTheme()});
-const lookTxt=()=>{$('#mlkv').textContent='지금은 '+(HLOOK==='list'?'목록':'시간축');$('#v-look').querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-checked',(b.dataset.look==='list')===(HLOOK==='list')))};lookTxt();
-$('#v-look').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;HLOOK=b.dataset.look;try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
+ document.querySelector('meta[name=theme-color]').content=p==='eve'?'#081428':S.t==='home'?'#f1f5fb':'#ffffff';$('#mnv').textContent=NIGHT?'켬':'끔';document.querySelectorAll('[data-night]').forEach(b=>b.setAttribute('aria-checked',NIGHT));gTheme()}
+document.querySelectorAll('[data-night]').forEach(b=>b.addEventListener('click',()=>{NIGHT=!NIGHT;try{localStorage.setItem('bf_night',NIGHT?'1':'')}catch{}applyTheme()}));
+const LOOKP={ // 고르기 화면의 작은 그림
+ axis:'<rect width="150" height="104" fill="#e4eeff"/><path d="M26 12v80" stroke="#0b3d91" stroke-opacity=".35" stroke-width="2"/><rect x="36" y="12" width="66" height="17" rx="5" fill="#fff"/><rect x="36" y="72" width="66" height="17" rx="5" fill="#fff"/><path d="M20 50h96" stroke="#e5b93c" stroke-width="3"/><rect x="104" y="42" width="34" height="16" rx="8" fill="#e5b93c"/><path d="M44 20.5h30M44 80.5h30" stroke="#0b3d91" stroke-width="4" stroke-linecap="round"/>',
+ list:'<rect width="150" height="104" fill="#e4eeff"/><rect x="14" y="40" width="122" height="24" rx="7" fill="#fff" stroke="#e5b93c" stroke-width="3"/><path d="M24 17h24M24 30h24M24 52h24M24 76h24M24 90h24" stroke="#0b3d91" stroke-width="5" stroke-linecap="round"/><path d="M62 17h40M62 30h32M62 52h40M62 76h40M62 90h32" stroke="#0b3d91" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/>',
+ horizon:'<defs><linearGradient id="lkh" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0a45b0"/><stop offset="1" stop-color="#8cc3f5"/></linearGradient><linearGradient id="lks" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f7ad9"/><stop offset="1" stop-color="#07265f"/></linearGradient></defs><rect width="150" height="104" fill="url(#lkh)"/><rect y="56" width="150" height="48" fill="url(#lks)"/><path d="M0 56h150" stroke="#fff" stroke-width="1.5"/><path d="M14 18h26M14 31h52" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="96" y="47" width="44" height="18" rx="9" fill="#e5b93c"/><path d="M30 38v12" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/><path d="M24 50h12c0 9-3 15-6 18-3-3-6-9-6-18z" fill="#fff"/>',
+ clock:'<rect width="150" height="104" fill="#1b4d9e"/><circle cx="75" cy="52" r="45" fill="#dbe6f5"/><circle cx="75" cy="52" r="41" fill="#0d3580"/><path d="M75 19a33 33 0 0 1 27 52l-9-6a22 22 0 0 0-18-35z" fill="#8fc1ff"/><path d="M48 71a33 33 0 0 1-5-26l11 3a22 22 0 0 0 4 17z" fill="#8fc1ff"/><circle cx="75" cy="52" r="20" fill="#061c48"/><path d="M90 34l8-10" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/><path d="M66 52h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'};
+const LOOKD={axis:'하루를 세로로 한눈에',list:'만조와 간조를 시간 순서로',horizon:'화면 속 수평선이 지금 물높이',clock:'가운데는 지금 시각, 바늘을 돌리면 다른 시각'};
+$('#lkg').innerHTML=Object.keys(LOOKN).map(k=>`<button type="button" role="radio" data-look="${k}"><svg viewBox="0 0 150 104" aria-hidden="true">${LOOKP[k]}</svg><b>${LOOKN[k]}</b><span>${LOOKD[k]}</span></button>`).join('');
+const lookTxt=()=>{$('#mlkv').textContent='지금은 '+LOOKN[HLOOK];$('#v-look').querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===HLOOK))};lookTxt();
+$('#v-look').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;HLOOK=b.dataset.look;LOOKS.reset();try{localStorage.setItem('bf_look',HLOOK)}catch{}lookTxt();homeTop()});
 const FBH={map:'금지구역·낚시터 위치나 이름이 실제와 다르면 알려 주세요. 현장 사진 설명도 도움이 돼요.',app:'앱을 쓰다 불편했던 점이나 고쳤으면 하는 점을 적어 주세요.',guide:'가이드에 넣으면 좋을 매듭·채비·미끼 같은 나만의 경험을 남겨 주세요.',etc:'그 밖에 하고 싶은 이야기를 적어 주세요.'};
 let FBK='map';
 function fbKind(k){FBK=k;$('#fbk').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));$('#fbh').textContent=FBH[k];$('#fbpw').hidden=k!=='map'}
