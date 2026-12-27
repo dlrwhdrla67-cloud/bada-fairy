@@ -766,7 +766,7 @@ async function loadPlace(id){
  if(OBS&&!okO(ow)){let bd=1e9,bo=null;for(const q of PLACES){const x=q.o&&OBS[q.o];if(okO(x)){const d=kmD(p,q);if(d<bd){bd=d;bo=x}}}if(bo&&bd<60){ow=bo;wd=bd}}
  if(okO(ow)){o.water=ow.w;o.waterAt=(dayAgo(ow.d)>0?'어제 ':'')+ow.at;o.obsName=ow.n;o.obsDist=wd}
  if(o.sst&&o.water!=null&&wd===0){ // 이 지점 관측소 실측이 있으면 모델 값을 실측에 맞춰 평행이동(모델은 관측과 최대 3℃쯤 어긋남)
-  const c=o.sst[ymdL(now)+String(now.getHours()).padStart(2,'0')];
+  const c=o.sst[String(ow.d)+String(ow.at).slice(0,2)]; // 잰 시각의 예측과 견줌(지금 시각과 견주면 시간이 지날수록 값이 널뜀)
   if(c!=null)o.sstGap=Math.abs(o.water-c);
   if(c!=null&&Math.abs(o.water-c)<=4){const k=o.water-c;for(const q in o.sst)o.sst[q]+=k;o.sstAdj=k}}
  o.cold=coldCheck(p,o);
