@@ -466,7 +466,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <link rel="stylesheet" href="catch.css?v=1">
 <link rel="stylesheet" href="home.css?v=2">
 <link rel="stylesheet" href="more.css?v=2">
-<link rel="stylesheet" href="bigmap.css?v=3">
+<link rel="stylesheet" href="bigmap.css?v=4">
 <link rel="stylesheet" href="views.css?v=1">
 </head>
 <body>
@@ -622,7 +622,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
 <script src="looks.js?v=1"></script>
-<script src="bigmap.js?v=2"></script>
+<script src="bigmap.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -798,7 +798,7 @@ const missing=(o,old)=>{const out=[];
  if(!o.ok.tide)out.push('물때');if(!o.ok.wx)out.push('기상청 예보');
  if(o.wxB&&!old){const b=o.wxB,bt=new Date(+b.slice(0,4),+b.slice(4,6)-1,+b.slice(6,8),+b.slice(8,10));if(Date.now()-bt>7*36e5)out.push(`기상청 예보(${agoTxt(Date.now()-bt)} 발표분)`)}
  return out};
-const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측·수치예측모델 수온), 기상청(단기예보), 한국천문연구원(출몰시각·음양력) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
+const SRC_NOTE='데이터 출처: 국립해양조사원(조석예보·실시간 관측·수치예측모델 수온·등대), 기상청(단기예보), 한국천문연구원(출몰시각·음양력), 해양수산부(어항) · 공공데이터포털 제공 · 지역 위치: © OpenStreetMap 기여자';
 const PXY=[[64,172,'start'],[292,98,'end'],[152,206,'start'],[325,150,'end']];
 
 const S={td:0,t:'home',r:'yh',pt:0,seg:'new',cal:new Date(now.getFullYear(),now.getMonth(),1),sel:new Date(now.getFullYear(),now.getMonth(),now.getDate()),g:0};
@@ -1143,7 +1143,7 @@ function mapInit(){
  MAP.cl=new K.MarkerClusterer({map:MAP.map,averageCenter:true,minLevel:9,gridSize:50,styles:[{width:'38px',height:'38px',background:'rgba(11,61,145,.85)',color:'#fff',borderRadius:'19px',textAlign:'center',lineHeight:'38px',fontWeight:'700',fontSize:'13px'}]});
  // 낚시 지역 파란 핀은 숨김: 실제 조과가 쌓인 곳부터 하나씩 넣을 예정
  drawZones();
- BIGMAP.init({MAP,zoneNear,R,esc,gjc:u=>fetch(u).then(x=>x.ok?x.json():Promise.reject(x.status)),kmD,dir8,loadPlace,nearestPlace,nextTide,warnFor,wndTile,wndClass,drawZones,covered:p=>MAP.cov.includes(`${p.sido} ${short(p.sgg)}`),clear(){MAP.sel=null;if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}}});
+ BIGMAP.init({MAP,mapSelect,zoneNear,R,esc,gjc:u=>fetch(u).then(x=>x.ok?x.json():Promise.reject(x.status)),kmD,dir8,loadPlace,nearestPlace,nextTide,warnFor,wndTile,wndClass,drawZones,covered:p=>MAP.cov.includes(`${p.sido} ${short(p.sgg)}`),clear(){MAP.sel=null;if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}}});
  K.event.addListener(MAP.map,'click',e=>{const ll=e.latLng;mapSelect({kind:'pt',lat:ll.getLat(),lon:ll.getLng()})});
  $('#kmsg').hidden=true;{const w=document.querySelector('.kmapw');if(w)w.classList.add('ready')}
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
@@ -1178,13 +1178,14 @@ async function mapSelect(s,quiet){
  if(s.kind==='place'){s.lat=s.p.lat;s.lon=s.p.lon;s.name=s.p.n;s.base={p:s.p,d:0}}
  else if(s.kind==='kakao'){s.base=nearestPlace(s)}
  else if(s.kind==='pt'){s.name='지도에서 고른 자리';s.base=nearestPlace(s)}
+ else if(s.kind==='spot')s.base=nearestPlace(s)
  else{s.lat=s.z.lat;s.lon=s.z.lon;s.name=s.z.n;s.base=nearestPlace(s)}
  MAP.sel=s;
  if(MAP.map){
   const K=MAP.k,pos=new K.LatLng(s.lat,s.lon);
   if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}
   if(s.kind==='kakao'||s.kind==='pt'){MAP.tmp=new K.Marker({position:pos,image:new K.MarkerImage(mapPinSvg('#ff6b4a'),new K.Size(30,39),{offset:new K.Point(15,38)}),zIndex:5});MAP.tmp.setMap(MAP.map)}
-  if(s.kind!=='pt'){if(!quiet||MAP.map.getLevel()>8)MAP.map.setLevel(Math.min(MAP.map.getLevel(),s.kind==='zone'?5:7));
+  if(s.kind!=='pt'&&s.kind!=='spot'){if(!quiet||MAP.map.getLevel()>8)MAP.map.setLevel(Math.min(MAP.map.getLevel(),s.kind==='zone'?5:7));
   MAP.map.panTo(pos)}
  }
  s.quiet=quiet;
@@ -1344,7 +1345,7 @@ const INFO={
  look:['보는 방법','첫 버전','홈의 물때를 시간축, 목록, 수평선, 물시계 가운데 골라 볼 수 있어요.',[['기기 안에 저장','고른 방법은 이 폰에만 저장']]],
  settings:['설정','첫 버전','밤 화면, 글자 크기, 내 위치, 기본 지역, 즐겨찾기 줄을 바꾸고 자료 출처를 볼 수 있어요.',[['기기 안에 저장','설정은 이 폰에만 저장']]],
  rule:['금어기','2~3단계','지금 금어기인 어종, 어종별 금어기, 잡으면 안 되는 크기를 보여줘요.',[['해양수산부 수산자원관리법 시행령','금어기·금지체장 (2026년 12월 원문 확인)']]],
- map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 수심 색과 바람을 등지고 서기 편한 바닷가(초록 선)를 보여줘요. 바닷가를 누르거나 항·방파제 이름으로 찾으면 그 자리의 다음 물때, 바람, 수심이 나와요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
+ map:['낚시터 지도','3단계 · 낚시터 지도','카카오 지도 위에 수심 색과 바람을 등지고 서기 편한 바닷가(초록 선)를 보여줘요. 항·방파제 이름표나 바닷가를 누르면 그 자리의 다음 물때, 바람, 수심이 나와요. 시·군이 고시한 낚시 금지·제한 구역은 빨간 영역으로 겹쳐 보여요.',[['카카오맵 JavaScript API','지도 바탕, 항·방파제 장소 검색 (결과는 저장하지 않고 그때그때 검색)'],['국립해양조사원·기상청 (공공데이터포털)','고른 곳에서 가장 가까운 지점의 물때·날씨·수온'],['시·군 낚시 금지·제한·통제구역 고시 (공공데이터포털 파일)','전국 통합 자료가 없어 시·군별로 모아요'],['OpenStreetMap','지역 이름과 위치']]],
  report:['조황 모아보기','2~3단계','어종·낚시 종류·지역 키워드로 블로그와 카페의 조황 글을 찾아 제목·요약·링크만 보여줍니다. 글을 복사해 다시 올리지 않고, 누르면 원문으로 이동해요.',[['네이버 검색 API (블로그·카페)','제목, 요약, 링크, 날짜. 하루 25,000회까지 무료'],['밴드','공개 검색 API가 없어 첫 버전에서는 제외 검토']]],
  feedback:['의견 보내기','첫 버전','지도 위치가 다르거나 앱이 불편할 때, 가이드에 넣고 싶은 내용이 있을 때 운영자에게만 조용히 보내는 창구예요. 지도의 금지구역 안내에서 누르면 그 위치가 미리 적혀서 넘어와요.',[['자체 저장소 (무료 서비스로 준비 중)','보낸 글은 운영자만 볼 수 있게 저장']]],
  community:['커뮤니티','3단계 · 지도와 함께','사용자가 직접 조과 사진과 글을 올리고 추천 낚시터를 공유합니다. 좋아요가 많은 글은 인기 탭에 올라가요. 아래 ‘조과 올리기’를 눌러 사진을 넣어 볼 수 있어요.',[['자체 데이터베이스 (예: Supabase 무료 티어)','글, 사진, 좋아요, 댓글 저장'],['카카오 또는 구글 로그인','글쓴이 확인'],['신고·차단 기능','광고 도배나 금지구역 포인트 공유 관리']]],

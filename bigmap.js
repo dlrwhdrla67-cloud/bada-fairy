@@ -1,7 +1,7 @@
 // 크게 보는 지도: 카카오 지도를 화면 가득 깔고 수심 색·편한 자리·바람·금지구역을 오른쪽 아이콘으로 켜고 끔
 // 지도 띄우기·검색·내 위치·조과는 index.html의 것을 그대로 씀
 window.BIGMAP = (() => {
-const S = { ez: true, wnd: false, dep: true, ban: true, sat: false, dt: 0, why: false, busy: true, seen: 0 };
+const S = { spot: true, ez: true, wnd: false, dep: true, ban: true, sat: false, dt: 0, why: false, busy: true, seen: 0 };
 const GREEN = '#0e9f6e', WCOL = ['#1fae7c', '#e8b417', '#e5533d'];
 const DCOL = ['#c1dcf4', '#a4caef', '#87b4e4', '#6999d5', '#5582c0', '#486ca2']; // scripts/build-depth-color.py의 색을 옅은 바다색 위에 얹은 값
 const DEP_LV = 9, SHORE_LV = 7; // 이보다 멀리서 보면 칸이 너무 많아 그리지 않음
@@ -9,6 +9,7 @@ let X = null, K, map, layer = null, lines = [], wind = null, run = 0;
 const $ = s => document.querySelector(s);
 const ic = d => `<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BTN = [
+  ['spot', '장소', '<path d="M4 5.5h16v9.5h-6.2L12 18.5 10.2 15H4z"/><path d="M8 10.2h8"/>'],
   ['ez', '편한 자리', '<path d="M12 21s6.5-5.7 6.5-11a6.5 6.5 0 0 0-13 0c0 5.3 6.5 11 6.5 11z"/><path d="M9.3 10.2l2 2 3.6-3.9"/>'],
   ['wnd', '바람', '<path d="M3 9h10.5a2.75 2.75 0 1 0-2.7-3.3M3 13h15.5a2.75 2.75 0 1 1-2.7 3.3M3 17h7.5a2.2 2.2 0 1 1-2.1 2.8"/>'],
   ['dep', '수심', '<path d="M3 6c3 0 3 2 6 2s3-2 6-2 3 2 6 2M5 12c2.3 0 2.3 1.7 4.7 1.7S12 12 14.3 12s2.4 1.7 4.7 1.7M8 18c1.3 0 1.3 1.2 2.7 1.2S12 18 13.3 18s1.4 1.2 2.7 1.2"/>'],
@@ -86,9 +87,49 @@ function makeLayer() {
   return l;
 }
 
+// ---- 항·방파제·섬·해변 이름표 (data/spots.json, 만드는 법은 scripts/build-spots.py) ----
+const KIND = {
+  h: ['항', '<path d="M12 7.5V20M7.5 11h9M5 13.5c.4 4 3.4 6.5 7 6.5s6.6-2.5 7-6.5"/><circle cx="12" cy="5.2" r="2.2"/>'],
+  b: ['방파제', '<path d="M8.5 20l1.4-11h4.2l1.4 11M9 9l3-4 3 4M5 20h14M9.3 14.5h5.4"/>'],
+  i: ['섬', '<path d="M3 18.5h18M5.5 18.5c1.2-6 3.6-9.5 6.5-9.5s5.3 3.5 6.5 9.5"/>'],
+  s: ['해변', '<path d="M12 21V9M4.5 11.5a7.5 7.5 0 0 1 15 0z"/>'] };
+const spotLv = s => s[4] === 0 ? 11 : s[1] === 'h' ? 8 : s[1] === 'i' ? 7 : 6; // 이 단계까지 가까이 가야 보임 (국가어항은 멀리서도)
+let spots = null, tags = new Map();
+const tw = s => { let w = 0; for (const c of s) w += c > '\u00ff' ? 14.2 : c === ' ' ? 4 : 8; return w; }; // 이름 폭 어림
+async function spotDraw() {
+  spots ||= X.gjc('data/spots.json').then(j => j.s.map((s, i) => ({ i, s, r: j.r[s[5]] }))).catch(() => { spots = null; return []; });
+  const all = await spots, lv = map.getLevel(), el = $('#kmap'), W = el.clientWidth, H = el.clientHeight, pr = map.getProjection(), want = new Map(), box = [];
+  const big = document.documentElement.dataset.fs === 'lg' ? 1.18 : 1, sel = X.MAP.sel && X.MAP.sel.spot;
+  if (S.spot) {
+    const b = map.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), my = (ne.getLat() - sw.getLat()) * .15, mx = (ne.getLng() - sw.getLng()) * .15;
+    const inn = all.filter(({ s, i }) => (lv <= spotLv(s) || i === sel) && s[2] > sw.getLat() - my && s[2] < ne.getLat() + my && s[3] > sw.getLng() - mx && s[3] < ne.getLng() + mx);
+    if (sel != null) inn.sort((a, c) => (c.i === sel) - (a.i === sel)); // 고른 곳은 늘 보이게
+    const hit = (x0, y0, x1, y1) => box.some(q => x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]), dots = [];
+    for (const o of inn) { // 중요한 곳부터 자리를 잡고, 겹치면 이름 없이 점만
+      const p = pr.containerPointFromCoords(new K.LatLng(o.s[2], o.s[3])), w = tw(o.s[0]) * big + 6;
+      if (p.x < -W * .15 || p.x > W * 1.15 || p.y < -H * .15 || p.y > H * 1.15) continue;
+      const r = [p.x - 15, p.y - 15, p.x + 15 + w, p.y + 15];
+      if (hit(...r)) dots.push([o, p]); else { box.push(r); want.set(o.i, [o, true]); }
+    }
+    if (lv <= 7) for (const [o, p] of dots) { const r = [p.x - 8, p.y - 8, p.x + 8, p.y + 8]; if (!hit(...r)) { box.push(r); want.set(o.i, [o, false]); } }
+  }
+  tags.forEach((t, i) => { const w = want.get(i); if (!w || w[1] !== t.full) { t.ov.setMap(null); tags.delete(i); } });
+  want.forEach(([o, full], i) => {
+    let t = tags.get(i);
+    if (!t) {
+      const e = document.createElement('button'), [kn, d] = KIND[o.s[1]]; e.type = 'button'; e.className = `sp ${o.s[1]}${full ? '' : ' dot'}`;
+      e.setAttribute('aria-label', `${o.s[0]}, ${o.r} ${kn}`); e.innerHTML = full ? `<i>${ic(d)}</i><b>${X.esc(o.s[0])}</b>` : '<i></i>';
+      e.addEventListener('click', ev => { ev.stopPropagation(); X.mapSelect({ kind: 'spot', lat: o.s[2], lon: o.s[3], name: o.s[0], region: o.r, spot: o.i }); });
+      const ov = new K.CustomOverlay({ position: new K.LatLng(o.s[2], o.s[3]), content: e, xAnchor: 0, yAnchor: .5, zIndex: full ? 4 : 3, clickable: true });
+      ov.setMap(map); tags.set(i, t = { ov, e, full });
+    }
+    t.e.classList.toggle('on', i === sel);
+  });
+}
+
 // ---- 그리기 ----
 async function paint() {
-  const no = ++run; layer.fill();
+  const no = ++run; layer.fill(); spotDraw();
   const c = map.getCenter(), w = await windOf({ lat: c.getLat(), lon: c.getLng() }).catch(() => null); if (no !== run) return;
   const lv = map.getLevel(), b = map.getBounds(), next = []; let n = 0;
   if ((S.ez || S.wnd) && lv <= SHORE_LV && w && !w.none && !(S.ez && rough(w))) {
@@ -118,7 +159,7 @@ const near = async s => { // 고른 자리에서 가장 가까운 해안 구간
 };
 function pickHtml(s) {
   const e = X.esc, z = s.kind === 'zone' ? s.z : inZone(s.lat, s.lon) || (s.kind === 'pt' && s.seg && s.seg.z), w = wind, g = s.seg, x = '<button type="button" class="bx" data-bx aria-label="닫기">' + ic('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
-  const title = s.kind === 'place' || s.kind === 'kakao' ? s.name : '';
+  const title = ['place', 'kakao', 'spot'].includes(s.kind) ? s.name : '';
   if (z) return `${x}<p class="b1 no">${e(z.n)}</p><p class="b2"><b>${z.kind === '출입통제' ? '출입 통제' : '낚시 ' + e(z.kind || '금지')} 구역이에요.</b> ${e(z.desc || '')}${z.period ? ` 기간: ${e(z.period)}` : ''}</p><p class="b3">${z.poly ? '' : '대략적인 위치예요. '}${z.date && z.date < '2024' ? '오래된 자료라 바뀌었을 수 있어요. ' : ''}현장 안내판과 시·군 고시를 확인하는 걸 추천해요.<br>출처: ${z.url ? `<a href="${e(z.url)}" target="_blank" rel="noopener">${e(z.src || '자료')}</a>` : e(z.src || '')}${z.date ? ` · ${e(z.date)}` : ''} <button type="button" class="bfb" data-fb="${e(z.n)}">위치가 달라요</button></p>`;
   const cl = g && w && !w.none ? X.wndClass(g, w) : null, bad = w && !w.none ? rough(w) : '';
   const wt = !w || w.none ? '이 시각 예보가 없어요' : `${cl == null || w.ms < 3 ? '' : ['등 뒤에서 ', '옆에서 ', '정면에서 '][cl]}${X.dir8(w.deg)}풍 ${w.ms}m/s`;
@@ -126,7 +167,7 @@ function pickHtml(s) {
   const say = !g ? '바닷가를 눌러 보세요' : bad ? bad.replace('편한 자리를 고르지 않았어요', '다른 날을 추천해요') : cl == null ? '고른 바닷가예요' : cl === 2 ? '바람을 정면으로 맞는 자리예요' : cl === 1 ? '옆바람이 부는 자리예요' : !(g.d > 0 && g.d <= 10) ? '바람은 편하지만 앞이 얕은 자리예요' : '서기 편한 자리예요';
   const nt = s.base && X.R[s.base.p.id] && X.R[s.base.p.id].live && X.nextTide(X.R[s.base.p.id]);
   const nz = X.zoneNear(s, 1)[0]; // 이 자리는 아니지만 1km 안에 있는 금지구역
-  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && g ? `<p class="b2">${say}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}${nz ? `<dt>금지구역</dt><dd>${nz.d < .1 ? '바로 옆' : `${nz.d.toFixed(1)}km 옆`} ${e(nz.z.n)}</dd>` : ''}</dl>
+  return `${x}<p class="b1">${title ? e(title) : say}</p>${title && (g || s.region) ? `<p class="b2">${[s.region && e(s.region), g && say].filter(Boolean).join(' · ')}</p>` : ''}<dl>${nt ? `<dt>다음 ${e(nt[1])}</dt><dd>${e(nt[0])}</dd>` : ''}<dt>바람</dt><dd>${wt}</dd>${dt ? `<dt>수심</dt><dd>${dt}</dd>` : ''}${nz ? `<dt>금지구역</dt><dd>${nz.d < .1 ? '바로 옆' : `${nz.d.toFixed(1)}km 옆`} ${e(nz.z.n)}</dd>` : ''}</dl>
    ${g ? `<p class="b3">${s.base && !X.covered(s.base.p) ? '<b>이 지역은 아직 금지구역 자료를 모으지 못했어요.</b> ' : ''}수심 거리는 25m쯤 다를 수 있어요. 들어가도 되는 곳인지 위성사진과 현장 안내판을 확인하는 걸 추천해요.</p>` : ''}${s.base ? `<div class="bbt"><button type="button" id="mTide">상세 물때</button><button type="button" id="mHome">이 지역 홈으로</button>${s.url ? `<a href="${e(s.url)}" target="_blank" rel="noopener">카카오맵</a>` : ''}</div>` : ''}`;
 }
 function card() {
@@ -136,7 +177,7 @@ function card() {
   $('#bwind').innerHTML = !w ? (S.busy ? '' : '바람 자료 없음') : w.none ? `${X.esc(w.at)} 예보 없음` : `${X.esc(w.at)} <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="transform:rotate(${w.deg + 180}deg)"><path d="M12 2l6.5 19L12 16.5 5.5 21z" fill="currentColor"/></svg>${X.dir8(w.deg)}풍 <b>${w.ms}</b>m/s`;
   $('#bkey').hidden = !S.dep || lv > DEP_LV;
   $('.bcard').classList.toggle('picked', !!show);
-  const src = ['지도 © Kakao', '바람 기상청']; if (S.dep || S.ez) src.push('수심 해양수산부 연안정보도(2011)'); if (S.ez || S.wnd) src.push('해안선 © OpenStreetMap 기여자'); if (S.ban) src.push('금지구역 각 시·군 고시 등');
+  const src = ['지도 © Kakao', '바람 기상청']; if (S.dep || S.ez) src.push('수심 해양수산부 연안정보도(2011)'); if (S.spot) src.push('항·방파제 해양수산부, 국립해양조사원'); if (S.ez || S.wnd || S.spot) src.push(`${[(S.ez || S.wnd) && '해안선', S.spot && '섬·해변'].filter(Boolean).join('·')} © OpenStreetMap 기여자`); if (S.ban) src.push('금지구역 각 시·군 고시 등');
   $('#bsrc').textContent = src.join(' · ');
   if (show) { el.innerHTML = pickHtml(s); return; }
   const line = (t, more = '') => `<p class="b1">${t}</p>${more}`;
@@ -161,7 +202,7 @@ function init(ctx) {
 function keep() { const s = X.MAP.sel, e = $('#kmap'); if (!s || s.quiet) return; const o = s.kind === 'zone' ? s.z : s; if (o.lat == null) return;
   const q = new K.LatLng(o.lat, o.lon), p = map.getProjection().containerPointFromCoords(q); if (p.x < 40 || p.y < 90 || p.x > e.clientWidth - 90 || p.y > e.clientHeight - 90) map.panTo(q); }
 // 지도에서 자리를 골랐을 때(index.html의 mapSelect가 부름)
-async function picked(s) { if (!X) return; card(); if (s.kind !== 'zone') { s.seg = await near(s); if (X.MAP.sel === s) card(); } }
+async function picked(s) { if (!X) return; card(); spotDraw(); if (s.kind !== 'zone') { s.seg = await near(s); if (X.MAP.sel === s) card(); } }
 
 document.addEventListener('click', e => {
   if (!X) return; let b;
@@ -174,7 +215,7 @@ document.addEventListener('click', e => {
     document.querySelectorAll('[data-bl]').forEach(x => x.setAttribute('aria-pressed', S[x.dataset.bl])); paint();
   } else if (b = e.target.closest('[data-bz]')) map.setLevel(map.getLevel() + +b.dataset.bz, { animate: true });
   else if (e.target.closest('[data-bq]')) { S.why = !S.why; card(); $('[data-bq]').focus(); }
-  else if (e.target.closest('[data-bx]')) { X.clear(); card(); }
+  else if (e.target.closest('[data-bx]')) { X.clear(); card(); spotDraw(); }
 });
 document.addEventListener('input', e => { if (X && e.target.id === 'bt') { S.dt = +e.target.value; $('#bwhen').textContent = whenTxt(); e.target.style.setProperty('--p', S.dt / 24 * 100 + '%'); soon(60); } });
 return { html, init, picked, card, ban() { if (!S.ban) $('[data-bl=ban]').click(); }, tick() { if (X && !S.dt) soon(0); } };
