@@ -480,6 +480,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <link rel="stylesheet" href="catch.css?v=1">
 <link rel="stylesheet" href="home.css?v=1">
 <link rel="stylesheet" href="more.css?v=1">
+<link rel="stylesheet" href="bigmap.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -636,6 +637,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
+<script src="bigmap.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1206,12 +1208,14 @@ function wndText(wn,r){
 // ---- 낚시터 지도 (카카오맵) ----
 // 지도 바탕·장소 검색: 카카오맵 JavaScript SDK. 키는 Actions가 data 브랜치 config.json에 넣어 줌(도메인 제한이 걸린 공개용 키).
 // 카카오 검색 결과(좌표·주소)는 이용 정책상 저장하지 않고, 화면에 보여줄 때만 실시간으로 씀.
+const BIG=window.BIGMAP&&BIGMAP.on; // 크게 보는 지도(확인 중): 주소에 ?map=big 이 있을 때만
 const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
 const kmD=(a,b)=>{const R1=Math.PI/180,x=(b.lon-a.lon)*R1*Math.cos((a.lat+b.lat)/2*R1),y=(b.lat-a.lat)*R1;return Math.sqrt(x*x+y*y)*6371};
 const nearestPlace=pt=>{let best=null,bd=1e9;for(const p of PLACES){const d=kmD(pt,p);if(d<bd){bd=d;best=p}}return best&&{p:best,d:bd}};
 const REEF_SVG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><rect x="3" y="3" width="12" height="12" rx="2" fill="#d9940c" stroke="#fff" stroke-width="2" transform="rotate(45 9 9)"/></svg>');
 const mapPinSvg=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 33s11-10.3 11-19A11 11 0 0 0 2 14c0 8.7 11 19 11 19z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13.5" r="4.2" fill="#fff"/></svg>`);
 function renderMap(){
+ if(!$('#kmap')&&BIG)$('#v-map').innerHTML=BIGMAP.html();
  if(!$('#kmap')){
   $('#v-map').innerHTML=`
   <form class="msrch" id="mform" role="search"><input id="mq" type="search" placeholder="항·방파제·섬 이름 찾기" autocomplete="off" aria-label="낚시터 찾기"><button type="submit">찾기</button></form>
@@ -1245,9 +1249,9 @@ function mapFail(t){MAP.err=t;{const w=document.querySelector('.kmapw');if(w)w.c
 function mapInit(){
  const K=kakao.maps;MAP.k=K;
  const start=PBY[S.r]||{lat:36.3,lon:127.6};
- MAP.map=new K.Map($('#kmap'),{center:new K.LatLng(start.lat,start.lon),level:PBY[S.r]?8:13});
- MAP.map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
- MAP.map.addControl(new K.MapTypeControl(),K.ControlPosition.TOPRIGHT);
+ MAP.map=new K.Map($('#kmap'),{center:new K.LatLng(start.lat,start.lon),level:PBY[S.r]?(BIG?6:8):13});
+ if(!BIG){MAP.map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+ MAP.map.addControl(new K.MapTypeControl(),K.ControlPosition.TOPRIGHT)}
  MAP.ps=new K.services.Places();
  MAP.cl=new K.MarkerClusterer({map:MAP.map,averageCenter:true,minLevel:9,gridSize:50,styles:[{width:'38px',height:'38px',background:'rgba(11,61,145,.85)',color:'#fff',borderRadius:'19px',textAlign:'center',lineHeight:'38px',fontWeight:'700',fontSize:'13px'}]});
  // 낚시 지역 파란 핀은 숨김: 실제 조과가 쌓인 곳부터 하나씩 넣을 예정
@@ -1256,8 +1260,9 @@ function mapInit(){
  const rimg=new K.MarkerImage(REEF_SVG,new K.Size(18,18),{offset:new K.Point(9,9)});
  MAP.rcl.addMarkers(MAP.reefs.map(([la,lo,d])=>{const m=new K.Marker({position:new K.LatLng(la,lo),image:rimg,title:'인공어초'+(d!=null?` 수심 ${d}m`:'')});K.event.addListener(m,'click',()=>mapSelect({kind:'reef',lat:la,lon:lo,depth:d}));return m}));
  if(MAP.showR)MAP.rcl.setMap(MAP.map);
- K.event.addListener(MAP.map,'idle',depDraw);
- K.event.addListener(MAP.map,'idle',wndDraw);
+ if(BIG)BIGMAP.init({MAP,R,esc,gjc:u=>fetch(u).then(x=>x.ok?x.json():Promise.reject(x.status)),kmD,dir8,loadPlace,nearestPlace,nextTide,warnFor,wndTile,wndClass,drawZones,clear(){MAP.sel=null;if(MAP.tmp){MAP.tmp.setMap(null);MAP.tmp=null}}});
+ else{K.event.addListener(MAP.map,'idle',depDraw);
+ K.event.addListener(MAP.map,'idle',wndDraw)}
  K.event.addListener(MAP.map,'click',e=>{const ll=e.latLng;mapSelect({kind:'pt',lat:ll.getLat(),lon:ll.getLng()})});
  $('#kmsg').hidden=true;{const w=document.querySelector('.kmapw');if(w)w.classList.add('ready')}
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
@@ -1297,8 +1302,8 @@ async function mapSelect(s,quiet){
   if(s.kind!=='pt'){if(!quiet||MAP.map.getLevel()>8)MAP.map.setLevel(Math.min(MAP.map.getLevel(),s.kind==='zone'?5:7));
   MAP.map.panTo(pos)}
  }
- mapInfo();
- if(!quiet)setTimeout(scrollToInfo,60);
+ s.quiet=quiet;
+ if(BIG)BIGMAP.picked(s);else{mapInfo();if(!quiet)setTimeout(scrollToInfo,60)}
  depNear(s.lat,s.lon).then(d=>{s.dep=d;if(MAP.sel===s)mapInfo()}).catch(()=>{});
  const b=s.base&&s.base.p;
  if(b&&(!R[b.id]||!R[b.id].live)){await loadPlace(b.id);if(MAP.sel===s)mapInfo()}
@@ -1310,6 +1315,7 @@ function nextTide(r){
  const t1=r.live&&r.live.tideDays&&r.live.tideDays['1'];return t1&&t1[0]?[t1[0][0]+' (내일)',t1[0][1],t1[0][2]]:null;
 }
 function mapInfo(){
+ if(BIG){BIGMAP.card();return}
  const el=$('#minfo');if(!el)return;
  $('#msrc').innerHTML=`지도·장소 검색: © Kakao · 물때·날씨: 국립해양조사원, 기상청 (공공데이터포털) · 지역 위치: © OpenStreetMap 기여자`+(WND.on?' · 해안선: © OpenStreetMap 기여자(Overture Maps) · 지형 높이: AWS Terrain Tiles(SRTM 등) · 바람: 기상청 단기예보':'')+(DEP.on?' · 수심선·수심: 해양수산부 1/25,000 연안정보도(2011, 참고용)':'')+(MAP.showR?' · 인공어초: 해양수산부 어초정보(공공데이터포털)':'')+(MAP.zones.length?` · 금지·제한 구역: ${esc(MAP.zsrc.join(', ')||'각 시·군 고시')}`:'');
  const s=MAP.sel;
@@ -1544,7 +1550,7 @@ function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
- $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]]])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
+ $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]],['inmap',!!BIG&&t==='map']])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
  if(!noHash&&location.hash!=='#'+t){try{history.pushState({bf:1},'','#'+t)}catch(_){location.hash=t}}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
@@ -1661,7 +1667,7 @@ function tick(){const n=new Date(),newDay=n.toDateString()!==now.toDateString(),
  S.td=0;ND.dd=0;for(const k in SPOS)delete SPOS[k];S.cal=new Date(now.getFullYear(),now.getMonth(),1);S.sel=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  reloadLive();
 }
-setInterval(tick,60000);
+setInterval(()=>{tick();if(BIG)BIGMAP.tick()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick()});
 function renderAll(){renderHome();renderMap();renderCal();renderTide();if(window.ndSync)window.ndSync()}
 Promise.all([gj('data/places.json'),gjc(RAW+'meta.json')]).then(([pl,meta])=>{
@@ -1795,7 +1801,7 @@ $('#fbs').addEventListener('click',async()=>{const m=$('#fbm'),btn=$('#fbs'),t=$
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(b)openFeedback('map',b.dataset.fb)});
 fbKind('map');
 // 더보기 바둑판: [아이콘, 이름, 여는 곳]. 그림은 icons.js
-const MENU=[['rule','금어기',()=>go('rule')],['ban','금지구역',()=>{go('map');if(!MAP.showZ)$('#mlay [data-lay=z]').click()}],['cal','물때 달력',()=>go('calendar')],['fish','어종별',()=>openGuide('fish')],
+const MENU=[['rule','금어기',()=>go('rule')],['ban','금지구역',()=>{go('map');if(BIG)BIGMAP.ban();else if(!MAP.showZ)$('#mlay [data-lay=z]').click()}],['cal','물때 달력',()=>go('calendar')],['fish','어종별',()=>openGuide('fish')],
  ['methods','낚시 종류',()=>openGuide('methods')],['knots','매듭',()=>openGuide('knots')],['supply','용품',()=>openGuide('gear')],['terms','용어',()=>openGuide('terms')]];
 $('#mgrid').innerHTML=MENU.map(([k,n],i)=>`<button type="button" data-mi="${i}"><span class="mi"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${window.MENU_ICONS?MENU_ICONS[k]:''}</svg></span><span>${n}</span></button>`).join('');
 $('#v-more').addEventListener('click',e=>{const m=e.target.closest('[data-mi]'),b=e.target.closest('[data-go]');if(m)MENU[+m.dataset.mi][2]();else if(b)go(b.dataset.go)});
