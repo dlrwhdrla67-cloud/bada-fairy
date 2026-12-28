@@ -65,7 +65,7 @@ const keysIn = b => { const s = b.getSouthWest(), n = b.getNorthEast(), o = []; 
 const good = (s, w) => s.t !== 2 && !s.z && !s.sea && s.d > 0 && s.d <= 10 && X.wndClass(s, w) === 0;
 
 // ---- 수심 색: 0.05도 칸 그림을 지도 좌표에 맞춰 놓음 ----
-let depIdx = null;
+let depIdx = null, fine = new Set(); // fine: 육지·방파제를 도려낸 촘촘한 그림이 있는 칸
 function makeLayer() {
   const box = document.createElement('div'), im = new Map(); box.className = 'bdep';
   function L() {}
@@ -81,10 +81,15 @@ function makeLayer() {
   L.prototype.draw = function () { if (this.getProjection()) im.forEach((e, k) => this.place(k, e)); };
   const l = new L();
   l.fill = async () => {
-    depIdx ||= X.gjc('data/depthc-index.json').then(j => new Set(j.tiles)).catch(() => { depIdx = null; return new Set(); });
+    depIdx ||= X.gjc('data/depthc-index.json').then(j => { fine = new Set(j.fine); return new Set(j.tiles); }).catch(() => { depIdx = null; return new Set(); });
     const idx = await depIdx, want = new Set(S.dep && map.getLevel() <= DEP_LV ? keysIn(map.getBounds()).filter(k => idx.has(k)) : []);
     im.forEach((e, k) => { if (!want.has(k)) { e.remove(); im.delete(k); } });
-    want.forEach(k => { if (im.has(k)) return; const e = new Image(380, 460); e.alt = ''; e.src = `data/depthc/${k}.png`; im.set(k, e); l.place(k, e); box.appendChild(e); });
+    const hi = map.getLevel() <= 5;
+    want.forEach(k => {
+      let e = im.get(k); const u = `data/depth${hi && fine.has(k) ? 'h' : 'c'}/${k}.png`;
+      if (!e) { e = new Image(380, 460); e.alt = ''; im.set(k, e); l.place(k, e); box.appendChild(e); }
+      if (e.getAttribute('src') !== u) e.src = u;
+    });
   };
   l.box = box;
   return l;
