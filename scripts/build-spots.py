@@ -192,25 +192,39 @@ LIGHT = {'모슬포항', '사계항', '평림항', '삼정항'} # 같은 이름 
 DROP = {'소율항', '차귀도포구', '대신항', '궁평도선 정계지항', '내도동', '용수리', '인천항', '평택동항', '평택서항',
         # 같은 항이 다른 이름으로 한 번 더 있는 것
         '미조남항', '고성대진항', '옥포조라항', '전곡 테마어항', '표선세화항', '손죽항', '곡용포항', '부안 식도항', '고창 동호항', '군산 연도항', '추자신양항'}
+# 방파제도 같은 방법으로 800곳을 실제 지도와 해안선 자료에 겹쳐 보고 바로잡음. 값은 위 FIX와 같음 (2026-12-28 확인)
+FIX_B = {
+    '대유방파제': (90, 180), '함구미방파제': (-110, 140), '대횡간도방파제': (0, 240), '이목방파제': (-170, 70), '여차방파제': (90, -160), '하저방파제': (270, 0), '남향방파제': (0, 0), '신기방파제': (-60, 170), '미포방파제': (-180, -50), '초양방파제': (-170, -60),
+}
+NAME_B = {'모포항 북방파제': '모포방파제', '남향방파제': '남양방파제'} # 등대 자료의 방향이 실제와 반대이거나 잘못 적힌 이름
+DROP_B = {'모포항 남방파제', '덕명방파제', '엄남방파제', '미포항 방파제', # 그 자리에 그 방파제가 없는 것
+          # 같은 방파제가 다른 이름으로 한 번 더 있는 것
+          '강구항 방파제', '골장방파제', '남방파제', '북방파제', '현포방파제', '현포항 내측북방파제', '마검포방파제', '민락방파제', '외포방파제', '이가리방파제',
+          '이수도방파제', '장포방파제', '직산방파제', '청사포방파제', '초곡방파제', '하동방파제', '국화도항 A호 방파제'}
 ports, moved, gone, inside = [pt(s[2], s[3]) for s in out if s[1] == 'h'], [], [], 0
 PT = STRtree(ports)
 for s in [s for s in out if s[1] in 'hb']:
     p = pt(s[2], s[3])
-    if s[1] == 'h' and s[0] in DROP: gone.append(s); continue
+    if s[0] in (DROP if s[1] == 'h' else DROP_B): gone.append(s); continue
     if s[1] == 'h' and s[0] in LIGHT: p = pt(*(sum(q) / len(q) for q in zip(*big[s[0]])))
     fix = FIX.get(s[0]) if s[1] == 'h' else None
     fix = next((f for f in (fix if isinstance(fix, list) else [fix]) if f and (len(f) < 3 or abs(f[2] - s[2]) < .05)), None)
     if fix: p = Point(p.x + fix[0], p.y + fix[1])
-    if s[1] == 'b': q = (body(p, 60) or body(p, 30, SOLID)) if s[6] else body(p, 200) # 등대 자리는 정확하고, 지명으로 찾은 자리는 마을 쪽이라 조금 멀리까지
+    if s[1] == 'b' and s[0] in FIX_B: x, y = FIX_B[s[0]]; p = Point(p.x + x, p.y + y); q = body(p, 80) or p
+    elif s[1] == 'b': q = (body(p, 60) or body(p, 30, SOLID)) if s[6] else body(p, 200) # 등대 자리는 정확하고, 지명으로 찾은 자리는 마을 쪽이라 조금 멀리까지
     else:
         o, far = [ports[i] for i in PT.query(p.buffer(900)) if ports[i].distance(p) > 1], 900 if s[6] else 400
         q = p if fix else quay(p, o, far, not s[6]) or basin(p, o, far) # 가장 가까운 부두를 찾고
         q = q and (basin(q, [], 250) or quay(q, [], 300)) # 그 앞 포구 안쪽으로
         inside += q is not None and not any(g.distance(q) < 1 for g in EDGE.near(q, 2) + WHARF.near(q, 2))
     if q is None: gone.append(s); continue
+    if s[1] == 'b': s[0] = NAME_B.get(s[0], s[0])
     lo, la = to_ll.transform(q.x, q.y); moved.append((round(p.distance(q)), s[0], s[1])); s[2:4] = [round(la, 5), round(lo, 5)]
 for s in [s for s in out if s[1] == 'h']: # 옮긴 뒤 같은 이름이 한곳에 모이면 하나만
     if any(t is not s and t[1] == 'h' and t[0] == s[0] and dist(*t[2:4], *s[2:4]) < 1000 for t in out) and s not in gone: out.remove(s)
+flat = lambda s: s[0].replace(' ', '')
+for s in [s for s in out if s[1] == 'b' and s[0] != '울산신항 남방파제']: # 긴 방파제에 등대가 둘이면 같은 이름이 두 번 나와 북쪽 것만 (울산신항 남방파제는 서로 다른 방파제 둘)
+    if s not in gone and any(t is not s and t[1] == 'b' and t not in gone and flat(t) == flat(s) and dist(*t[2:4], *s[2:4]) < 3000 and t[2] > s[2] for t in out): out.remove(s)
 for s in gone: s.append(min((round(WALL.g[WALL.t.nearest(pt(s[2], s[3]))].distance(pt(s[2], s[3]))), round(SOLID.g[SOLID.t.nearest(pt(s[2], s[3]))].distance(pt(s[2], s[3])))))); out.remove(s)
 for k in 'hb': d = sorted(m[0] for m in moved if m[2] == k); print('옮긴 거리(m)', k, len(d), '중앙값', d[len(d) // 2], '가장 큼', d[-1])
 print('포구 안쪽에 놓은 항', inside)
