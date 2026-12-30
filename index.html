@@ -622,7 +622,7 @@ html[data-fs=lg] .view:not(#v-map):not(#v-guide){zoom:1.18}
 <script src="warn.js?v=1"></script>
 <script src="icons.js?v=1"></script>
 <script src="looks.js?v=1"></script>
-<script src="bigmap.js?v=6"></script>
+<script src="bigmap.js?v=7"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1117,7 +1117,7 @@ function wndClass(seg,w){
 // ---- 낚시터 지도 (카카오맵) ----
 // 지도 바탕·장소 검색: 카카오맵 JavaScript SDK. 키는 Actions가 data 브랜치 config.json에 넣어 줌(도메인 제한이 걸린 공개용 키).
 // 카카오 검색 결과(좌표·주소)는 이용 정책상 저장하지 않고, 화면에 보여줄 때만 실시간으로 씀.
-const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:true,err:null,q:''};
+const MAP={cov:[],k:null,map:null,cl:null,ps:null,tmp:null,sel:null,zones:[],zl:[],showZ:false,err:null,q:''};
 const kmD=(a,b)=>{const R1=Math.PI/180,x=(b.lon-a.lon)*R1*Math.cos((a.lat+b.lat)/2*R1),y=(b.lat-a.lat)*R1;return Math.sqrt(x*x+y*y)*6371};
 const nearestPlace=pt=>{let best=null,bd=1e9;for(const p of PLACES){const d=kmD(pt,p);if(d<bd){bd=d;best=p}}return best&&{p:best,d:bd}};
 const mapPinSvg=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 33s11-10.3 11-19A11 11 0 0 0 2 14c0 8.7 11 19 11 19z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13.5" r="4.2" fill="#fff"/></svg>`);
@@ -1151,10 +1151,10 @@ function mapInit(){
  if(PBY[S.r]&&!MAP.sel)mapSelect({kind:'place',p:PBY[S.r]},true);
  setTimeout(()=>MAP.map.relayout());
  K.event.addListener(MAP.map,'dragstart',()=>meFollowSet(false));
- if(GEO==='1')mapToMe();
+ meAuto(mapToMe);
  if(window.CATCH)CATCH.ready();
 }
-function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){if(GEO==='1')meStart();MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
+function mapShow(){if(!MAP.booted&&PLACES.length){MAP.booted=true;mapBoot();return}if(MAP.map){meAuto(meStart);MAP.map.relayout();if(MAP.sel)MAP.map.setCenter(new MAP.k.LatLng(MAP.sel.lat,MAP.sel.lon))}}
 // 금지·제한 구역: 영역(poly)이 있으면 영역, 지점만 있으면 반경 원. 전자해도의 바다 위 구역(sea)은 점선 테두리만
 function drawZones(){
  const K=MAP.k;if(!K)return;MAP.zl.forEach(o=>o.setMap(null));MAP.zl=[];
@@ -1397,6 +1397,7 @@ const SUBT={guide:'가이드',calendar:'물때 달력',rule:'금어기',gear:'�
 const TABOF=Object.fromEntries(Object.keys(SUBT).map(k=>[k,'more']));
 function go(t,noHash){
  if(!INFO[t])t='home';S.t=t;
+ if(!noHash){if(t==='calendar'){S.cal=new Date(now.getFullYear(),now.getMonth(),1);S.sel=new Date(now);renderCal()}if(t==='gear'){S.g=0;renderGear()}} // 새로 열 때는 전에 고른 달·날짜·장비가 남지 않게. 뒤로 가기로 돌아올 때는 그대로
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
  $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]],['intide',t==='tide'],['inmap',t==='map']])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
@@ -1423,6 +1424,8 @@ function meStart(){if(GEO!=='1'||!MAP.map||!navigator.geolocation||MAP.meW!=null
   if(MAP.meFollow||(first&&MAP.meWant)){MAP.meWant=false;MAP.map.setCenter(new MAP.k.LatLng(q.lat,q.lon));if(first)MAP.map.setLevel(5)}},
   e=>{meStop(true);MAP.meWant=false;meToast(e&&e.code===1?'위치 권한이 꺼져 있어요. 폰 설정에서 이 앱의 위치를 허용하면 쓸 수 있어요.':'지금은 내 위치를 잡지 못했어요. 잠시 뒤에 다시 눌러 보세요.')},
   {enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+// 지도를 열 때는 폰이 이미 위치를 허용한 경우에만 바로 보여 줌. 아니면 허용 창이 매번 뜨므로 내 위치 단추를 누를 때까지 기다림
+async function meAuto(f){if(GEO!=='1')return;let ok=false;try{ok=(await navigator.permissions.query({name:'geolocation'})).state==='granted'}catch{}if(ok&&!$('#v-map').hidden)f()}
 function mapToMe(){if(GEO!=='1'||!MAP.map)return;meStart();if(MY){meDraw(MY);MAP.map.setCenter(new MAP.k.LatLng(MY.lat,MY.lon));MAP.map.setLevel(5);meFollowSet(true)}else{MAP.meWant=true;meFollowSet(true)}}
 async function meBtn(){if(GEO===null){await askGeo();return}
  if(GEO!=='1'){meToast("더보기 설정에서 '내 위치 사용'을 켜면 지도에 내 위치가 보여요.");return}
@@ -1525,7 +1528,7 @@ Promise.all([gj('data/places.json'),gjc(RAW+'meta.json')]).then(([pl,meta])=>{
  buildPicker();
  let id=null;try{id=localStorage.getItem('bf_place')}catch{}
  if(!PBY[id])id=(PLACES.find(p=>p.n==='영흥도')||PLACES[0]).id;
- pick(id).then(()=>askGeo());
+ pick(id);
  if(S.t==='map')mapShow();
 }).catch(()=>{LIVE_ERR='실제 데이터를 불러오지 못했어요';renderAll()});
 const EMB=document.getElementById('emb').src;
@@ -1619,7 +1622,7 @@ $('#tt-x').addEventListener('click',()=>{$('#tsheet').hidden=true});
 $('#tsheet').addEventListener('click',e=>{if(e.target.id==='tsheet')$('#tsheet').hidden=true});
 // 가이드에서 고른 칸을 바로 엶. 액자 안 기록을 남기지 않아 뒤로 가기 한 번이면 더보기로 돌아옴
 function openGuide(h){go('guide');const f=$('#gframe');let ok=false;try{ok=/guide\.html$/.test(f.contentWindow.location.pathname)}catch(_){}
- if(ok)f.contentWindow.location.replace('guide.html#'+h);else f.src='guide.html#'+h}
+ if(ok&&f.contentWindow.openAt)f.contentWindow.openAt(h);else if(ok)f.contentWindow.location.replace('guide.html#'+h);else f.src='guide.html#'+h}
 $('#tt-g').addEventListener('click',()=>{$('#tsheet').hidden=true;openGuide('term-'+curTerm)});
 // 화면 색: 오전 6시~낮 12시 노을빛, 낮 12시~저녁 6시 딥 네이비, 오전 6시까지 이어짐. 밤바다(eve)는 더보기나 설정에서 직접 켤 때만
 let NIGHT=false;try{NIGHT=localStorage.getItem('bf_night')==='1'}catch{}

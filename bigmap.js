@@ -1,7 +1,8 @@
 // 크게 보는 지도: 카카오 지도를 화면 가득 깔고 수심 색·편한 자리·바람·금지구역을 오른쪽 아이콘으로 켜고 끔
 // 지도 띄우기·검색·내 위치·조과는 index.html의 것을 그대로 씀
 window.BIGMAP = (() => {
-const S = { spot: true, ez: true, wnd: false, dep: true, ban: true, sat: false, dt: 0, why: false, busy: true, seen: 0 };
+// 처음에는 장소 이름만 켜고 나머지는 눌러서 켬
+const S = { spot: true, ez: false, wnd: false, dep: false, ban: false, sat: false, dt: 0, why: false, busy: true, seen: 0 };
 const GREEN = '#0e9f6e', WCOL = ['#1fae7c', '#e8b417', '#e5533d'];
 const DCOL = ['#c1dcf4', '#a4caef', '#87b4e4', '#6999d5', '#5582c0', '#486ca2']; // scripts/build-depth-color.py의 색을 옅은 바다색 위에 얹은 값
 const DEP_LV = 9, SHORE_LV = 7; // 이보다 멀리서 보면 칸이 너무 많아 그리지 않음
@@ -202,7 +203,7 @@ function card() {
 }
 
 function init(ctx) {
-  X = ctx; K = X.MAP.k; map = X.MAP.map;
+  X = ctx; K = X.MAP.k; map = X.MAP.map; X.MAP.showZ = S.ban; X.drawZones();
   layer = makeLayer(); layer.setMap(map);
   K.event.addListener(map, 'zoom_start', () => { layer.box.style.visibility = 'hidden'; });
   K.event.addListener(map, 'zoom_changed', () => setTimeout(() => { layer.draw(); layer.box.style.visibility = ''; }, 0));
@@ -230,5 +231,5 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-bx]')) { X.clear(); card(); spotDraw(); }
 });
 document.addEventListener('input', e => { if (X && e.target.id === 'bt') { S.dt = +e.target.value; $('#bwhen').textContent = whenTxt(); e.target.style.setProperty('--p', S.dt / 24 * 100 + '%'); soon(60); } });
-return { html, init, picked, card, ban() { if (!S.ban) $('[data-bl=ban]').click(); }, tick() { if (X && !S.dt) soon(0); } };
+return { html, init, picked, card, ban() { if (S.ban) return; if (X) return $('[data-bl=ban]').click(); S.ban = true; const b = $('[data-bl=ban]'); if (b) b.setAttribute('aria-pressed', true); }, tick() { if (X && !S.dt) soon(0); } };
 })();
