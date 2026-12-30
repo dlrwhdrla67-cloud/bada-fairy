@@ -1119,6 +1119,12 @@ function label() { $('#mode').textContent = isDark() ? '낮바다' : '밤바다'
 label();
 new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('hashchange', () => show(location.hash.slice(1)));
+// 앱의 더보기에서 칸을 열 때: 전에 열어 둔 창·고른 항목·내려 둔 위치를 지우고 그 칸의 처음부터 보여 줌
+window.openAt = h => {
+  closeFish(); mSel = knotSel = null; mFilter = 'all'; knotCur = 'hook'; rigVar = {};
+  if (location.hash.slice(1) !== h) history.replaceState(history.state, '', '#' + h);
+  show(h); scrollTo(0, 0);
+};
 show(location.hash.slice(1));
 }
 // 화면 왼쪽 끝에서 오른쪽으로 밀면 앱의 뒤로 가기
