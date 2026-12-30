@@ -1396,7 +1396,8 @@ $('#p-all').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 const SUBT={guide:'가이드',calendar:'물때 달력',rule:'금어기',gear:'장비 추천',look:'보는 방법',settings:'설정',feedback:'의견 보내기',community:'커뮤니티',report:'조황 모아보기'};
 const TABOF=Object.fromEntries(Object.keys(SUBT).map(k=>[k,'more']));
 function go(t,noHash){
- if(!INFO[t])t='home';S.t=t;
+ if(!INFO[t])t='home';if(S.t==='guide'&&t!=='guide'){try{$('#gframe').contentWindow.location.replace('guide.html')}catch(_){}} // 가이드를 나가면 안쪽 화면을 처음으로 되돌려 다시 들어올 때 잔상이 없게
+ S.t=t;
  ORDER.forEach(k=>{$('#v-'+k).hidden=k!==t});
  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===(TABOF[t]||t)?'page':'false'));
  $('#subbar').hidden=!TABOF[t];$('#subt').textContent=SUBT[t]||'';for(const[c,v]of[['home',t==='home'],['inmore',t==='more'],['insub',!!TABOF[t]],['intide',t==='tide'],['inmap',t==='map']])$('#phone').classList.toggle(c,v);applyTheme();if(t==='map')setTimeout(mapShow);else meStop();setTimeout(()=>stripInit($('#v-'+t)));$('#scr').scrollTop=0;fitGuide();renderPanel();
